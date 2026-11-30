@@ -7,6 +7,7 @@
     const FORM_AUTOSAVE_MS = 700;
     const CLOUD_BACKUP_STORE = "snapshots";
     const SYSTEM_LOGO_SRC = "assets/kemal-kocar-logo-2025.png";
+    const AVERAGE_RANKING = "__trial_average__";
     const taskTypes = { prep: "Ders hazırlığı", homework: "Ödev", meeting: "Veli görüşmesi", admin: "Okul işleri", other: "Diğer" };
     const attendanceStatuses = { present: "Geldi", absent: "Gelmedi", excused: "İzinli", sick: "Hasta", late: "Geç" };
     const attendanceLayouts = ["photos", "cards", "list"];
@@ -75,6 +76,7 @@
     let weeklyPlanCursor = calendarMondayKey(new Date());
     let weeklyPlanDayFocus = "all";
     let activeWeeklyPlanTab = "edit";
+    let reportTopicDraft = null;
     const selectedStudentIds = new Set();
     const cloudSync = {
       ready: false,
@@ -112,6 +114,10 @@
 
     function bindElements() {
       ['newCalendarNoteBtn','calendarComposer','selectedDayTitle','calendarSelectedCount'].forEach(id=>{els[id]=document.getElementById(id);});
+      ['mappingClass', 'mappingSchool', 'mappingProvince'].forEach(id => { els[id] = document.getElementById(id); });
+      ["reportTopicBtn", "reportTopicDialog", "reportTopicForm", "closeReportTopics", "reportTopicStudent",
+        "reportTopicExam", "reportTopicSubject", "reportTopicTotals", "reportTopicRows", "addReportTopic", "reportTopicError"
+      ].forEach(id => { els[id] = document.getElementById(id); });
       [
         "activeClassSelect", "pageTitle", "pageSubtitle", "statsGrid", "teacherName", "schoolName",
         "className", "classYear", "newClassName", "saveSettingsBtn", "addClassBtn", "deleteClassBtn", "renameClassBtn",
@@ -127,7 +133,7 @@
         "schoolTransport", "homeOwnership", "householdSize", "studyRoomStatus", "studentAchievements",
         "specialPrograms", "healthStatus", "noteDate", "noteText", "addNoteBtn",
         "noteList", "meetingDate", "meetingType", "meetingText", "addMeetingBtn", "meetingList",
-        "studentAcademic", "examName", "examDate", "excelFile", "examImportSheet", "importExamBtn", "uploadExamBtn", "importSummary", "downloadExamTemplateBtn", "mapExamColumnsBtn", "examColumnMapping", "mappingHeaderRow", "mappingName", "mappingSchoolNo", "mappingSurname", "mappingSubjects", "addMappingSubjectBtn", "applyExamMappingBtn", "mappingSample", "downloadAnalysisExcelBtn",
+        "studentAcademic", "examName", "examImportType", "examDate", "excelFile", "examImportSheet", "importExamBtn", "uploadExamBtn", "importSummary", "downloadExamTemplateBtn", "mapExamColumnsBtn", "examColumnMapping", "mappingHeaderRow", "mappingName", "mappingSchoolNo", "mappingSurname", "mappingSubjects", "addMappingSubjectBtn", "applyExamMappingBtn", "mappingSample", "downloadAnalysisExcelBtn",
         "studentImportPanel", "studentImportClass", "studentRosterFile", "studentImportSheet",
         "previewStudentImportBtn", "downloadStudentTemplateBtn", "exportStudentRosterBtn", "studentImportSummary", "studentImportPreview", "confirmStudentImportBtn",
         "examList", "reportStudent", "reportExam", "subjectPicker", "refreshReportBtn", "reportCard", "analysisOverview", "analysisClassLabel", "classAnalysisOptions", "analysisTarget", "analysisStudentNames",
@@ -148,6 +154,7 @@
         "updateExamSelect", "selectAllStudents", "selectedStudentCount",
         "clearStudentSelectionBtn", "deleteSelectedStudentsBtn", "reportType", "classListOptions",
         "classListParents", "rankingReportOptions", "rankingExam", "rankingScope", "rankingClassFilter",
+        "reportSubjectOptions", "reportSubjectDetails",
         "rankingSchoolFilter", "rankingProvinceFilter", "meetingReportOptions", "meetingReportStudent", "meetingPicker",
         "studentSummaryOptions", "summaryStudent", "summaryFamily", "summaryAddress", "summaryHealth",
         "summaryFamilyDetails", "summaryNote", "summaryMeeting", "summaryNoteSelect", "summaryMeetingSelect", "schoolLogo",
@@ -216,8 +223,12 @@
       els.downloadStudentTemplateBtn.addEventListener("click", downloadStudentRosterTemplate);
       els.exportStudentRosterBtn.addEventListener("click", exportStudentRoster);
       els.excelFile.addEventListener("change", resetExamImport);
-      els.uploadExamBtn?.addEventListener('click', () => importExamFromExcel({auto:true}));
       els.mapExamColumnsBtn?.addEventListener('click', openExamColumnMapping);
+      document.getElementById('remapExamImportBtn')?.addEventListener('click', () => {
+        if (pendingImport?.edited && !confirm('Önizlemedeki düzeltmeler bırakılıp Excel sütunları yeniden eşleştirilsin mi?')) return;
+        els.importReviewDialog.close();
+        void openExamColumnMapping();
+      });
       els.addMappingSubjectBtn?.addEventListener('click', () => addExamMappingSubject());
       els.applyExamMappingBtn?.addEventListener('click', applyExamColumnMapping);
       els.mappingHeaderRow?.addEventListener('change', renderExamMappingColumns);
@@ -256,7 +267,7 @@
       els.addMeetingBtn.addEventListener("click", addMeetingToStudent);
       els.reportStudentMeetingsBtn.addEventListener("click", reportCurrentStudentMeetings);
       els.studentSummaryReportBtn.addEventListener("click", reportCurrentStudentSummary);
-      els.importExamBtn.addEventListener("click", importExamFromExcel);
+      els.importExamBtn.addEventListener("click", () => importExamFromExcel());
       els.updateExamSelect.addEventListener("change", handleUpdateExamSelection);
       els.closeImportReviewBtn.addEventListener("click", () => els.importReviewDialog.close());
       els.cancelImportReviewBtn.addEventListener("click", () => els.importReviewDialog.close());
@@ -314,6 +325,15 @@
       });
       els.analysisTarget?.addEventListener('change', buildReport);
       els.analysisStudentNames?.addEventListener('change', buildReport);
+      els.reportSubjectDetails?.addEventListener('change', buildReport);
+      els.reportTopicBtn?.addEventListener('click', openReportTopics);
+      els.closeReportTopics?.addEventListener('click', closeReportTopics);
+      els.reportTopicDialog?.addEventListener('cancel', event => { event.preventDefault(); closeReportTopics(); });
+      els.reportTopicForm?.addEventListener('submit', saveReportTopics);
+      els.reportTopicExam?.addEventListener('change', () => switchReportTopicSelection(true));
+      els.reportTopicSubject?.addEventListener('change', () => switchReportTopicSelection(false));
+      els.addReportTopic?.addEventListener('click', () => addReportTopicRow());
+      els.reportTopicRows?.addEventListener('input', () => { if (reportTopicDraft) reportTopicDraft.dirty = true; });
       els.refreshReportBtn.addEventListener("click", buildReport);
       els.reportType.addEventListener("change", () => {
         renderReportOptions();
@@ -1827,6 +1847,7 @@
       state.exams.forEach((exam) => {
         ids.forEach((id) => {
           if (exam.results) delete exam.results[id];
+          if (exam.topicEvidence) delete exam.topicEvidence[id];
         });
         if (Array.isArray(exam.participants)) {
           exam.participants = exam.participants.filter((participant) => !idSet.has(participant.studentId));
@@ -2498,7 +2519,7 @@
       pendingImport = null;
       const file = els.excelFile.files?.[0];
       const classId = state.activeClassId;
-      const selectedExam = state.exams.find((exam) => exam.id === els.updateExamSelect.value);
+      const selectedExam = state.exams.find((exam) => exam.classId === classId && exam.id === els.updateExamSelect.value);
       const examName = els.examName.value.trim() || selectedExam?.name || "";
       if (!file) {
         toast("Önce Excel dosyasını seçin.");
@@ -2528,6 +2549,7 @@
 
         pendingImport = buildImportPlan(parsed, {
           name: examName,
+          type: (!selectedExam && existing?.type) || cleanName(els.examImportType?.value) || "Deneme",
           date: els.examDate.value || today(),
           sourceFile: file.name,
           scope: els.examScope.value,
@@ -2540,31 +2562,71 @@
           existingExamId: existing?.id || null,
           allowReview: true
         });
-        if (options.auto && !existing && pendingImport.rows.every(row=>row.matchId && row.hasScores && !row.errors.length) && !pendingImport.noScoreRows.length) {
-          els.allowNewStudents.checked = false;
-          commitPendingImport();
-          return;
-        }
         renderImportReview(pendingImport);
         els.importReviewDialog.showModal();
       } catch (error) {
         if (version !== examImportVersion) return;
         console.error(error);
         els.importSummary.innerHTML = `<div class="empty">Excel okunamadı: ${escapeHtml(error.message || String(error))}</div>`;
+        if (/başlık|sütun|hücre|sonuç sayfası/i.test(error.message)) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'ghost-btn';
+          button.textContent = 'Sütunları elle eşleştir';
+          button.addEventListener('click', openExamColumnMapping);
+          els.importSummary.appendChild(button);
+        }
       }
     }
 
     function validImportSubjects(subjects) {
       const values=Object.values(subjects || {});
-      return values.length>0 && values.every(item=>item && ['d','y','b'].every(key=>Number.isSafeInteger(item[key])&&item[key]>=0)) && values.some(item=>item.d+item.y+item.b>0);
+      return values.length>0 && values.every(item=>item && ['d','y','b'].every(key=>Number.isSafeInteger(item[key])&&item[key]>=0) && Number.isSafeInteger(item.d+item.y+item.b)) && values.some(item=>item.d+item.y+item.b>0);
+    }
+
+    function examSourceHtml(student) {
+      const issues = Object.values(student.sourceIssues || {});
+      if (!student.sourceRow) return '';
+      return `<details class="import-source"><summary>Excel satırı ${student.sourceRow}</summary>
+        <strong>${escapeHtml(student.sourceIdentity || "")}</strong>
+        ${Object.entries(student.sourceCells || {}).map(([subject, value]) => `<p>${escapeHtml(subject)}<br><code>${escapeHtml(value)}</code></p>`).join("")}
+        ${issues.map(issue => `<p>${escapeHtml(issue.message)}<br><code>${escapeHtml(issue.raw || "Boş hücre")}</code></p>`).join("")}
+      </details>`;
+    }
+
+    function examSourceReviewHtml(row) {
+      const student = row.rowStudent;
+      const source = examSourceHtml(student);
+      const needsConfirmation = Object.values(student.sourceIssues || {}).some(issue => issue.verify);
+      return source + (needsConfirmation ? `<label class="import-verified"><input type="checkbox" data-import-field="verified" ${student.verifiedSource ? "checked" : ""}> Kaynakla karşılaştırdım</label>` : '');
     }
 
     function importEditorHtml(plan) {
-      const page=plan.reviewPage || 0, pageSize=25;
-      const rows=plan.rows.slice(page*pageSize,(page+1)*pageSize);
-      const errors=plan.rows.filter(row=>!row.excluded&&row.errors.length).length;
-      return `<div class="import-review-toolbar"><strong data-import-review-status>${errors?`${errors} satır düzeltme bekliyor`:'Kontroller tamam · yüklemeye hazır'}</strong><button type="button" class="ghost-btn" data-recheck-import>Düzeltmeleri Kontrol Et</button><span>${page+1} / ${Math.max(1,Math.ceil(plan.rows.length/pageSize))}</span><button type="button" class="ghost-btn" data-import-page="${page-1}" ${page===0?'disabled':''}>‹</button><button type="button" class="ghost-btn" data-import-page="${page+1}" ${(page+1)*pageSize>=plan.rows.length?'disabled':''}>›</button></div>
-        <div class="import-edit-grid"><table class="exam-import-results"><thead><tr><th>Al</th><th>Okul no</th><th>Ad</th><th>Soyad</th>${plan.subjects.map(subject=>`<th>${escapeHtml(subject)}<br>D / Y / B</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr class="${row.excluded?'import-row-excluded':row.errors.length?'import-row-error':''}" data-edit-import-row="${row.index}"><td><input type="checkbox" data-import-field="include" aria-label="${escapeHtml(fullName(row.rowStudent))} satırını al" ${row.excluded?'':'checked'}></td>${['schoolNo','firstName','lastName'].map(key=>`<td><input class="identity-input" data-import-field="${key}" aria-label="${escapeHtml(fullName(row.rowStudent)+' '+({schoolNo:'Okul no',firstName:'Ad',lastName:'Soyad'}[key]))}" value="${escapeHtml(row.rowStudent[key] || '')}">${key==='firstName'?`<small class="import-row-status">${escapeHtml(row.errors.join(' · ') || (row.excluded?'Atlandı':row.matchName?`Eşleşti: ${row.matchName}`:'Yeni öğrenci'))}</small>`:''}</td>`).join('')}${plan.subjects.map(subject=>`<td><div class="import-counts">${['d','y','b'].map(key=>`<input data-import-field="${key}" data-import-subject="${escapeHtml(subject)}" inputmode="numeric" aria-label="${escapeHtml(fullName(row.rowStudent)+' '+subject+' '+key.toUpperCase())}" value="${escapeHtml(row.rowStudent.subjects?.[subject]?.[key] ?? '')}">`).join('')}</div></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      const page = plan.reviewPage || 0, pageSize = 25;
+      const pageCount = Math.max(1, Math.ceil(plan.rows.length / pageSize));
+      const rows = plan.rows.slice(page * pageSize, (page + 1) * pageSize);
+      const errors = plan.rows.filter(row => !row.excluded && row.errors.length).length;
+      return `<div class="import-review-toolbar">
+        <strong data-import-review-status role="status">${errors ? `${errors} satır düzeltme bekliyor` : "Öğretmen onayı bekleniyor"}</strong>
+        <button type="button" class="ghost-btn" data-recheck-import>Düzeltmeleri Kontrol Et</button>
+        ${pageCount > 1 ? `<span>${page + 1} / ${pageCount}</span><button type="button" class="ghost-btn" data-import-page="${page - 1}" aria-label="Önceki satırlar" ${page === 0 ? "disabled" : ""}>‹</button>
+        <button type="button" class="ghost-btn" data-import-page="${page + 1}" aria-label="Sonraki satırlar" ${page + 1 >= pageCount ? "disabled" : ""}>›</button>` : ""}</div>
+        <div class="import-edit-grid" tabindex="0" aria-label="Düzenlenebilir sınav sonuçları"><table class="exam-import-results">
+          <thead><tr><th>Al</th><th>Okul no</th><th>Ad</th><th>Soyad</th>${plan.subjects.map(subject => `<th>${escapeHtml(subject)}<br>D / Y / B</th>`).join("")}</tr></thead>
+          <tbody>${rows.map(importEditorRowHtml.bind(null, plan.subjects)).join("")}</tbody></table></div>`;
+    }
+
+    function importEditorRowHtml(subjects, row) {
+      const student = row.rowStudent;
+      const name = fullName(student);
+      const status = row.excluded ? "Atlandı" : row.errors.join(" · ") || (row.matchName ? `Eşleşti: ${row.matchName}` : row.outsideClass ? "Farklı şube" : "Sınıf listesinde yok");
+      return `<tr class="${row.excluded ? "import-row-excluded" : row.errors.length ? "import-row-error" : ""}" data-edit-import-row="${row.index}">
+        <td><input type="checkbox" data-import-field="include" aria-label="${escapeHtml(name)} satırını al" ${row.excluded ? "" : "checked"}></td>
+        ${Object.entries({schoolNo:"Okul no",firstName:"Ad",lastName:"Soyad"}).map(([key, label]) => `<td>
+          <input class="identity-input" data-import-field="${key}" aria-label="${escapeHtml(name + " " + label)}" value="${escapeHtml(student[key] || "")}">
+          ${key === "firstName" ? `<small class="import-row-status">${escapeHtml(status)}</small>${examSourceReviewHtml(row)}` : ""}</td>`).join("")}
+        ${subjects.map(subject => `<td><div class="import-counts">${["d","y","b"].map(key => `<input data-import-field="${key}" data-import-subject="${escapeHtml(subject)}" inputmode="numeric" aria-label="${escapeHtml(name + " " + subject + " " + key.toUpperCase())}" value="${escapeHtml(student.subjects?.[subject]?.[key] ?? "")}">`).join("")}</div></td>`).join("")}
+      </tr>`;
     }
 
     function recheckExamImport(page) {
@@ -2574,16 +2636,19 @@
       els.importReviewBody.querySelectorAll('[data-edit-import-row]').forEach(tr=>{
         const row=raw[Number(tr.dataset.editImportRow)];if(!row)return;
         row.excluded=!tr.querySelector('[data-import-field="include"]').checked;
+        const verified = tr.querySelector('[data-import-field="verified"]');
+        if (verified) row.verifiedSource = verified.checked;
         for(const key of ['schoolNo','firstName','lastName']) row[key]=tr.querySelector(`[data-import-field="${key}"]`).value.trim();
         for(const subject of pendingImport.subjects) {
           const inputs=Array.from(tr.querySelectorAll('[data-import-subject]')).filter(input=>input.dataset.importSubject===subject);
           const values=inputs.map(input=>input.value.trim());
           if(values.every(value=>value==='')) delete row.subjects[subject];
-          else row.subjects[subject]=Object.fromEntries(inputs.map(input=>[input.dataset.importField,/^\d+$/.test(input.value.trim())?Number(input.value):input.value.trim()]));
+          else row.subjects[subject]=Object.fromEntries(inputs.map(input=>[input.dataset.importField,examCountValue(input.value) ?? input.value.trim()]));
         }
         row.hasScores=Object.keys(row.subjects).length>0;
       });
       const next=buildImportPlan({subjects:pendingImport.subjects,students:raw},pendingImport.meta);
+      next.edited = pendingImport.edited;
       next.reviewPage=Number.isInteger(page)?page:(pendingImport.reviewPage || 0);
       pendingImport=next;
       renderImportReview(next);
@@ -2592,18 +2657,36 @@
 
     function buildImportPlan(parsed, meta) {
       const currentStudents = activeStudents();
+      const classSection = examClassSection(activeClass()?.name);
       const matchedExistingIds = new Set();
       const participants = [];
       const identities = new Set();
       const rows = parsed.students.map((rowStudent, index) => {
         let match = null;
         const errors = [];
+        const sourceSection = examClassSection(rowStudent.className);
+        const outsideClass = Boolean(meta.scope && meta.scope !== "class" && classSection && sourceSection && classSection !== sourceSection);
         if (!rowStudent.excluded) {
-          try {match = findStudentMatch(rowStudent, currentStudents);} catch(error) {if(!meta.allowReview) throw error;errors.push(error.message);}
+          if (!outsideClass) {
+            try {match = findStudentMatch(rowStudent, currentStudents);} catch(error) {if(!meta.allowReview) throw error;errors.push(error.message);}
+          }
           if (rowStudent.hasScores && !validImportSubjects(rowStudent.subjects)) errors.push('D/Y/B alanları sıfır veya pozitif tam sayı olmalı.');
-          if (!fullName(rowStudent).trim()) errors.push('Öğrenci adı gerekli.');
+          if (![rowStudent.firstName, rowStudent.lastName].some(value => /\p{L}/u.test(value || ''))) errors.push('Öğrenci adı gerekli.');
+          for (const [subject, count] of Object.entries(rowStudent.questionCounts || {})) {
+            const item = rowStudent.subjects[subject];
+            if (item && [item.d, item.y, item.b].every(Number.isSafeInteger) && item.d + item.y + item.b !== count) errors.push(subject + ': D/Y/B toplamı ' + count + ' olmalı.');
+          }
+          for (const [subject, issue] of Object.entries(rowStudent.sourceIssues || {})) {
+            const item = rowStudent.subjects[subject];
+            if (issue.verify ? !rowStudent.verifiedSource && !examAggregateMatches(issue.total, rowStudent.subjects) :
+              !item || !['d','y','b'].every(key => Number.isSafeInteger(item[key]) && item[key] >= 0)) errors.push(issue.message);
+          }
         }
-        const key = match?.id || (rowStudent.schoolNo ? `no:${rosterNumber(rowStudent.schoolNo)}` : `name:${normalize(fullName(rowStudent))}`);
+        const key = match?.id || JSON.stringify([
+          meta.scope === "class" ? "" : normalize(rowStudent.schoolName),
+          meta.scope === "class" ? "" : normalize(rowStudent.className),
+          rowStudent.schoolNo ? 'no:' + rosterNumber(rowStudent.schoolNo) : 'name:' + normalize(fullName(rowStudent))
+        ]);
         if (!rowStudent.excluded && identities.has(key)) {const message=`${fullName(rowStudent)} için birden fazla satır bulundu. Tekrar eden satırı atlayın.`;if(!meta.allowReview)throw new Error(message);errors.push(message);}
         if (!rowStudent.excluded) identities.add(key);
         if (match && !rowStudent.excluded) matchedExistingIds.add(match.id);
@@ -2613,6 +2696,7 @@
         return {
           index,
           errors,
+          outsideClass,
           excluded: !!rowStudent.excluded,
           rowStudent,
           matchId: match?.id || null,
@@ -2637,6 +2721,11 @@
       };
     }
 
+    function examClassSection(value) {
+      const match = normalize(value).match(/^(\d{1,2})\s*([A-Z])(?: SINIF(?:I)?)?$/);
+      return match ? match[1] + match[2] : "";
+    }
+
     function findStudentMatch(rowStudent, students) {
       if (rowStudent.schoolNo) {
         const matches = students.filter(student => rosterNumber(student.schoolNo) === rosterNumber(rowStudent.schoolNo));
@@ -2655,7 +2744,10 @@
     }
 
     function renderImportReview(plan) {
-      const scored = plan.rows.filter((row) => row.hasScores).length;
+      const scored = plan.participants.length;
+      const sourceSections = [...new Set(plan.rows.map(row => examClassSection(row.rowStudent.className)).filter(Boolean))];
+      const targetSection = examClassSection(activeClass()?.name);
+      const differentSection = targetSection && sourceSections.length && !sourceSections.includes(targetSection);
       const reviewList = (items, emptyText, mapper) => (
         items.length
           ? `<ul>${items.slice(0, 30).map((item) => `<li>${mapper(item)}</li>`).join("")}${items.length > 30 ? `<li>... ${items.length - 30} kayıt daha</li>` : ""}</ul>`
@@ -2666,6 +2758,7 @@
           <strong>${escapeHtml(plan.meta.name)}</strong>
           <p>${formatDate(plan.meta.date)} · ${escapeHtml(plan.meta.sourceFile)} · ${plan.subjects.map(escapeHtml).join(", ")}${plan.meta.existingExamId ? " · mevcut sınav güncellenecek" : ""}</p>
           <p>${escapeHtml(plan.meta.sheetName || '')} · ${escapeHtml(plan.meta.formatNote || 'D/Y/B sütunları okundu.')} Sınıf: ${escapeHtml(classLabel(activeClass()))}</p>
+          ${sourceSections.length ? `<p>Excel'deki şubeler: ${escapeHtml(sourceSections.map(section => section.slice(0, -1) + '/' + section.at(-1)).join(', '))}.${differentSection ? ' Seçili sınıf dosyada görünmüyor; kaydetmeden önce şubeyi kontrol edin.' : ''}</p>` : ''}
           <p>Yayınevinin puanı ve sıralaması aktarılmaz. Puan ve sıralama burada seçtiğiniz puanlama ve katılımcılara göre hesaplanır.</p>
           <div class="badges">
             <span class="badge green">${plan.matchedRows.length} eşleşen</span>
@@ -2690,7 +2783,7 @@
             ${reviewList(plan.matchedRows, "Henüz eşleşen öğrenci yok.", (row) => `${escapeHtml(row.rowStudent.schoolNo || "-")} · ${escapeHtml(row.rowStudent.firstName)} ${escapeHtml(row.rowStudent.lastName)} → ${escapeHtml(row.matchName)} (${escapeHtml(row.matchType)})`)}
           </div>
           <div class="review-box">
-            <h4>Yeni öğrenci olarak algılananlar</h4>
+            <h4>Sınıfla eşleşmeyen satırlar</h4>
             ${reviewList(plan.newRows, "Yeni öğrenci bulunmadı.", (row) => `${escapeHtml(row.rowStudent.schoolNo || "-")} · ${escapeHtml(row.rowStudent.firstName)} ${escapeHtml(row.rowStudent.lastName)}`)}
           </div>
           <div class="review-box">
@@ -2702,12 +2795,16 @@
             ${reviewList(plan.noScoreRows, "Sonucu boş görünen öğrenci yok.", (row) => `${escapeHtml(row.rowStudent.schoolNo || "-")} · ${escapeHtml(row.rowStudent.firstName)} ${escapeHtml(row.rowStudent.lastName)}`)}
           </div>
         </div>
-        <p style="margin-bottom:0;color:var(--muted)">Onaydan sonra eşleşen öğrencilerin sınav sonucu kaydedilir. Yeni öğrenci seçeneğini kapatırsanız yeni görünen satırlar sınava eklenmez.</p>
+        <p style="margin-bottom:0;color:var(--muted)">Eşleşmeyen satırlar yeni öğrenci olarak ancak kutuyu işaretlerseniz eklenir.${plan.meta.scope === "class" ? "" : " Diğer geçerli satırlar yalnızca sınavın kıyaslama havuzuna alınır."}</p>
       `;
-      els.allowNewStudents.checked = plan.meta.scope === "class";
+      els.allowNewStudents.checked = false;
       els.confirmImportReviewBtn.disabled = plan.rows.some(row=>!row.excluded&&row.errors.length>0) || !plan.rows.some(row=>!row.excluded&&row.hasScores);
       els.importReviewBody.querySelectorAll('[data-import-field]').forEach(input=>input.addEventListener('input',()=>{
-        pendingImport.dirty = true; els.confirmImportReviewBtn.disabled = true;
+        pendingImport.dirty = true; pendingImport.edited = true; els.confirmImportReviewBtn.disabled = true;
+        if (input.dataset.importSubject) {
+          const verified = input.closest('tr')?.querySelector('[data-import-field="verified"]');
+          if (verified) verified.checked = false;
+        }
         const status=els.importReviewBody.querySelector('[data-import-review-status]');if(status)status.textContent='Düzenlemeler kontrol bekliyor.';
       }));
       els.importReviewBody.querySelector('[data-recheck-import]')?.addEventListener('click',recheckExamImport);
@@ -2723,6 +2820,7 @@
       const before = JSON.parse(JSON.stringify(state));
       const allowNew = els.allowNewStudents.checked;
       const results = {};
+      const linkedRows = new Map();
       let created = 0;
       let matched = 0;
       let skippedNew = 0;
@@ -2734,11 +2832,10 @@
         let student = row.matchId ? state.students.find((item) => item.id === row.matchId) : null;
         if (student) {
           matched += 1;
-          updateStudentBasicsFromRow(student, row.rowStudent);
-        } else if (allowNew) {
+          if (!student.schoolNo && row.rowStudent.schoolNo) student.schoolNo = row.rowStudent.schoolNo;
+        } else if (allowNew && !row.outsideClass) {
           student = createStudentFromRow(row.rowStudent);
-          const participant = pendingImport.participants.find((item) => item.rowIndex === row.index);
-          if (participant) participant.studentId = student.id;
+          linkedRows.set(row.index, student.id);
           created += 1;
         } else {
           skippedNew += 1;
@@ -2749,10 +2846,17 @@
         }
       });
 
+      if (pendingImport.meta.scope === "class" && !scored) {
+        state = before;
+        toast('Bu sınıfta kaydedilecek eşleşmiş sonuç yok. Eşleşmeyi düzeltin veya yeni öğrencileri eklemeyi seçin.');
+        return;
+      }
+
       const examPayload = {
         id: pendingImport.meta.existingExamId || uid("exam"),
         classId: state.activeClassId,
         name: pendingImport.meta.name,
+        type: pendingImport.meta.type,
         date: pendingImport.meta.date,
         sourceFile: pendingImport.meta.sourceFile,
         scope: pendingImport.meta.scope,
@@ -2760,7 +2864,8 @@
         scoring: pendingImport.meta.scoring,
         subjects: pendingImport.subjects,
         results,
-        participants: pendingImport.participants,
+        participants: pendingImport.participants.map(item => linkedRows.has(item.rowIndex) ? { ...item, studentId: linkedRows.get(item.rowIndex) } : item)
+          .filter(item => pendingImport.meta.scope !== "class" || item.studentId),
         importWarnings: {
           missingStudentIds: pendingImport.missingStudents.map((student) => student.id),
           noScoreNames: pendingImport.noScoreRows.map((row) => fullName(row.rowStudent)),
@@ -2774,6 +2879,7 @@
       els.importSummary.innerHTML = `<div class="note-item"><strong>${escapeHtml(pendingImport.meta.name)}</strong><p>${matched} eşleşen, ${created} yeni öğrenci, ${skippedNew} atlanan yeni öğrenci, ${scored} sınav sonucu ${pendingImport.meta.existingExamId ? "güncellendi" : "eklendi"}. Excel'de görünmeyen sınıf öğrencisi: ${pendingImport.missingStudents.length}.</p></div>`;
       els.excelFile.value = "";
       els.examName.value = "";
+      if (els.examImportType) els.examImportType.value = "Deneme";
       els.updateExamSelect.value = "";
       pendingImport = null;
       els.importReviewDialog.close();
@@ -2788,11 +2894,15 @@
         return;
       }
       exam.date = payload.date || exam.date;
+      exam.type = payload.type || exam.type;
       exam.scope = payload.scope || exam.scope || "class";
       exam.showRankings = payload.showRankings;
       exam.scoring = normalizeScoringOptions(payload.scoring || exam.scoring);
       exam.sourceFile = Array.from(new Set([...(exam.sourceFile || '').split(' + '), payload.sourceFile].filter(Boolean))).join(' + ');
-      exam.subjects = Array.from(new Map([...(exam.subjects || []), ...(payload.subjects || [])].map(subject => [normalize(subject), cleanName(subject).toLocaleUpperCase('tr-TR')])).values());
+      exam.subjects = Array.from(new Map([...(exam.subjects || []), ...(payload.subjects || [])].map(canonical => {
+        const subject = canonicalExamSubject(canonical);
+        return [normalize(subject), subject];
+      })).values());
       exam.results = mergeExamResults(exam.results || {}, payload.results || {}, exam.scoring);
       exam.participants = mergeParticipants(exam.participants || [], payload.participants || [], exam.scoring);
       exam.importWarnings = {
@@ -2820,7 +2930,10 @@
 
     function mergeImportedSubjects(existing = {}, incoming = {}) {
       const subjects = new Map();
-      for (const [name, score] of [...Object.entries(existing), ...Object.entries(incoming)]) subjects.set(normalize(name), [cleanName(name).toLocaleUpperCase('tr-TR'), score]);
+      for (const [name, score] of [...Object.entries(existing), ...Object.entries(incoming)]) {
+        const subject = canonicalExamSubject(name);
+        subjects.set(normalize(subject), [subject, score]);
+      }
       return Object.fromEntries(subjects.values());
     }
 
@@ -2847,7 +2960,10 @@
     }
 
     function participantKey(item) {
-      return item.studentId || `${normalize(item.schoolNo || "")}|${normalize(item.name || `${item.firstName || ""} ${item.lastName || ""}`)}`;
+      return item.studentId || JSON.stringify([
+        normalize(item.provinceName), normalize(item.schoolName), examClassSection(item.className) || normalize(item.className),
+        rosterNumber(item.schoolNo), normalize(item.name || fullName(item))
+      ]);
     }
 
     function createStudentFromRow(rowStudent) {
@@ -3115,12 +3231,22 @@
         const rows = XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',range:0});
         applyMergedCells(rows,sheet['!merges'] || []);
         examColumnDraft = {file,rows,sheetName,columnCount:range.e.c + 1,version};
-        els.mappingHeaderRow.value = '1';
+        let detected;
+        try { detected = detectExamStructure(rows); } catch { /* The teacher can map unrecognized headings. */ }
+        els.mappingHeaderRow.value = String(detected?.dataStart || 1);
         els.mappingSubjects.innerHTML = '';
         els.examColumnMapping.hidden = false;
         renderExamMappingColumns();
-        addExamMappingSubject();
-      } catch (error) { els.importSummary.textContent = error.message; }
+        const identity = detected?.identity;
+        els.mappingName.value = String(identity?.fullName ?? identity?.firstName ?? '');
+        els.mappingSurname.value = String(identity?.fullName == null ? identity?.lastName ?? '' : '');
+        els.mappingSchoolNo.value = String(identity?.schoolNo ?? '');
+        els.mappingClass.value = String(identity?.className ?? '');
+        els.mappingSchool.value = String(identity?.schoolName ?? '');
+        els.mappingProvince.value = String(identity?.provinceName ?? '');
+        if (detected?.groups.length) detected.groups.forEach(group => addExamMappingSubject(group));
+        else addExamMappingSubject();
+      } catch (error) { if (version === examImportVersion) els.importSummary.textContent = error.message; }
     }
 
     function examColumnOptions(selected = '') {
@@ -3128,13 +3254,13 @@
       const headerIndex = Math.max(0,Math.min(29,Number(els.mappingHeaderRow.value || 1)-1));
       const header = examColumnDraft.rows[headerIndex] || [];
       return '<option value="">Seçin</option>' + Array.from({length:examColumnDraft.columnCount},(_,index)=>
-        `<option value="${index}" ${String(selected) === String(index) ? 'selected' : ''}>${XLSX.utils.encode_col(index)} · ${escapeHtml(String(header[index] || 'Başlıksız').slice(0,100))}</option>`).join('');
+        `<option value="${index}" ${String(selected) === String(index) ? 'selected' : ''}>${XLSX.utils.encode_col(index)} · ${escapeHtml(cleanName(header[index] || examColumnDraft.rows[headerIndex - 1]?.[index] || 'Başlıksız').slice(0,100))}</option>`).join('');
     }
 
     function renderExamMappingColumns() {
       if (!examColumnDraft) return;
       els.mappingHeaderRow.value = String(Math.max(1,Math.min(30,Math.trunc(Number(els.mappingHeaderRow.value)||1))));
-      [els.mappingName,els.mappingSchoolNo,els.mappingSurname,...els.mappingSubjects.querySelectorAll('select')].forEach(select=>{
+      [els.mappingName,els.mappingSchoolNo,els.mappingSurname,els.mappingClass,els.mappingSchool,els.mappingProvince,...els.mappingSubjects.querySelectorAll('[data-mapping-kind]')].forEach(select=>{
         const value = select.value;
         select.innerHTML = examColumnOptions(value);
       });
@@ -3142,11 +3268,23 @@
       els.mappingSample.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Satır</th>${Array.from({length:examColumnDraft.columnCount},(_,c)=>`<th>${XLSX.utils.encode_col(c)}</th>`).join('')}</tr></thead><tbody>${examColumnDraft.rows.slice(start,start+6).map((row,index)=>`<tr><th>${start+index+1}</th>${Array.from({length:examColumnDraft.columnCount},(_,c)=>`<td>${escapeHtml(String(row[c] ?? '').slice(0,200))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
     }
 
-    function addExamMappingSubject() {
+    function addExamMappingSubject(group = {}) {
       if (!examColumnDraft || els.mappingSubjects.children.length >= 20) return;
       const row = document.createElement('div');
       row.className = 'mapping-subject-row';
-      row.innerHTML = `<label>Ders<input data-mapping-subject placeholder="Ders adı" maxlength="80"></label>${['d','y','b'].map((key,index)=>`<label>${['Doğru','Yanlış','Boş'][index]}<select data-mapping-kind="${key}">${examColumnOptions()}</select></label>`).join('')}<button type="button" class="danger-btn" aria-label="Ders eşleştirmesini kaldır" title="Dersi kaldır">×</button>`;
+      row.innerHTML = `
+        <label>Ders<input data-mapping-subject placeholder="Ders adı" maxlength="80" value="${escapeHtml(group.subject || "")}"></label>
+        <label>Sonuç biçimi<select data-mapping-mode><option value="split">Ayrı sütunlar</option><option value="net">Net / D / Y tek hücrede</option><option value="dy">D / Y tek hücrede</option></select></label>
+        <label>Soru sayısı<input data-mapping-count type="number" min="1" max="1000" value="${group.count || ""}" placeholder="Boş sütunu yoksa"></label>
+        ${Object.entries({d:"Doğru", y:"Yanlış", b:"Boş", compact:"Sonuç sütunu"}).map(([key,label]) => `<label data-mapping-column="${key}">${label}<select data-mapping-kind="${key}">${examColumnOptions(key === "compact" && group.compact ? group.start : group[key + "Col"])}</select></label>`).join("")}
+        <button type="button" class="danger-btn" aria-label="Ders eşleştirmesini kaldır" title="Dersi kaldır">×</button>`;
+      const mode = row.querySelector('[data-mapping-mode]');
+      mode.value = group.compact === 'dy' ? 'dy' : group.compact ? 'net' : 'split';
+      const renderMode = () => row.querySelectorAll('[data-mapping-column]').forEach(label => {
+        label.hidden = (label.dataset.mappingColumn === 'compact') === (mode.value === 'split');
+      });
+      mode.addEventListener('change', renderMode);
+      renderMode();
       row.querySelector('button').addEventListener('click',()=>row.remove());
       els.mappingSubjects.appendChild(row);
     }
@@ -3155,19 +3293,37 @@
       const draft = examColumnDraft;
       if (!draft || draft.file !== els.excelFile.files?.[0] || draft.version !== examImportVersion) throw new Error('Dosya veya sayfa değişti. Sütunları yeniden eşleştirin.');
       if (els.mappingName.value === '') throw new Error('Öğrenci adı sütununu seçin.');
-      const identity = {order:null,fullName:els.mappingSurname.value === '' ? Number(els.mappingName.value) : null,firstName:els.mappingSurname.value !== '' ? Number(els.mappingName.value) : null,lastName:els.mappingSurname.value === '' ? null : Number(els.mappingSurname.value),schoolNo:els.mappingSchoolNo.value === '' ? null : Number(els.mappingSchoolNo.value),className:null,schoolName:null,provinceName:null};
+      const column = select => select.value === '' ? null : Number(select.value);
+      const identity = {order:null,fullName:els.mappingSurname.value === '' ? column(els.mappingName) : null,
+        firstName:els.mappingSurname.value !== '' ? column(els.mappingName) : null,lastName:column(els.mappingSurname),
+        schoolNo:column(els.mappingSchoolNo),className:column(els.mappingClass),schoolName:column(els.mappingSchool),provinceName:column(els.mappingProvince)};
       const used = new Set();
       Object.values(identity).filter(value=>value !== null).forEach(value=>{if(used.has(value))throw new Error('Kimlik alanları aynı sütun olamaz.');used.add(value);});
       const groups = Array.from(els.mappingSubjects.children).map(row=>{
-        const subject = cleanName(row.querySelector('[data-mapping-subject]').value).toLocaleUpperCase('tr-TR');
+        const subject = canonicalExamSubject(row.querySelector('[data-mapping-subject]').value);
         if (!subject) throw new Error('Her dersin adını yazın.');
         const group = {subject};
-        row.querySelectorAll('select').forEach(select=>{
-          if (select.value === '') throw new Error(`${subject}: D/Y/B sütunlarının tümünü seçin.`);
+        const mode = row.querySelector('[data-mapping-mode]').value;
+        const rawCount = row.querySelector('[data-mapping-count]').value;
+        const count = examCountValue(rawCount);
+        if (rawCount && (!count || count > 1000)) throw new Error(subject + ': Soru sayısı 1 ile 1000 arasında olmalı.');
+        group.count = count;
+        const getColumn = key => {
+          const select = row.querySelector('[data-mapping-kind="' + key + '"]');
+          if (select.value === '') return undefined;
           const column = Number(select.value);
           if (used.has(column)) throw new Error('Bir sütun birden fazla alana atanamaz.');
-          used.add(column);group[`${select.dataset.mappingKind}Col`] = column;
-        });
+          used.add(column);
+          return column;
+        };
+        if (mode === 'net' || mode === 'dy') {
+          group.compact = mode;
+          group.start = getColumn('compact');
+          if (group.start === undefined || !count) throw new Error(subject + ': Sonuç sütununu ve soru sayısını seçin.');
+        } else {
+          for (const key of ['d','y','b']) group[key + 'Col'] = getColumn(key);
+          if (!isCompleteExamGroup(group)) throw new Error(subject + ': D/Y/B sütunlarını seçin. Boş sütunu yoksa soru sayısını girin.');
+        }
         return group;
       });
       if (!groups.length || new Set(groups.map(group=>normalize(group.subject))).size !== groups.length) throw new Error('En az bir ders gerekli; ders adları tekrar edemez.');
@@ -3193,17 +3349,17 @@
         const grouped = new Map(), subjects = new Set();
         for (let i=r+1;i<rows.length;i++) {
           const row=rows[i] || [], names=getStudentNamesFromRow(row,identity);
-          const subject=cleanName(row[subjectCol]).toLocaleUpperCase('tr-TR');
+          const subject=canonicalExamSubject(row[subjectCol]);
           if (!names.firstName || !subject || isTotalLabel(subject) || ['ORTALAMA','GENEL ORTALAMA'].includes(normalize(fullName(names)))) continue;
-          const number=schoolNo < 0 ? '' : cleanCell(row[schoolNo]);
+          const number=names.schoolNo || (schoolNo < 0 ? '' : cleanCell(row[schoolNo]));
           const key=JSON.stringify([rosterNumber(number),normalize(fullName(names))]);
           let student=grouped.get(key);
           if(!student) {student={...names,schoolNo:number,subjects:{},hasScores:false,sourceRow:i+1};grouped.set(key,student);}
           if (student.subjects[subject]) throw new Error(`${i+1}. satır: ${fullName(names)} için ${subject} tekrarlanıyor.`);
           const values=[row[dCol],row[yCol],row[bCol]];
           if(values.every(value=>cleanCell(value)==='')) continue;
-          const counts=values.map(toNumberOrNull);
-          const valid=counts.every(value=>Number.isSafeInteger(value)&&value>=0);
+          const counts=values.map(examCountValue);
+          const valid=counts.every(value=>value!==null);
           if(!valid && !options.editable) throw new Error(`${i+1}. satır: D/Y/B pozitif tam sayı veya sıfır olmalı.`);
           student.subjects[subject]=Object.fromEntries(['d','y','b'].map((key,index)=>[key,valid?counts[index]:values[index]]));
           student.hasScores=true;subjects.add(subject);
@@ -3245,10 +3401,20 @@
         try { candidates.push(parseExamSheet(workbook.Sheets[name], name, options)); }
         catch (error) { errors.push(`${name}: ${error.message}`); }
       }
-      if (candidates.length > 1) throw new Error('Birden fazla sonuç sayfası bulundu. Excel sayfasını seçip tekrar kontrol edin.');
       if (!candidates.length) throw new Error(errors.slice(0, 3).join(' · '));
-      if (els.examImportSheet) els.examImportSheet.value = candidates[0].sheetName;
-      return candidates[0];
+      let selected = candidates[0];
+      if (candidates.length > 1) {
+        const section = examClassSection(activeClass()?.name);
+        const matches = section && els.examScope?.value === 'class' ? candidates.filter(candidate =>
+          examClassSection(candidate.sheetName) === section &&
+          candidate.students.some(student => examClassSection(student.className) === section) &&
+          candidate.students.every(student => !examClassSection(student.className) || examClassSection(student.className) === section)
+        ) : [];
+        if (matches.length !== 1) throw new Error('Birden fazla sonuç sayfası bulundu. Excel sayfasını seçip tekrar kontrol edin.');
+        [selected] = matches;
+      }
+      if (els.examImportSheet) els.examImportSheet.value = selected.sheetName;
+      return selected;
     }
 
     function parseExamSheet(sheet, sheetName, options = {}) {
@@ -3263,7 +3429,11 @@
       if (!students.length) throw new Error('Öğrenci satırı bulunamadı.');
       const subjects = long ? long.subjects : structure.groups.map(group => group.subject);
       if (new Set(subjects.map(normalize)).size !== subjects.length) throw new Error('Aynı ders birden fazla kez bulundu. Ders başlıklarını kontrol edin.');
-      return { subjects, students, sheetName, formatNote: long ? 'Öğrenci / ders satırlarından birleştirildi.' : structure.formatNote || 'D/Y/B sütunları okundu. Yüzde sütunu gerekmez.' };
+      const formatNote = long ? 'Öğrenci / ders satırlarından birleştirildi.' : [
+        structure.formatNote || 'D/Y/B sütunları okundu; toplam ve yüzde ayrı ders olarak alınmadı.',
+        structure.identity.inferred ? 'Ad, soyad ve okul no sütunları satır düzeninden belirlendi; eşleşmeleri kontrol edin.' : ''
+      ].filter(Boolean).join(' ');
+      return { subjects, students, sheetName, formatNote };
     }
 
     function applyMergedCells(rows, merges) {
@@ -3279,101 +3449,181 @@
     }
 
     function detectExamStructure(rows) {
-      let subjectRow = -1;
-      let subRow = -1;
-      let groups = [];
-      for (let r = 0; r < rows.length - 1; r += 1) {
+      const candidates = [];
+      for (let r = 0; r < Math.min(30, rows.length - 1); r += 1) {
         const candidateGroups = detectSubjectGroups(rows[r], rows[r + 1]);
         if (candidateGroups.length) {
-          subjectRow = r;
-          subRow = r + 1;
-          groups = candidateGroups;
-          break;
+          try {
+            const identity = detectIdentityColumns(rows, r + 1, Math.min(...candidateGroups.map(group => group.start)));
+            candidates.push({ subjectRow: r, subRow: r + 1, groups: candidateGroups, identity, dataStart: r + 2 });
+          } catch { /* Keep looking after a title or a non-result table. */ }
         }
       }
-      if (!groups.length) return detectCompactExamStructure(rows) || detectFlatExamStructure(rows);
-      const identity = detectIdentityColumns(rows, subjectRow, groups[0].start);
-      return { subjectRow, subRow, groups, identity, dataStart: subRow + 1 };
+      candidates.push(detectFlatExamStructure(rows));
+      let compactError;
+      try { candidates.push(detectCompactExamStructure(rows)); } catch (error) { compactError = error; }
+      const best = candidates.filter(Boolean).sort((a, b) =>
+        b.groups.length - a.groups.length || Number(Boolean(a.identity.inferred)) - Number(Boolean(b.identity.inferred)) || a.dataStart - b.dataStart)[0];
+      if (!best && compactError) throw compactError;
+      if (!best) throw new Error('Öğrenci ve ders sonuç sütunları tanınamadı. Sütunları elle eşleştirin.');
+      const incomplete = best.groups.filter(group => !group.compact && !isCompleteExamGroup(group));
+      if (incomplete.length) throw new Error('Eksik veya tekrar eden D/Y/B sütunu: ' + incomplete.map(group => group.subject).join(', ') + '. Boş sütunu yoksa soru sayısını belirtin.');
+      return best;
+    }
+
+    function canonicalExamSubject(value, knownOnly = false) {
+      const raw = cleanName(value);
+      const key = normalize(raw).replace(/\b(?:DERSI|TESTI)\b/g, '').trim();
+      const aliases = {
+        TUR: 'TÜRKÇE', TR: 'TÜRKÇE', TURKCE: 'TÜRKÇE',
+        MAT: 'MATEMATİK', MATEMATIK: 'MATEMATİK',
+        HAY: 'HAYAT BİLGİSİ', HAYAT: 'HAYAT BİLGİSİ', HB: 'HAYAT BİLGİSİ', 'H B': 'HAYAT BİLGİSİ', 'HAYAT BIL': 'HAYAT BİLGİSİ', 'HAYAT BILGISI': 'HAYAT BİLGİSİ',
+        FEN: 'FEN BİLİMLERİ', FB: 'FEN BİLİMLERİ', 'FEN BIL': 'FEN BİLİMLERİ', 'FEN BILIMLERI': 'FEN BİLİMLERİ', 'FEN VE TEKNOLOJI': 'FEN BİLİMLERİ',
+        SOS: 'SOSYAL BİLGİLER', SOSYAL: 'SOSYAL BİLGİLER', SB: 'SOSYAL BİLGİLER', 'SOS BIL': 'SOSYAL BİLGİLER', 'SOSYAL BIL': 'SOSYAL BİLGİLER', 'SOSYAL BILGILER': 'SOSYAL BİLGİLER',
+        DIN: 'DİN KÜLTÜRÜ VE AHLAK BİLGİSİ', DKAB: 'DİN KÜLTÜRÜ VE AHLAK BİLGİSİ', 'D K A B': 'DİN KÜLTÜRÜ VE AHLAK BİLGİSİ', 'DIN KULTURU': 'DİN KÜLTÜRÜ VE AHLAK BİLGİSİ', 'DIN KULTURU VE AHLAK BILGISI': 'DİN KÜLTÜRÜ VE AHLAK BİLGİSİ',
+        ING: 'İNGİLİZCE', ENG: 'İNGİLİZCE', INGILIZCE: 'İNGİLİZCE', ENGLISH: 'İNGİLİZCE',
+        INK: 'İNKILAP TARİHİ', INKILAP: 'İNKILAP TARİHİ', 'INKILAP TARIHI': 'İNKILAP TARİHİ', 'T C INKILAP TARIHI VE ATATURKCULUK': 'İNKILAP TARİHİ'
+      };
+      return Object.hasOwn(aliases, key) ? aliases[key] : knownOnly ? '' : raw.toLocaleUpperCase('tr-TR');
+    }
+
+    function examScoreMetric(value) {
+      const label = normalize(value);
+      if (/^(D|DOGRU|DOGRU SAYISI|DOGRU ADET|D DOGRU|DOGRU D|CORRECT)$/.test(label)) return 'd';
+      if (/^(Y|YANLIS|YANLIS SAYISI|YANLIS ADET|Y YANLIS|YANLIS Y|WRONG|INCORRECT)$/.test(label)) return 'y';
+      if (/^(B|BOS|BOS SAYISI|BOS ADET|B BOS|BOS B|CEVAPSIZ|BLANK|UNANSWERED)$/.test(label)) return 'b';
+      return '';
+    }
+
+    function addExamMetric(group, metric, col) {
+      const key = metric + 'Col';
+      if (group[key] !== undefined) group.ambiguous = true;
+      else group[key] = col;
     }
 
     function detectFlatExamStructure(rows) {
-      for (let r = 0; r < rows.length; r += 1) {
+      for (let r = 0; r < Math.min(rows.length, 30); r += 1) {
         const row = rows[r] || [];
-        let identity;
-        const found = {};
+        const found = new Map();
         row.forEach((cell, c) => {
           const parsed = parseFlatScoreHeader(cell);
           if (!parsed) return;
-          found[parsed.subject] = found[parsed.subject] || { subject: parsed.subject };
-          found[parsed.subject][`${parsed.metric}Col`] = c;
+          const key = normalize(parsed.subject);
+          if (!found.has(key)) found.set(key, { subject: parsed.subject, start: c, count: parsed.count });
+          const group = found.get(key);
+          if (parsed.count && group.count && group.count !== parsed.count) group.ambiguous = true;
+          group.count ||= parsed.count;
+          addExamMetric(group, parsed.metric, c);
         });
-        const groups = Object.values(found)
-          .filter((group) => group.dCol !== undefined && group.yCol !== undefined && group.bCol !== undefined)
-          .map((group) => ({ ...group, start: group.dCol }));
-        if (groups.length) identity = detectIdentityColumns(rows, r, Math.min(...groups.map(group => group.start)));
-        const hasIdentity = identity && (identity.fullName !== null || identity.firstName !== null);
-        if (groups.length && hasIdentity) {
-          return { subjectRow: r, subRow: r, groups, identity, dataStart: r + 1 };
-        }
+        const groups = [...found.values()];
+        if (!groups.some(isCompleteExamGroup)) continue;
+        let identity;
+        try { identity = detectIdentityColumns(rows, r, groups[0].start); } catch { continue; }
+        return { subjectRow: r, subRow: r, groups, identity, dataStart: r + 1 };
       }
-      throw new Error("Ders başlıkları ve D/Y/B alanları bulunamadı. Ad Soyad ve her ders için Doğru/Yanlış/Boş sütunları ekleyin veya sınav şablonunu kullanın. Okul numarası zorunlu değildir.");
+      return null;
+    }
+
+    function isCompleteExamGroup(group) {
+      return !group.ambiguous && group.dCol !== undefined && group.yCol !== undefined && (group.bCol !== undefined || group.count);
+    }
+
+    function examSubjectHeading(value) {
+      const text = cleanName(value).replace(/^(?:ana\s+)?ders\s+listesi\b[\s:–-]*/iu, '');
+      const prefix = text.match(/^\(\s*(\d+)(?:\s*soru)?\s*\)\s*(.+)$/i);
+      const suffix = text.match(/^(.+?)\s*\(\s*(\d+)(?:\s*soru)?\s*\)$/i);
+      const count = Number(prefix?.[1] ?? suffix?.[2]);
+      return { label: cleanName(prefix?.[2] ?? suffix?.[1] ?? text), count: Number.isInteger(count) && count > 0 && count <= 1000 ? count : null };
+    }
+
+    function numberedExamHeader(value) {
+      const match = cleanName(value).match(/^(?:(.+?)\s+)?0?([123])\s*[._:-]\s*([DYB])$/i);
+      if (!match || 'DYB'[Number(match[2]) - 1] !== match[3].toUpperCase()) return null;
+      return { label: match[1] || '', metric: match[3].toLowerCase() };
+    }
+
+    function labelledExamMetric(value, subject) {
+      const plain = examScoreMetric(value);
+      if (plain) return plain;
+      const numbered = numberedExamHeader(value);
+      return numbered && (!numbered.label || normalize(canonicalExamSubject(numbered.label)) === normalize(subject)) ? numbered.metric : '';
     }
 
     function parseFlatScoreHeader(value) {
       const raw = cleanCell(value);
       if (!raw) return null;
-      const norm = normalize(raw);
-      let metric = "";
-      if (/\bD\b/.test(norm) || norm.includes("DOGRU")) metric = "d";
-      else if (/\bY\b/.test(norm) || norm.includes("YANLIS")) metric = "y";
-      else if (/\bB\b/.test(norm) || norm.includes("BOS")) metric = "b";
-      else return null;
-      let subject = raw
-        .replace(/do[ğg]ru|\bD\b/giu, "")
-        .replace(/yanl[ıi]ş|yanlis|\bY\b/giu, "")
-        .replace(/bo[şs]|bos|\bB\b/giu, "")
-        .replace(/[%():_\-/]+/g, " ")
-        .replace(/\s+/g, " ")
-        .trim();
-      if (!subject) return null;
-      if (isIdentityLabel(subject) || isTotalLabel(subject)) return null;
-      return { subject: subject.toLocaleUpperCase("tr-TR"), metric };
+      const numbered = numberedExamHeader(raw);
+      if (numbered) {
+        const { label, count } = examSubjectHeading(numbered.label);
+        return label && !isIdentityLabel(label) && !isExamAggregateLabel(label)
+          ? { subject: canonicalExamSubject(label), metric: numbered.metric, count } : null;
+      }
+      // Ranking/percentage columns can end in "B" but are not blank counts.
+      if (/\b(?:K\s+B|GR\s+B|G\s+B|N)\s*$/.test(normalize(raw)) || /\s+\d{1,2}\s*[._:-]/.test(raw)) return null;
+      const match = raw.match(/(?:^|[\s:_.\/–-])(\(?\s*(?:do[ğg]ru|yanl[ıi][şs]|bo[şs]|cevaps[ıi]z|correct|incorrect|wrong|blank|unanswered|[DYB])(?:\s+(?:say[ıi]s[ıi]|adet))?\s*\)?)$/iu)
+        || raw.match(/^((?:do[ğg]ru|yanl[ıi][şs]|bo[şs]|cevaps[ıi]z|correct|incorrect|wrong|blank|unanswered|[DYB])(?:\s+(?:say[ıi]s[ıi]|adet))?)[\s:_.\/–-]+/iu);
+      const metric = examScoreMetric(match?.[1]);
+      if (!metric) return null;
+      const rawSubject = (raw.slice(0, match.index) + raw.slice(match.index + match[0].length)).replace(/^\s*[:_.\/–-]+\s*|\s*[:_.\/–-]+\s*$/g, '');
+      const { label, count } = examSubjectHeading(rawSubject);
+      if (!label || isIdentityLabel(label) || isExamAggregateLabel(label)) return null;
+      return { subject: canonicalExamSubject(label), metric, count };
     }
 
     function detectSubjectGroups(subjects, subs) {
       const groups = [];
-      for (let c = 0; c < Math.max(subjects.length, subs.length) - 2; c += 1) {
-        const subject = cleanCell(subjects[c]);
-        if (!subject || isTotalLabel(subject)) continue;
-        if (isD(subs[c]) && isY(subs[c + 1]) && isB(subs[c + 2])) {
-          groups.push({ subject: subject.toLocaleUpperCase('tr-TR'), start: c });
+      let group = null;
+      for (let c = 0; c < subs.length; c += 1) {
+        const { label, count } = examSubjectHeading(subjects[c]);
+        if (label) {
+          const subject = canonicalExamSubject(label);
+          if (isIdentityLabel(label) || isExamAggregateLabel(label) || normalize(label) === normalize(subs[c])) group = null;
+          else if (!group || group.subject !== subject) group = { subject, count, start: c };
         }
+        const metric = group && labelledExamMetric(subs[c], group.subject);
+        if (!metric) continue;
+        if (!group) continue;
+        if (!groups.includes(group)) groups.push(group);
+        addExamMetric(group, metric, c);
       }
-      return groups;
+      return groups.some(isCompleteExamGroup) ? groups : [];
     }
 
     function detectCompactExamStructure(rows) {
       // A known publisher layout: (question count) subject, then Net / D / Y
       // in one cell. Never guess that an arbitrary three-number cell is D/Y/B.
-      const aliases = { TUR: 'TÜRKÇE', TURKCE: 'TÜRKÇE', MAT: 'MATEMATİK', MATEMATIK: 'MATEMATİK', 'HAYAT BILGISI': 'HAYAT BİLGİSİ', FEN: 'FEN BİLİMLERİ', 'FEN BILIMLERI': 'FEN BİLİMLERİ', SOSYAL: 'SOSYAL BİLGİLER', 'SOSYAL BILGILER': 'SOSYAL BİLGİLER', ING: 'İNGİLİZCE', INGILIZCE: 'İNGİLİZCE' };
       for (let r = 0; r < Math.min(rows.length, 30); r++) {
         const groups = [];
+        const unknown = [];
         let aggregate = null;
+        let hasScoreSubheading = false;
+        const below = rows[r + 1] || [];
         (rows[r] || []).forEach((cell, c) => {
-          const match = cleanName(cell).match(/^\((\d+)\)\s*(.+)$/);
-          if (!match) return;
-          const count = Number(match[1]);
-          const label = normalize(match[2]).replace(/\.$/, '');
-          if (['LGS', 'TOPLAM', 'GENEL TOPLAM'].includes(label)) aggregate = { start: c, count };
-          else if (aliases[label] && count > 0) groups.push({ subject: aliases[label], start: c, count, compact: true });
+          const { label, count } = examSubjectHeading(cell);
+          if (!count) return;
+          const format = value => /^(NET D Y|NET DOGRU YANLIS)$/.test(normalize(value)) ? 'net'
+            : /^(D Y|DOGRU YANLIS)$/.test(normalize(value)) ? 'dy' : '';
+          const subFormat = format(below[c]);
+          const nextFormat = !cleanCell(rows[r][c + 1]) && format(below[c + 1]) === 'dy' ? 'dy' : '';
+          const compact = subFormat || nextFormat || 'net';
+          hasScoreSubheading ||= Boolean(subFormat || nextFormat);
+          const start = nextFormat && !subFormat ? c + 1 : c;
+          const subject = canonicalExamSubject(label, !subFormat && !nextFormat);
+          if (isExamAggregateLabel(label)) aggregate ||= { start, count, compact };
+          else if (subject) groups.push({ subject, start, count, compact });
+          else unknown.push(label);
         });
         if (!groups.length) continue;
-        const identity = detectIdentityColumns(rows, r, Math.min(...groups.map(g => g.start)));
-        if (identity.fullName === null) continue;
-        if (aggregate && aggregate.count !== groups.reduce((sum, g) => sum + g.count, 0)) throw new Error('Derslerin soru sayısı genel toplamla uyuşmuyor. Eksik ders başlığını kontrol edin.');
-        return { groups, identity, dataStart: r + 1, aggregate, formatNote: 'Yayınevi tablosu okundu: net/doğru/yanlış ayrıldı, boş sayıları soru sayısından hesaplandı. LGS toplamı derslere eklenmedi.' };
+        let identity;
+        try { identity = detectIdentityColumns(rows, r, groups[0].start); } catch { continue; }
+        if (unknown.length || (aggregate && aggregate.count !== groups.reduce((sum, g) => sum + g.count, 0))) throw new Error('Eksik ders başlığı veya soru sayısı uyuşmazlığı var. Sütunları elle eşleştirin.' + (unknown.length ? ' Tanınmayan başlıklar: ' + unknown.join(', ') : ''));
+        return { groups, identity, dataStart: r + (hasScoreSubheading ? 2 : 1), aggregate, formatNote: 'Yayınevi biçimi: doğru/yanlış ayrıldı, boş soru sayısından hesaplandı; genel toplam ayrı ders olarak alınmadı.' };
       }
       return null;
+    }
+
+    function isExamAggregateLabel(value) {
+      return isTotalLabel(value) || /^(?:LGS|TYT|AYT|GENEL|PUAN|NET|TOTAL|SCORE)$/.test(normalize(value));
     }
 
     function detectIdentityColumns(rows, subjectRow, firstScoreCol) {
@@ -3384,25 +3634,45 @@
           const studentNameLabel = !label.includes("OKUL") && !label.includes("SINIF") && !label.includes("SUBE") && label !== "IL" && !label.includes("IL ADI") && !label.includes("SEHIR");
           if (label === "NO" || label.includes("OKUL NO") || label.includes("OKUL NUMARA") || label.includes("OGRENCI NO") || label.includes("NUMARA")) identity.schoolNo = c;
           if (label === "OKUL" || label.includes("OKUL AD")) identity.schoolName = c;
-          if (label === "SINIF" || label.includes("SINIF") || label === "SUBE" || label.includes("SUBE") || label === 'GRP') identity.className = c;
+          if (/^(SINIF|SINIFI|SINIF SUBE|SINIF VE SUBE|SUBE|SUBESI|GRP|GRUP|CLASS)$/.test(label)) identity.className = c;
           if (label === "IL" || label === "SEHIR" || label.includes("IL ADI") || label.includes("SEHIR AD")) identity.provinceName = c;
-          if (studentNameLabel && ((label.includes("AD") && label.includes("SOYAD")) || (label.includes("OGRENCI") && !label.includes("NO") && !label.includes("NUMARA")))) identity.fullName = c;
-          if (studentNameLabel && (label === "AD" || label === "ADI" || label.includes("OGRENCI ADI"))) identity.firstName = c;
-          if (studentNameLabel && label.includes("SOYAD") && !label.includes('AD SOYAD') && !label.includes('ADI SOYADI') && !label.includes('AD VE SOYAD')) identity.lastName = c;
+          if (studentNameLabel && /^(AD SOYAD|ADI SOYADI|AD VE SOYAD|ADI VE SOYADI|OGRENCI|OGRENCI BILGILERI|OGRENCI AD SOYAD|OGRENCI ADI SOYADI|OGRENCI ADI VE SOYADI|FULL NAME|STUDENT|STUDENT NAME)$/.test(label)) identity.fullName = c;
+          if (studentNameLabel && /^(AD|ADI|OGRENCI ADI|FIRST NAME)$/.test(label)) identity.firstName = c;
+          if (studentNameLabel && /^(SOYAD|SOYADI|OGRENCI SOYADI|LAST NAME|SURNAME)$/.test(label)) identity.lastName = c;
         }
       }
       if (identity.fullName === null && identity.firstName === null) {
-        // The supplied simple sheet has names in the sole unlabelled column.
         if (firstScoreCol === 1) identity.fullName = 0;
+        else {
+          const inferred = inferExamIdentity(rows, subjectRow + 1, firstScoreCol, identity);
+          if (inferred) Object.assign(identity, inferred, { inferred: true });
+        }
       }
       if (identity.fullName === null && identity.firstName === null) throw new Error('Öğrenci adı sütunu bulunamadı. Ad Soyad başlığı ekleyin veya sınav şablonunu kullanın.');
       return identity;
     }
 
+    function inferExamIdentity(rows, dataStart, firstScoreCol, identity) {
+      if (firstScoreCol < 2 || firstScoreCol > 4) return null;
+      const nameCol = firstScoreCol - 2;
+      const surnameCol = firstScoreCol - 1;
+      const isName = value => /^\p{L}[\p{L}\p{M} .’'-]*$/u.test(cleanName(value));
+      const samples = rows.slice(dataStart, dataStart + 35)
+        .filter(row => (cleanCell(row[nameCol]) || cleanCell(row[surnameCol])) &&
+          row.slice(firstScoreCol).filter(value => examCountValue(value) !== null).length >= 3);
+      if (samples.length < 3 || !samples.every(row => isName(row[nameCol]) && isName(row[surnameCol]) &&
+        row.slice(0, nameCol).every(value => !cleanCell(value) || /^\d+$/.test(cleanCell(value))))) return null;
+      const consecutive = samples.every((row, index) => /^\d+$/.test(cleanCell(row[0])) && Number(row[0]) === Number(samples[0][0]) + index);
+      if (nameCol === 2 && !consecutive) return null;
+      const schoolNo = identity.schoolNo ?? (nameCol === 2 ? 1 : nameCol === 1 && !consecutive ? 0 : null);
+      return { firstName: nameCol, lastName: surnameCol, schoolNo, order: nameCol > 0 && consecutive ? 0 : null };
+    }
+
     function extractExamStudents(rows, structure, options = {}) {
       const students = [];
       for (let r = structure.dataStart; r < rows.length; r += 1) {
-        const row = rows[r] || [];
+        let row = rows[r] || [];
+        const sourceRow = r + 1;
         const names = getStudentNamesFromRow(row, structure.identity);
         const firstName = names.firstName;
         const lastName = names.lastName;
@@ -3410,26 +3680,49 @@
         const className = cleanName(row[structure.identity.className]);
         const schoolName = cleanName(row[structure.identity.schoolName]);
         const provinceName = cleanName(row[structure.identity.provinceName]);
-        if (!firstName && !lastName) continue;
-        if (['ORTALAMA', 'GENEL ORTALAMA', 'TOPLAM', 'GENEL TOPLAM', 'AD SOYAD', 'OGRENCI'].includes(normalize(`${firstName} ${lastName}`))) continue;
-        if (!/[A-ZÇĞİÖŞÜ]/i.test(`${firstName} ${lastName}`)) throw new Error(`${r + 1}. satırda öğrenci adı okunamadı.`);
+        const name = cleanName([firstName, lastName].join(' '));
+        if (/^(?:(?:GENEL|SINIF|OKUL)\s+)?(?:ORTALAMA(?:SI)?|TOPLAM)(?:\s|$)/.test(normalize(name)) ||
+          /^(?:AD SOYAD|ADI SOYADI|OGRENCI|OGRENCI ADI SOYADI)$/.test(normalize(name)) ||
+          (!schoolNo && /^(?:EN YUKSEK|EN DUSUK|MAKSIMUM|MINIMUM|STD SAPMA|STANDART SAPMA|MEDYAN)$/.test(normalize(name)))) continue;
+        if (!name && !schoolNo && !/^\d+$/.test(cleanCell(row[structure.identity.order]))) continue;
+        if (!/\p{L}/u.test(name) && !options.editable) throw new Error((r + 1) + '. satırda öğrenci adı okunamadı.');
+        const continuation = name && combineWrappedExamRow(row, rows[r + 1], structure);
+        if (continuation) { row = continuation; r++; }
 
-        const subjects = {};
+        const subjects = Object.create(null);
+        const sourceIssues = Object.create(null);
+        const sourceCells = Object.create(null);
+        const questionCounts = Object.create(null);
         let hasScores = false;
         structure.groups.forEach((group) => {
-          const dCol = group.dCol ?? group.start;
-          const yCol = group.yCol ?? group.start + 1;
-          const bCol = group.bCol ?? group.start + 2;
-          const values = group.compact ? readCompactExamScore(row[group.start], group, r + 1) : [row[dCol], row[yCol], row[bCol]];
+          const { subject, count } = group;
+          const split = [row[group.dCol], row[group.yCol], row[group.bCol]];
+          const original = group.compact ? row[group.start] : split.map(cleanCell).join(' / ');
+          if (options.editable && group.compact && cleanCell(original)) sourceCells[subject] = cleanCell(original).slice(0, 160);
+          let values = split;
+          if (count) questionCounts[subject] = count;
+          try {
+            if (group.compact) values = readCompactExamScore(original, group, sourceRow);
+            else if (group.bCol === undefined && split.some(value => cleanCell(value) !== '')) {
+              const [d, y] = split.map(examCountValue);
+              values = [split[0], split[1], d !== null && y !== null ? count - d - y : ''];
+            }
+          } catch (error) {
+            if (!options.editable) throw error;
+            sourceIssues[subject] = { message: error.message, raw: cleanCell(original).slice(0, 240) };
+            values = ['', '', ''];
+            hasScores = true;
+          }
           const subjectHasScore = values.some(value => cleanCell(value) !== '');
           if (subjectHasScore) {
-            const counts = values.map(toNumberOrNull);
-            if (counts.some(value => value === null || !Number.isSafeInteger(value) || value < 0)) {
+            const counts = values.map(examCountValue);
+            if (counts.some(value => value === null)) {
               if(!options.editable) throw new Error(`${r + 1}. satır, ${group.subject}: D/Y/B alanlarının tümü sıfır veya pozitif tam sayı olmalı. Boş ve okunamayan hücreleri kontrol edin.`);
               subjects[group.subject]={d:values[0],y:values[1],b:values[2]};hasScores=true;return;
             }
             const [safeD, safeY, safeB] = counts;
             const total = safeD + safeY + safeB;
+            if (count && count !== total && !options.editable) throw new Error(subject + ': D/Y/B toplamı soru sayısıyla uyuşmuyor.');
             subjects[group.subject] = {
               d: safeD,
               y: safeY,
@@ -3440,22 +3733,54 @@
           }
         });
         if (structure.aggregate && hasScores) {
-          const total = readCompactExamScore(row[structure.aggregate.start], structure.aggregate, r + 1);
-          const sum = Object.values(subjects).reduce((a, s) => [a[0] + s.d, a[1] + s.y, a[2] + s.b], [0, 0, 0]);
-          if (total.length !== 3 || total.some((value, i) => value !== sum[i])) throw new Error(`${r + 1}. satır: Ders sonuçları LGS toplamıyla uyuşmuyor. Kaynak görselle karşılaştırın.`);
+          const raw = row[structure.aggregate.start];
+          let total;
+          try {
+            total = readCompactExamScore(raw, structure.aggregate, sourceRow);
+            if (!examAggregateMatches(total, subjects)) throw new Error(sourceRow + '. satır: Ders sonuçları LGS toplamıyla uyuşmuyor.');
+          } catch (error) {
+            if (!options.editable) throw error;
+            sourceIssues.__total = { message: error.message, raw: cleanCell(raw).slice(0, 240), verify: true, total };
+          }
         }
 
-        students.push({ schoolNo, firstName, lastName, className, schoolName, provinceName, subjects, hasScores, sourceRow: r + 1 });
+        const student = { schoolNo, firstName, lastName, className, schoolName, provinceName, subjects, hasScores, sourceRow };
+        if (options.editable) Object.assign(student, { sourceIssues, sourceCells, questionCounts, sourceIdentity: cleanCell(row[structure.identity.fullName]).slice(0, 160) });
+        students.push(student);
       }
       return students;
     }
 
+    function examAggregateMatches(total, subjects) {
+      return total?.length === 3 && ['d','y','b'].every((key, i) =>
+        Object.values(subjects).reduce((sum, item) => sum + (Number.isSafeInteger(item[key]) ? item[key] : NaN), 0) === total[i]);
+    }
+
+    function combineWrappedExamRow(row, next, structure) {
+      if (!next || !structure.groups.every(group => group.compact === 'net')) return null;
+      const columns = new Set([...structure.groups, ...(structure.aggregate ? [structure.aggregate] : [])].map(group => group.start));
+      const filled = next.map((cell, index) => cleanCell(cell) ? index : -1).filter(index => index >= 0);
+      if (!filled.length || !filled.every(index => columns.has(index) && /^-?\d+(?:[.,]\d+)?$/.test(cleanCell(row[index]))
+        && /^\d+(?:\s+|\s*[\/;|]\s*)\d+$/.test(cleanCell(next[index])))) return null;
+      const copy = row.slice();
+      filled.forEach(index => { copy[index] = cleanCell(row[index]) + '\n' + cleanCell(next[index]); });
+      return copy;
+    }
+
+    function examCountValue(value) {
+      const text = cleanCell(value);
+      if (!/^\d+(?:[.,]0+)?$/.test(text)) return null;
+      const number = Number(text.replace(',', '.'));
+      return Number.isSafeInteger(number) ? number : null;
+    }
+
     function readCompactExamScore(value, group, sourceRow) {
-      const text = cleanName(value);
+      const text = cleanName(value).replace(/[−–]/g, '-').replace(/\s*\/\s*|\s*;\s*|\s*\|\s*/g, ' ');
       if (!text) return [];
-      const match = text.match(/^(-?\d+(?:[.,]\d+)?)\s+(\d+)\s+(\d+)$/);
-      if (!match) throw new Error(`${sourceRow}. satır, ${group.subject || 'LGS toplamı'}: net/doğru/yanlış okunamadı. Hücreyi kaynak görselle karşılaştırın.`);
-      const net = Number(match[1].replace(',', '.')), d = Number(match[2]), y = Number(match[3]);
+      const match = group.compact === 'dy' ? text.match(/^(\d+)\s+(\d+)$/) : text.match(/^(-?\d+(?:[.,]\d+)?)\s+(\d+)\s+(\d+)$/);
+      if (!match) throw new Error(sourceRow + '. satır, ' + (group.subject || 'LGS toplamı') + ': doğru/yanlış okunamadı. Hücreyi kaynak görselle karşılaştırın.');
+      const [d, y] = match.slice(-2).map(Number);
+      const net = group.compact === 'dy' ? d : Number(match[1].replace(',', '.'));
       const b = group.count - d - y;
       if (b < 0 || (Math.abs(net - d) > .02 && Math.abs(net - (d - y / 3)) > .02 && Math.abs(net - (d - y / 4)) > .02)) throw new Error(`${sourceRow}. satır, ${group.subject || 'LGS toplamı'}: soru sayısı veya net tutarsız. Kaynak görseli kontrol edin.`);
       return [d, y, b];
@@ -3464,7 +3789,7 @@
     function getStudentNamesFromRow(row, identity) {
       if (identity.fullName !== null && identity.fullName !== undefined) {
         let name = cleanName(row[identity.fullName]);
-        const combined = name.match(/^(\d+)\s*[-–—]\s*(.+)$/);
+        const combined = name.match(/^(\d+)(?:\s*[-–—:.)]\s*|\s+)(\p{L}.*)$/u);
         const schoolNo = combined?.[1] || '';
         if (combined) name = combined[2];
         const parts = name.split(" ").filter(Boolean);
@@ -3539,7 +3864,7 @@
     function parseSubjectPointMap(value, subjects = []) {
       const text = cleanCell(value);
       if (!text) return {};
-      const subjectMap = new Map(subjects.map((subject) => [normalize(subject), subject]));
+      const subjectMap = new Map(subjects.map((subject) => [normalize(canonicalExamSubject(subject)), subject]));
       const hasSubjectSyntax = /[=:]|\p{L}/u.test(text);
       const parts = (hasSubjectSyntax
         ? text.split(/[;\n]+/).flatMap((part) => part.split(/,(?=\s*\p{L})/u))
@@ -3556,7 +3881,7 @@
         const loose = explicit ? null : part.match(/^(.+?)\s+([0-9]+(?:[.,][0-9]+)?)$/);
         const match = explicit || loose;
         if (!match) return;
-        const subjectKey = normalize(match[1]);
+        const subjectKey = normalize(canonicalExamSubject(match[1]));
         const point = toNumberOrNull(match[2]);
         if (!isFiniteNumber(point) || point <= 0) return;
         const subject = subjectMap.get(subjectKey);
@@ -3626,8 +3951,8 @@
     function subjectPointFor(scoring, subject) {
       const direct = scoring.subjectPoints?.[subject];
       if (isFiniteNumber(direct)) return direct;
-      const target = normalize(subject);
-      const found = Object.entries(scoring.subjectPoints || {}).find(([key]) => normalize(key) === target);
+      const target = normalize(canonicalExamSubject(subject));
+      const found = Object.entries(scoring.subjectPoints || {}).find(([key]) => normalize(canonicalExamSubject(key)) === target);
       return found ? found[1] : null;
     }
 
@@ -3920,6 +4245,7 @@
         updatedAt: new Date().toISOString()
       };
       const previousExams = state.exams.slice();
+      if (exam.topicEvidence) exam.topicEvidence = Object.fromEntries(Object.entries(exam.topicEvidence).filter(([id]) => Object.hasOwn(results, id)));
       if (existing) state.exams[state.exams.indexOf(existing)] = exam;
       else state.exams.push(exam);
       if (!saveState()) { state.exams = previousExams; return false; }
@@ -4082,11 +4408,13 @@
     function handleUpdateExamSelection() {
       const exam = state.exams.find((item) => item.id === els.updateExamSelect.value);
       if (!exam) {
+        if (els.examImportType) els.examImportType.value = "Deneme";
         els.examWrongPenalty.checked = false;
         els.examSubjectPoints.value = "";
         return;
       }
       els.examName.value = exam.name;
+      if (els.examImportType) els.examImportType.value = exam.type || "Deneme";
       els.examDate.value = exam.date || today();
       els.examScope.value = exam.scope || "class";
       els.showRankings.checked = !!exam.showRankings;
@@ -5381,16 +5709,17 @@
 
       const exams = activeExams();
       const currentRankingExam = els.rankingExam?.value || "";
-      els.reportExam.innerHTML = `<option value="__all__">Tüm sınavlar</option><option value="__selected__">Seçtiğim sınavlar</option>` + exams.map((exam) => (
+      els.reportExam.innerHTML = `<option value="__all__">Tüm sınavlar</option><option value="__trials__">Tüm denemeler</option><option value="__selected__">Seçtiğim sınavlar</option>` + exams.map((exam) => (
         `<option value="${escapeHtml(exam.id)}">${escapeHtml(exam.name)} · ${formatDate(exam.date)}</option>`
       )).join("");
-      if (['__all__', '__selected__'].includes(currentExam) || exams.some(exam => exam.id === currentExam)) els.reportExam.value = currentExam;
+      if (['__all__', '__trials__', '__selected__'].includes(currentExam) || exams.some(exam => exam.id === currentExam)) els.reportExam.value = currentExam;
       els.reportExamPicker.innerHTML = exams.map(exam => `<label class="check-chip"><input type="checkbox" value="${escapeHtml(exam.id)}" ${chosenExams.has(exam.id) ? 'checked' : ''}>${escapeHtml(exam.name)} · ${formatDate(exam.date)}</label>`).join('') || '<span>Sınav yok</span>';
       els.reportExamPicker.querySelectorAll('input').forEach(input => input.addEventListener('change', () => { updateSubjectPicker(); buildReport(); }));
       els.rankingExam.innerHTML = exams.map((exam) => (
         `<option value="${escapeHtml(exam.id)}">${escapeHtml(exam.name)} · ${formatDate(exam.date)}</option>`
       )).join("") || `<option value="">Sınav yok</option>`;
-      if (currentRankingExam && exams.some((exam) => exam.id === currentRankingExam)) els.rankingExam.value = currentRankingExam;
+      els.rankingExam.insertAdjacentHTML('beforeend', `<option value="${AVERAGE_RANKING}">Tüm denemelerin ortalaması</option>`);
+      if (currentRankingExam === AVERAGE_RANKING || exams.some(exam => exam.id === currentRankingExam)) els.rankingExam.value = currentRankingExam;
       renderSummaryPickers();
       renderMeetingPicker();
       renderRankingFilters();
@@ -5399,6 +5728,7 @@
     function selectedExamSet() {
       const value = els.reportExam.value;
       if (value === "__all__") return activeExams();
+      if (value === "__trials__") return activeTrialExams();
       if (value === '__selected__') {
         const chosen = new Set(Array.from(els.reportExamPicker.querySelectorAll('input:checked')).map(input => input.value));
         return activeExams().filter(exam => chosen.has(exam.id));
@@ -5412,7 +5742,13 @@
       els.subjectPicker.innerHTML = subjects.map((subject) => (
         `<label class="check-chip"><input type="checkbox" value="${escapeHtml(subject)}" checked> ${escapeHtml(subject)}</label>`
       )).join("") || `<span class="badge red">Ders verisi yok</span>`;
-      els.subjectPicker.querySelectorAll("input").forEach((input) => input.addEventListener("change", buildReport));
+      els.subjectPicker.querySelectorAll("input").forEach(input => input.addEventListener("change", () => {
+        if (!selectedSubjects().length) {
+          input.checked = true;
+          toast("Karne için en az bir ders seçin.");
+        }
+        buildReport();
+      }));
     }
 
     function selectedSubjects() {
@@ -5423,9 +5759,11 @@
       const type = els.reportType?.value || "academic";
       const usesAcademicSelectors = ['academic', 'comparison', 'classAnalysis'].includes(type);
       if (els.classAnalysisOptions) els.classAnalysisOptions.hidden = type !== 'classAnalysis';
-      els.refreshReportBtn.textContent = type === 'classAnalysis' ? 'Analizi Oluştur' : 'Karneyi Oluştur';
+      if (els.reportSubjectOptions) els.reportSubjectOptions.hidden = !usesAcademicSelectors;
+      if (els.analysisOverview) els.analysisOverview.hidden = !usesAcademicSelectors;
+      els.refreshReportBtn.textContent = type === 'classAnalysis' ? 'Analizi Oluştur' : type === 'rankingList' ? 'Listeyi Oluştur' : 'Karneyi Oluştur';
       els.downloadAnalysisExcelBtn.style.display = usesAcademicSelectors ? '' : 'none';
-      els.shareWhatsappBtn.style.display = type === 'classAnalysis' ? 'none' : '';
+      els.shareWhatsappBtn.style.display = ['classAnalysis', 'rankingList'].includes(type) ? 'none' : '';
       document.querySelectorAll('[data-report-mode]').forEach(button => {button.setAttribute('aria-selected',String(button.dataset.reportMode === type));});
       els.reportExamPicker.hidden = !usesAcademicSelectors || els.reportExam.value !== '__selected__';
       document.querySelectorAll(".report-option-panel").forEach((panel) => panel.classList.remove("active"));
@@ -5441,11 +5779,27 @@
     }
 
     function selectedRankingExam() {
-      return state.exams.find((exam) => exam.id === els.rankingExam?.value) || activeExams()[0] || null;
+      if (isTrialAverageRanking()) return null;
+      const exams = activeExams();
+      return exams.find(exam => exam.id === els.rankingExam?.value) || exams[0] || null;
+    }
+
+    function isTrialAverageRanking() {
+      return els.rankingExam?.value === AVERAGE_RANKING;
+    }
+
+    function showSubjectDetails() {
+      return els.reportSubjectDetails?.checked !== false;
     }
 
     function renderRankingFilters() {
       if (!els.rankingExam) return;
+      const aggregate = isTrialAverageRanking();
+      [els.rankingScope, els.rankingClassFilter, els.rankingSchoolFilter, els.rankingProvinceFilter].forEach(select => {
+        const field = select?.closest('.field');
+        if (field) field.hidden = aggregate;
+      });
+      if (aggregate) return;
       const exam = selectedRankingExam();
       const rows = exam ? examParticipantRows(exam) : [];
       fillRankingFilter(els.rankingClassFilter, rows.map((row) => row.className), "Tüm sınıflar");
@@ -5534,6 +5888,7 @@
     }
 
     function buildRankingListReport() {
+      if (isTrialAverageRanking()) return buildTrialAverageRankingReport();
       const exam = selectedRankingExam();
       if (!exam) {
         els.reportCard.innerHTML = `<div class="empty">Sıralama listesi için önce sınav ekleyin.</div>`;
@@ -5606,6 +5961,73 @@
         </div>
         ${reportFooterHtml()}
       `;
+    }
+
+    function sharedReportPointScale(entries) {
+      const max = entries[0]?.result.total?.maxScore;
+      return isFiniteNumber(max) && max > 0 && entries.some(({ exam }) => isWeightedExam(exam)) &&
+        entries.every(({ result }) => result.total?.maxScore === max && isFiniteNumber(result.total?.score) &&
+          result.total.score >= 0 && result.total.score <= max) ? max : null;
+    }
+
+    function activeTrialExams() {
+      // Imports made before the exam type field was added were not labelled.
+      return activeExams().filter(exam => !normalize(exam.type || "") || /\bDENEME\b/.test(normalize(exam.type)));
+    }
+
+    function trialAverageRankingData() {
+      const exams = activeTrialExams();
+      const data = classAnalysis(exams, []);
+      const maxScore = sharedReportPointScale(data.snapshots.flatMap(({ exam, rows }) => rows.map(({ result }) => ({ exam, result }))));
+      const rows = data.students.map(({ student, entries, percent }) => ({
+        name: fullName(student),
+        schoolNo: student.schoolNo,
+        percent,
+        count: entries.length,
+        score: maxScore ? average(entries.map(({ result }) => result.total.score)) : percent
+      }));
+      const ranked = rankParticipantRows(rows.filter(row => row.count));
+      return {
+        examCount: exams.length,
+        validExamCount: data.snapshots.filter(item => item.rows.length).length,
+        maxScore,
+        ranked,
+        missing: rows.filter(row => !row.count),
+        percent: average(ranked.map(row => row.percent)),
+        score: average(ranked.map(row => row.score))
+      };
+    }
+
+    function buildTrialAverageRankingReport() {
+      const { examCount, validExamCount, maxScore, ranked, missing, percent, score } = trialAverageRankingData();
+      els.reportCard.className = "report-card official-report";
+      if (!ranked.length) {
+        els.reportCard.innerHTML = '<div class="empty">Bu sınıfta ortalaması alınabilecek geçerli deneme sonucu yok.</div>';
+        return;
+      }
+      els.reportCard.innerHTML = `
+        <article class="trial-ranking-report">
+          ${letterheadHtml("Deneme Ortalaması Sıralaması", "Sınıf içi sıralama")}
+          <div class="report-kpis">
+            <div class="report-kpi"><span>Sonucu olan deneme</span><b>${validExamCount} / ${examCount}</b></div>
+            <div class="report-kpi"><span>Sıralanan öğrenci</span><b>${ranked.length} / ${ranked.length + missing.length}</b></div>
+            <div class="report-kpi"><span>Sınıf başarı ortalaması</span><b>${formatPercent(percent)}</b></div>
+            ${maxScore ? `<div class="report-kpi"><span>Sınıf puan ortalaması</span><b>${formatNumber(score)} / ${formatNumber(maxScore)}</b></div>` : ""}
+          </div>
+          <p class="analysis-caption">Her öğrencinin geçerli denemeleri eşit ağırlıklıdır. Eksik sonuçlar ortalamaya katılmaz. Aynı görünen ortalamalar aynı sırayı alır. ${maxScore ? "Liste ortak ölçekli ortalama puana göre sıralanır." : "Liste ortalama başarı yüzdesine göre sıralanır."}</p>
+          <div class="table-wrap">
+            <table class="report-table trial-ranking-table">
+              <thead><tr><th scope="col">Sıra</th><th scope="col">Öğrenci</th><th scope="col">Okul No</th><th scope="col">Deneme</th><th scope="col">Ort. başarı</th>${maxScore ? '<th scope="col">Ort. puan</th>' : ''}</tr></thead>
+              <tbody>
+                ${[...ranked, ...missing].map(row => `
+                  <tr><td><strong>${row.rank ?? "—"}</strong></td><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.schoolNo || "—")}</td>
+                  <td>${row.count} / ${examCount}</td><td><strong>${row.count ? formatPercent(row.percent) : "Sonuç yok"}</strong></td>
+                  ${maxScore ? `<td>${row.count ? `${row.score.toFixed(1).replace(".", ",")} / ${formatNumber(maxScore)}` : "—"}</td>` : ""}</tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+          ${reportFooterHtml()}
+        </article>`;
     }
 
     function examParticipantRows(exam) {
@@ -5851,20 +6273,27 @@
 
     function comparisonReportHtml(student) {
       const exams = comparisonExamSet(student.id);
-      if (exams.length < 2) {
+      const snapshots = exams.map((exam) => comparisonSnapshot(exam, student.id));
+      const valid = snapshots.filter(item => isFiniteNumber(item.percent));
+      if (valid.length < 2) {
         return `<div class="empty">${escapeHtml(fullName(student))}: karşılaştırmalı karne için seçili sınavlarda en az iki sonuç olmalı.</div>`;
       }
-      const snapshots = exams.map((exam) => comparisonSnapshot(exam, student.id));
-      const first = snapshots[0];
-      const latest = snapshots[snapshots.length - 1];
+      const first = valid[0];
+      const latest = valid[valid.length - 1];
       const percentDelta = valueDelta(latest.percent, first.percent);
       const subjects = comparisonSubjects(snapshots, selectedSubjects());
       const trendChart = analysisTrendPages(snapshots);
+      const pointScale = exams.every(exam => exam.showRankings) && selectedReportCoversAllSubjects(exams)
+        ? sharedReportPointScale(valid) : null;
+      const pointsChart = pointScale ? analysisTrendPages(
+        snapshots.map(item => ({ ...item, percent: item.result.total.score ?? null })),
+        false, pointScale
+      ) : "";
       const examCountChart = buildExamCountStackedBars(snapshots);
-      const subjectDeltaCards = buildSubjectDeltaCards(snapshots, subjects);
+      const subjectDeltaCards = showSubjectDetails() ? buildSubjectDeltaCards(snapshots, subjects) : "";
       const currentClass = activeClass();
       const teacherName = currentClass?.teacherName || state.teacher?.name || "Kemal Öğretmen";
-      const feedback = buildComparisonFeedback(snapshots, subjects);
+      const feedback = feedbackReportHtml(student, latest.exam, exams, selectedSubjects(), showSubjectDetails());
 
       return `
         <div class="report-header">
@@ -5878,29 +6307,29 @@
         <div class="report-kpis">
           <div class="report-kpi"><span>İlk Deneme Başarısı</span><b>${formatPercent(first.percent)}</b><p>${escapeHtml(first.exam.name)} · ${formatDate(first.exam.date)}</p></div>
           <div class="report-kpi"><span>Son Deneme Başarısı</span><b class="${deltaClass(percentDelta)}">${formatPercent(latest.percent)}</b><p>${escapeHtml(latest.exam.name)} · ${formatDate(latest.exam.date)}</p></div>
+          <div class="report-kpi"><span>Deneme Ortalaması</span><b>${formatPercent(average(valid.map(item => item.percent)))}</b><p>${valid.length} / ${snapshots.length} geçerli sonuç</p></div>
           <div class="report-kpi"><span>Başarı Değişimi</span><b class="${deltaClass(percentDelta)}">${formatPercentDelta(percentDelta)}</b><p>İlk denemeye göre</p></div>
-          <div class="report-kpi"><span>Doğru / Yanlış / Boş</span><b>${escapeHtml(latest.d)} / ${escapeHtml(latest.y)} / ${escapeHtml(latest.b)}</b><p>${countDeltaText(latest.d - first.d, "D")} · ${countDeltaText(latest.y - first.y, "Y")} · ${countDeltaText(latest.b - first.b, "B")}</p></div>
         </div>
+        <section data-comparison-section>
         <h3 class="report-section-title">Deneme Başarı Grafiği</h3>
         <div class="chart-panel">
-          <div class="chart-panel-title"><strong>Zaman içindeki başarı</strong><span>Deneme deneme gelişim</span></div>
+          <div class="analysis-legend"><span class="legend-student">Öğrenci</span><span class="legend-class">Sınıf ortalaması</span></div>
           ${trendChart}
-          <div class="badges">
-            <span class="badge blue">Mavi: öğrenci başarısı</span>
-            <span class="badge gold">Turuncu: sınıf ortalaması</span>
-            <span class="badge green">Yeşil artış</span>
-            <span class="badge red">Kırmızı düşüş</span>
-          </div>
         </div>
+        </section>
+        ${pointsChart ? `<section data-comparison-section><h3 class="report-section-title">Deneme Puanı Gelişimi · ${formatNumber(pointScale)} üzerinden</h3><div class="chart-panel">${pointsChart}</div></section>` : ""}
+        <section data-comparison-section>
         <h3 class="report-section-title">Doğru-Yanlış-Boş Gelişimi</h3>
         <div class="chart-panel">
           <div class="chart-panel-title"><strong>Her denemede cevap dağılımı</strong><span>Yeşil doğru, turuncu yanlış, gri boş</span></div>
           ${examCountChart}
         </div>
-        ${subjectDeltaCards ? `
+        </section>
+        ${subjectDeltaCards ? `<section data-comparison-section>
           <h3 class="report-section-title">Ders Gelişim Özeti</h3>
           ${subjectDeltaCards}
-        ` : ""}
+        </section>` : ""}
+        <section data-comparison-section>
         <h3 class="report-section-title">Deneme Bazlı Sayısal Özet</h3>
         <div class="table-wrap">
           <table class="report-table">
@@ -5915,9 +6344,9 @@
                   <tr>
                     <td><strong>${escapeHtml(item.exam.name)}</strong></td>
                     <td>${formatDate(item.exam.date)}</td>
-                    <td>${escapeHtml(item.d)}</td>
-                    <td>${escapeHtml(item.y)}</td>
-                    <td>${escapeHtml(item.b)}</td>
+                    <td>${formatNumber(item.d)}</td>
+                    <td>${formatNumber(item.y)}</td>
+                    <td>${formatNumber(item.b)}</td>
                     <td class="${deltaClass(index ? valueDelta(item.percent, first.percent) : 0)}"><strong>${formatPercent(item.percent)}</strong></td>
                     <td>${formatPercent(item.classAverage)}</td>
                     <td>${formatPercent(item.generalAverage)}</td>
@@ -5928,55 +6357,65 @@
             </tbody>
           </table>
         </div>
-        <h3 class="report-section-title">Ders Ders Karşılaştırma</h3>
-        <div class="table-wrap">
-          <table class="report-table">
-            <thead>
-              <tr><th>Ders</th>${snapshots.map((item) => `<th>${escapeHtml(shortExamLabel(item.exam))}</th>`).join("")}<th>İlk-Son Değişim</th></tr>
-            </thead>
-            <tbody>
-              ${subjects.map((subject) => {
-                const firstValue = firstFiniteSubjectPercent(snapshots, subject);
-                const lastValue = lastFiniteSubjectPercent(snapshots, subject);
-                const delta = valueDelta(lastValue, firstValue);
-                return `
-                  <tr>
-                    <td><strong>${escapeHtml(subject)}</strong></td>
-                    ${snapshots.map((item) => {
-                      const subjectResult = subjectValue(item.result.subjects,subject);
-                      return `<td>${subjectResult ? `<strong>${formatPercent(subjectResult.percent)}</strong><br><span style="color:#667085;font-size:12px">${escapeHtml(subjectResult.d)}D · ${escapeHtml(subjectResult.y)}Y · ${escapeHtml(subjectResult.b)}B</span>` : "-"}</td>`;
-                    }).join("")}
-                    <td><span class="delta-pill ${deltaClass(delta)}">${formatPercentDelta(delta)}</span></td>
-                  </tr>
-                `;
-              }).join("") || `<tr><td colspan="${snapshots.length + 2}">Seçili derslerde karşılaştırılacak veri yok.</td></tr>`}
-            </tbody>
-          </table>
-        </div>
-        <div class="feedback-grid">
-          ${feedback.map((item) => `<div class="feedback-card"><strong>${escapeHtml(item.title)}</strong>${escapeHtml(item.text)}</div>`).join("")}
-        </div>
+        </section>
+        ${showSubjectDetails() && subjects.length ? comparisonSubjectTables(snapshots, subjects) : ""}
+        ${feedback}
         ${reportFooterHtml()}
       `;
     }
 
     function comparisonExamSet(studentId) {
-      return selectedExamSet()
-        .filter((exam) => exam.results?.[studentId] && isFiniteNumber(exam.results[studentId].total?.percent))
+      if (!state.students.some(student => student.id === studentId && student.classId === state.activeClassId)) return [];
+      return selectedExamSet().slice()
         .sort((a, b) => `${a.date || ""} ${a.name || ""}`.localeCompare(`${b.date || ""} ${b.name || ""}`, "tr"));
     }
 
+    function comparisonSubjectTables(snapshots, subjects) {
+      const changes = subjects.map(subject => subjectProgress(snapshots, subject).delta);
+      const tables = [];
+      for (let start = 0; start < snapshots.length; start += 5) {
+        const batch = snapshots.slice(start, start + 5);
+        tables.push(`<section data-comparison-section>
+          <h3 class="report-section-title">Ders Ders Karşılaştırma${snapshots.length > 5 ? ` · ${start + 1}–${start + batch.length}` : ""}</h3>
+          <div class="table-wrap"><table class="report-table subject-matrix">
+            <thead><tr><th>Ders</th>${batch.map(({ exam }) => `<th>${escapeHtml(exam.name)}<small>${formatDate(exam.date)}</small></th>`).join("")}<th>İlk–son farkı</th></tr></thead>
+            <tbody>${subjects.map((subject, index) => `<tr>
+              <td><strong>${escapeHtml(subject)}</strong></td>
+              ${batch.map(item => {
+                const result = subjectValue(item.result.subjects, subject);
+                const classMean = subjectValue(item.subjectAverages, subject);
+                const status = compareStatus(result?.percent, classMean);
+                return `<td>${isFiniteNumber(result?.percent) ? `
+                  <strong class="${status.className}">${formatPercent(result.percent)}</strong>
+                  <small>Sınıf: ${formatPercent(classMean)}</small>
+                  <small>${formatNumber(result.d)}D · ${formatNumber(result.y)}Y · ${formatNumber(result.b)}B</small>` : "—"}</td>`;
+              }).join("")}
+              <td><span class="delta-pill ${deltaClass(changes[index])}">${formatPercentDelta(changes[index])}</span></td>
+            </tr>`).join("")}</tbody>
+          </table></div>
+        </section>`);
+      }
+      return tables.join("");
+    }
+
+    function selectedReportCoversAllSubjects(exams, selected = selectedSubjects()) {
+      const keys = new Set(selected.map(normalize));
+      return !keys.size || exams.every(exam => (exam.subjects || []).every(subject => keys.has(normalize(subject))));
+    }
+
     function comparisonSnapshot(exam, studentId) {
-      const result = projectReportResult(exam, exam.results?.[studentId], selectedSubjects()) || { subjects: {}, total: {} };
+      const selected = selectedSubjects();
+      const result = projectReportResult(exam, exam.results?.[studentId], selected) || { subjects: {}, total: {} };
       return {
         exam,
         result,
-        d: result.total?.d || 0,
-        y: result.total?.y || 0,
-        b: result.total?.b || 0,
+        d: result.total?.d ?? null,
+        y: result.total?.y ?? null,
+        b: result.total?.b ?? null,
         percent: isFiniteNumber(result.total?.percent) ? result.total.percent : null,
-        classAverage: average(classResultRows(exam,selectedSubjects()).map(row=>row.result.total.percent)),
-        generalAverage: totalParticipantAverage(exam, selectedSubjects())
+        classAverage: average(classResultRows(exam, selected).map(row=>row.result.total.percent)),
+        generalAverage: totalParticipantAverage(exam, selected),
+        subjectAverages: showSubjectDetails() ? classAverages(exam) : null
       };
     }
 
@@ -5986,7 +6425,7 @@
       return pool.sort((a, b) => a.localeCompare(b, "tr"));
     }
 
-    function buildComparisonTrendChart(snapshots, classOnly = false) {
+    function buildComparisonTrendChart(snapshots, classOnly = false, pointScale = null, offset = 0) {
       const width = 860;
       const height = 286;
       const left = 72;
@@ -5995,7 +6434,9 @@
       const bottom = 66;
       const chartWidth = width - left - right;
       const chartHeight = height - top - bottom;
-      const y = (value) => top + chartHeight - (clampPercent(value) / 100) * chartHeight;
+      const max = pointScale || 100;
+      const chartValue = value => pointScale ? formatNumber(value) : formatPercent(value);
+      const y = (value) => top + chartHeight - (Math.min(max, Math.max(0, value)) / max) * chartHeight;
       const x = (index) => snapshots.length === 1 ? left + chartWidth / 2 : left + (chartWidth * index) / (snapshots.length - 1);
       const segments = key => {
         const groups=[];let current=[];
@@ -6003,22 +6444,24 @@
         if(current.length) groups.push(current);
         return groups.map(points=>`<polyline class="${classOnly?'analysis-class-line':key==='classAverage'?'class-line':'trend-line'}" points="${points.join(' ')}"></polyline>`).join('');
       };
-      const grid = [0, 25, 50, 75, 100].map((tick) => {
+      const grid = [0, .25, .5, .75, 1].map((fraction) => {
+        const tick = max * fraction;
         const yy = y(tick);
-        return `<line class="grid-line" x1="${left}" y1="${yy}" x2="${width - right}" y2="${yy}"></line><text x="8" y="${yy + 4}">%${tick}</text>`;
+        return `<line class="grid-line" x1="${left}" y1="${yy}" x2="${width - right}" y2="${yy}"></line><text class="trend-axis" x="${left - 10}" y="${yy + 4}" text-anchor="end">${pointScale ? formatNumber(tick) : '%' + tick}</text>`;
       }).join("");
+      const showClass = !classOnly && !pointScale;
       return `
-        <svg class="comparison-trend-chart combo-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Denemeler arası başarı değişimini gösterir">
+        <svg class="comparison-trend-chart combo-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="${pointScale ? 'Tarihe göre deneme puanı' : 'Tarihe göre başarı yüzdesi'}">
           ${grid}
+          ${showClass ? segments('classAverage') : ''}
           ${segments('percent')}
-          ${classOnly?'':segments('classAverage')}
           ${snapshots.map((item, index) => {
-            const label = shortExamLabel(item.exam);
+            const label = snapshots.length > 6 ? String(offset + index + 1) + '. sınav' : shortExamLabel(item.exam);
             return `
-              ${isFiniteNumber(item.percent)?`<circle class="trend-dot" cx="${x(index)}" cy="${y(item.percent)}" r="5"></circle><text x="${x(index)}" y="${Math.max(16, y(item.percent) - 12)}" text-anchor="middle">${formatPercent(item.percent)}</text>`:''}
-              ${!classOnly&&isFiniteNumber(item.classAverage)?`<circle class="chart-dot-class" cx="${x(index)}" cy="${y(item.classAverage)}" r="4"><title>Sınıf ortalaması: ${formatPercent(item.classAverage)}</title></circle>`:''}
-              <text x="${x(index)}" y="${height - 30}" text-anchor="middle">${escapeHtml(label.slice(0,14))}<title>${escapeHtml(item.exam.name)}</title></text>
-              <text x="${x(index)}" y="${height - 12}" text-anchor="middle">${formatDate(item.exam.date)}</text>
+              ${showClass && isFiniteNumber(item.classAverage)?`<circle class="chart-dot-class" cx="${x(index)}" cy="${y(item.classAverage)}" r="4"><title>Sınıf ortalaması: ${formatPercent(item.classAverage)}</title></circle>`:''}
+              ${isFiniteNumber(item.percent)?`<circle class="trend-dot" cx="${x(index)}" cy="${y(item.percent)}" r="5"></circle><text class="trend-value" x="${x(index)}" y="${Math.max(16, y(item.percent) - 12)}" text-anchor="middle">${chartValue(item.percent)}</text>`:''}
+              <text class="trend-label" x="${x(index)}" y="${height - 30}" text-anchor="middle">${escapeHtml(label.slice(0,14))}<title>${escapeHtml(item.exam.name)}</title></text>
+              <text class="trend-axis" x="${x(index)}" y="${height - 12}" text-anchor="middle">${formatDate(item.exam.date)}</text>
             `;
           }).join("")}
         </svg>
@@ -6029,7 +6472,7 @@
       if (!snapshots.length) return `<div class="empty">Deneme dağılımı için veri yok.</div>`;
       return `
         <div class="stacked-analysis">
-          ${snapshots.map((item) => stackedCountRowHtml(shortExamLabel(item.exam), item.d, item.y, item.b, formatPercent(item.percent))).join("")}
+          ${snapshots.filter(item => [item.d, item.y, item.b].every(isFiniteNumber)).map((item) => stackedCountRowHtml(shortExamLabel(item.exam), item.d, item.y, item.b, formatPercent(item.percent))).join("")}
         </div>
         ${countLegendHtml()}
       `;
@@ -6080,15 +6523,13 @@
 
     function buildSubjectDeltaCards(snapshots, subjects) {
       const cards = subjects.map((subject) => {
-        const firstValue = firstFiniteSubjectPercent(snapshots, subject);
-        const lastValue = lastFiniteSubjectPercent(snapshots, subject);
-        const delta = valueDelta(lastValue, firstValue);
-        if (!isFiniteNumber(firstValue) && !isFiniteNumber(lastValue)) return "";
+        const { first, latest, delta } = subjectProgress(snapshots, subject);
+        if (!isFiniteNumber(first)) return "";
         return `
           <div class="subject-delta-card">
             <span>${escapeHtml(subject)}</span>
-            <strong>${formatPercent(firstValue)} → ${formatPercent(lastValue)}</strong>
-            <b class="${deltaClass(delta)}">${formatPercentDelta(delta)}</b>
+            <strong>${isFiniteNumber(delta) ? `${formatPercent(first)} → ${formatPercent(latest)}` : formatPercent(first)}</strong>
+            <b class="${deltaClass(delta)}">${isFiniteNumber(delta) ? formatPercentDelta(delta) : "Tek sonuç"}</b>
           </div>
         `;
       }).filter(Boolean);
@@ -6100,26 +6541,17 @@
       return name.length > 16 ? `${name.slice(0, 15)}…` : name;
     }
 
-    function firstFiniteSubjectPercent(snapshots, subject) {
-      const item = snapshots.find((snapshot) => isFiniteNumber(subjectValue(snapshot.result.subjects,subject)?.percent));
-      return subjectValue(item?.result.subjects,subject)?.percent ?? null;
-    }
-
-    function lastFiniteSubjectPercent(snapshots, subject) {
-      const item = snapshots.slice().reverse().find((snapshot) => isFiniteNumber(subjectValue(snapshot.result.subjects,subject)?.percent));
-      return subjectValue(item?.result.subjects,subject)?.percent ?? null;
+    function subjectProgress(snapshots, subject) {
+      const values = snapshots.map(item => subjectValue(item.result.subjects, subject)?.percent).filter(isFiniteNumber);
+      const first = values[0] ?? null;
+      const latest = values.at(-1) ?? null;
+      return { first, latest, delta: values.length > 1 ? valueDelta(latest, first) : null };
     }
 
     function formatPercentDelta(value) {
       if (!isFiniteNumber(value)) return "-";
       const sign = value > 0 ? "+" : "";
       return `${sign}${formatNumber(value)} puan`;
-    }
-
-    function countDeltaText(value, label) {
-      if (!isFiniteNumber(value)) return `${label}: -`;
-      const sign = value > 0 ? "+" : "";
-      return `${label}: ${sign}${formatNumber(value)}`;
     }
 
     function deltaClass(value) {
@@ -6129,30 +6561,6 @@
 
     function valueDelta(next, previous) {
       return isFiniteNumber(next) && isFiniteNumber(previous) ? next - previous : null;
-    }
-
-    function buildComparisonFeedback(snapshots, subjects) {
-      const first = snapshots[0];
-      const latest = snapshots[snapshots.length - 1];
-      const delta = valueDelta(latest.percent, first.percent);
-      const subjectDeltas = subjects.map((subject) => {
-        const start = firstFiniteSubjectPercent(snapshots, subject);
-        const end = lastFiniteSubjectPercent(snapshots, subject);
-        return { subject, delta: isFiniteNumber(start) && isFiniteNumber(end) ? end - start : null, latest: end };
-      }).filter((item) => isFiniteNumber(item.delta));
-      const best = subjectDeltas.slice().sort((a, b) => b.delta - a.delta)[0];
-      const focus = subjectDeltas.slice().filter((item) => isFiniteNumber(item.latest)).sort((a, b) => a.latest - b.latest)[0];
-      const trend = delta > .5
-        ? `${formatPercentDelta(delta)} artış var. Bu, çalışma düzeninin öğrencide karşılık bulduğunu gösteriyor.`
-        : delta < -.5
-          ? `${formatPercentDelta(delta)} düşüş görünüyor. Son denemedeki yanlış ve boşlar birlikte incelenmeli.`
-          : "İlk ve son deneme başarısı birbirine yakın. Küçük hedeflerle istikrarlı artış yakalanabilir.";
-      return [
-        { title: "Genel Değişim", text: trend },
-        { title: "En İyi Gelişim", text: best ? `${best.subject} dersinde ${formatPercentDelta(best.delta)} değişim var.` : "Ders bazlı gelişim için yeterli veri yok." },
-        { title: "Gelişim Odağı", text: focus ? `Son denemede ${focus.subject} ${formatPercent(focus.latest)} seviyesinde. Bu ders için kısa tekrar planı iyi olur.` : "Gelişim odağı için daha fazla sınav verisi eklenebilir." },
-        { title: "Veliye Kısa Not", text: "Bu karşılaştırma tek bir sonucu değil, öğrencinin zaman içindeki akademik yolculuğunu gösterir." }
-      ];
     }
 
     function projectReportResult(exam, result, selected = []) {
@@ -6234,21 +6642,26 @@
         <div class="report-header"><div><h2>${escapeHtml(activeClass()?.name || 'Sınıfım')}</h2><p>Sınıf Analiz Raporu · ${data.snapshots.length} sınav</p><p>${escapeHtml(state.teacher?.schoolName || '')} · ${escapeHtml(activeClass()?.teacherName || state.teacher?.name || '')}</p></div><div class="analysis-report-score"><strong>${formatPercent(data.percent)}</strong><span>Sınıf ortalaması</span></div></div>
         <div class="analysis-summary-line"><span>${scored.length} / ${data.students.length} öğrenci</span><span>${data.resultCount} geçerli sonuç</span><span>Hedef: %${target}</span><span>Hedefin altında: ${support} öğrenci</span></div>
         <section class="analysis-section"><h3>Sınavlara Göre Sınıf Başarısı</h3>${analysisTrendPages(data.snapshots,true)}<p class="analysis-caption">Her sınavda yalnız bu sınıfın geçerli öğrenci sonuçları kullanılır. Genel başarı, seçili sınav ortalamalarının aritmetik ortalamasıdır. Sonucu bulunmayan öğrenciler sıfır sayılmaz.</p></section>
-        <section class="analysis-section"><h3>Başarı Dağılımı</h3><div class="analysis-distribution">${bands.map(([min,max,label,color])=>`<div class="analysis-band" style="--band:${color}"><span>%${label}</span><strong>${scored.filter(item=>item.percent>=min&&item.percent<max).length}</strong><small>öğrenci ortalaması</small></div>`).join('')}</div></section>
-        <section class="analysis-section"><h3>Ders Bazında Sınıf Analizi</h3>${data.subjects.map(item=>`<div class="analysis-subject"><div><strong>${escapeHtml(item.name)}</strong><small>${item.count} ders sonucu · ${item.d} D / ${item.y} Y / ${item.b} B</small></div><div class="analysis-bar"><i style="width:${clampPercent(item.percent)}%"></i></div><strong>${formatPercent(item.percent)}</strong></div>`).join('')}</section>
+        <section class="analysis-section"><h3>Başarı Dağılımı</h3><div class="analysis-distribution">${bands.map(([min,max,label,color])=>{
+          const count = scored.filter(item => item.percent >= min && item.percent < max).length;
+          return `<div class="analysis-band" style="--band:${color}"><span>%${label}</span><strong>${count}</strong><div class="analysis-bar" aria-hidden="true"><i style="width:${percentWidth(count, scored.length)}%"></i></div><small>Öğrenci · ${formatPercent(percentWidth(count, scored.length))} sınıf payı</small></div>`;
+        }).join('')}</div></section>
+        ${showSubjectDetails() && data.subjects.length ? `<section class="analysis-section"><h3>Ders Bazında Sınıf Analizi</h3>${data.subjects.map(item=>`<div class="analysis-subject"><div><strong>${escapeHtml(item.name)}</strong><small>${item.count} ders sonucu · ${item.d} D / ${item.y} Y / ${item.b} B</small></div><div class="analysis-bar"><i style="width:${clampPercent(item.percent)}%"></i></div><strong>${formatPercent(item.percent)}</strong></div>`).join('')}</section>` : ''}
         <section class="analysis-section"><h3>Sınav Bazında Katılım ve Başarı</h3><div class="table-wrap"><table class="report-table"><thead><tr><th>Sınav</th><th>Tarih</th><th>Katılım</th><th>Sonuç yok</th><th>Sınıf Ort.</th><th>En düşük</th><th>En yüksek</th></tr></thead><tbody>${data.snapshots.map(item=>`<tr><td>${escapeHtml(item.exam.name)}</td><td>${formatDate(item.exam.date)}</td><td>${item.rows.length} / ${data.students.length}</td><td>${data.students.length-item.rows.length}</td><td><strong>${formatPercent(item.percent)}</strong></td><td>${item.rows.length?formatPercent(Math.min(...item.rows.map(row=>row.result.total.percent))):'—'}</td><td>${item.rows.length?formatPercent(Math.max(...item.rows.map(row=>row.result.total.percent))):'—'}</td></tr>`).join('')}</tbody></table></div></section>
         ${els.analysisStudentNames?.checked ? `<section class="analysis-section"><h3>Öğrenci Bazında Sınav Özeti</h3><div class="table-wrap"><table class="report-table"><thead><tr><th>Öğrenci</th><th>Okul no</th><th>Sonuç</th><th>Ortalama</th><th>Sınıf farkı</th><th>Hedef</th></tr></thead><tbody>${data.students.map(item=>`<tr><td>${escapeHtml(fullName(item.student))}</td><td>${escapeHtml(item.student.schoolNo || '—')}</td><td>${item.entries.length} / ${data.snapshots.length}</td><td>${formatPercent(item.percent)}</td><td>${formatPercentDelta(valueDelta(item.percent,data.percent))}</td><td>${!isFiniteNumber(item.percent)?'Sonuç yok':item.percent>=target?'Hedefe ulaştı':'Destek planı'}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
         ${reportFooterHtml()}</article>`;
     }
 
-    function analysisTrendPages(snapshots, classOnly = false) {
+    function analysisTrendPages(snapshots, classOnly = false, pointScale = null) {
       const pages=[];
-      for(let start=0;start<snapshots.length;start+=10) pages.push(`<div class="analysis-chart-scroll">${buildComparisonTrendChart(snapshots.slice(start,start+10),classOnly)}</div>`);
+      for(let start=0;start<snapshots.length;start+=10) pages.push(`<div class="analysis-chart-scroll" tabindex="0" role="group" aria-label="${pointScale ? 'Puan grafiği' : 'Başarı grafiği'} · ${start + 1}–${Math.min(start + 10, snapshots.length)}">${buildComparisonTrendChart(snapshots.slice(start,start+10),classOnly,pointScale,start)}</div>`);
       return pages.join('');
     }
 
     function buildReport() {
       const type = els.reportType?.value || "academic";
+      if (els.reportTopicBtn) els.reportTopicBtn.hidden = !['academic', 'comparison'].includes(type) ||
+        !reportTopicExams(els.reportStudent.value, selectedExamSet()).length;
       renderAnalysisOverview();
       if (type === 'classAnalysis') return buildClassAnalysisReport();
       if (type === "classList") return buildClassListReport();
@@ -6264,9 +6677,158 @@
       els.reportCard.innerHTML = students.map(student => `<article class="student-report-page" data-report-student="${escapeHtml(student.id)}">${type === 'comparison' ? comparisonReportHtml(student) : academicReportHtml(student)}</article>`).join('');
     }
 
+    const reportTopicLimit = 16;
+    const feedbackCountKeys = ['d', 'y', 'b'];
+
+    function feedbackQuestionCount(item) {
+      if (!item || !feedbackCountKeys.every(key => Number.isSafeInteger(item[key]) && item[key] >= 0)) return 0;
+      const count = item.d + item.y + item.b;
+      return Number.isSafeInteger(count) ? count : 0;
+    }
+
+    function reportTopicExams(studentId, exams = activeExams()) {
+      if (!studentId || studentId === '__all__' || !state.students.some(student => student.id === studentId && student.classId === state.activeClassId)) return [];
+      return exams.filter(exam => exam.classId === state.activeClassId &&
+        Object.values(exam.results?.[studentId]?.subjects || {}).some(feedbackQuestionCount));
+    }
+
+    function topicCountSignature(item) {
+      return feedbackCountKeys.map(key => item[key]).join('/');
+    }
+
+    function validateReportTopics(rows, subjectResult) {
+      const seen = new Set();
+      const sums = { d: 0, y: 0, b: 0 };
+      if (!feedbackQuestionCount(subjectResult) || !Array.isArray(rows) || rows.length > reportTopicLimit) return 'Geçerli bir ders sonucu seçin.';
+      for (const row of rows) {
+        const name = typeof row?.name === 'string' ? cleanName(row.name) : '';
+        const key = normalize(name);
+        if (!key || name.length > 100 || !feedbackQuestionCount(row)) return 'Her konuya ad ve en az bir soruyu gösteren D/Y/B değerleri girin. Sıfır olan alanlara 0 yazın.';
+        if (seen.has(key)) return 'Aynı konuyu bir kez ekleyin.';
+        seen.add(key);
+        feedbackCountKeys.forEach(metric => { sums[metric] += row[metric]; });
+      }
+      if (feedbackCountKeys.some(key => sums[key] > subjectResult[key])) return 'Konu toplamları, dersteki doğru, yanlış veya boş sayısını ayrı ayrı aşamaz.';
+      return '';
+    }
+
+    function verifiedReportTopics(exam, studentId, subject, result) {
+      if (!feedbackQuestionCount(result)) return [];
+      const entry = subjectValue(exam.topicEvidence?.[studentId], subject);
+      return entry?.basis === topicCountSignature(result) && !validateReportTopics(entry.rows, result) ? entry.rows : [];
+    }
+
+    function openReportTopics() {
+      const student = activeStudents().find(item => item.id === els.reportStudent.value);
+      const exams = reportTopicExams(student?.id, selectedExamSet());
+      if (!exams.length) return;
+      els.reportTopicExam.innerHTML = exams.map(exam => `<option value="${escapeHtml(exam.id)}">${escapeHtml(exam.name)} · ${formatDate(exam.date)}</option>`).join('');
+      els.reportTopicStudent.textContent = fullName(student);
+      reportTopicDraft = { studentId: student.id, classId: state.activeClassId, owner: cloudSync.userId };
+      renderReportTopicEditor(true);
+      els.reportTopicDialog.showModal();
+    }
+
+    function closeReportTopics() {
+      if (reportTopicDraft?.dirty && !confirm('Kaydedilmeyen konu değişikliklerinden vazgeçilsin mi?')) return;
+      reportTopicDraft = null;
+      els.reportTopicDialog.close();
+    }
+
+    function switchReportTopicSelection(examChanged) {
+      const draft = reportTopicDraft;
+      if (!draft) return;
+      if (draft.dirty && !confirm('Kaydedilmeyen konu değişikliklerinden vazgeçilsin mi?')) {
+        els.reportTopicExam.value = draft.examId;
+        els.reportTopicSubject.value = draft.subject;
+        return;
+      }
+      renderReportTopicEditor(examChanged);
+    }
+
+    function reportTopicExamForDraft() {
+      const draft = reportTopicDraft;
+      return draft && draft.classId === state.activeClassId && draft.owner === cloudSync.userId
+        ? reportTopicExams(draft.studentId).find(exam => exam.id === els.reportTopicExam.value) : null;
+    }
+
+    function renderReportTopicEditor(examChanged) {
+      const draft = reportTopicDraft;
+      const exam = reportTopicExamForDraft();
+      const results = exam?.results[draft.studentId]?.subjects || {};
+      if (examChanged) els.reportTopicSubject.innerHTML = Object.keys(results).filter(key => feedbackQuestionCount(results[key]))
+        .map(key => `<option value="${escapeHtml(key)}">${escapeHtml(key)}</option>`).join('');
+      const subject = els.reportTopicSubject.value;
+      const result = Object.hasOwn(results, subject) ? results[subject] : null;
+      els.reportTopicRows.replaceChildren();
+      els.reportTopicError.textContent = '';
+      els.reportTopicTotals.textContent = result ? `Ders toplamı: ${result.d} doğru · ${result.y} yanlış · ${result.b} boş` : 'Ders sonucu bulunamadı.';
+      draft.examId = exam?.id;
+      draft.subject = subject;
+      draft.basis = result ? topicCountSignature(result) : '';
+      draft.source = JSON.stringify(subjectValue(exam?.topicEvidence?.[draft.studentId], subject) || null);
+      const entries = exam ? verifiedReportTopics(exam, draft.studentId, subject, result) : [];
+      if (draft.source !== 'null' && !entries.length) els.reportTopicError.textContent = 'Ders sonucu değiştiği için önceki konu verisi karnede kullanılmıyor. Güncel sonuçlara göre yeniden girin.';
+      if (entries.length) entries.forEach(addReportTopicRow);
+      else addReportTopicRow();
+      draft.dirty = false;
+    }
+
+    function addReportTopicRow(item = {}) {
+      const list = els.reportTopicRows;
+      if (list.children.length >= reportTopicLimit) return;
+      const row = document.createElement('div');
+      row.className = 'report-topic-row';
+      row.innerHTML = `<label>Konu<input data-topic-name maxlength="100" value="${escapeHtml(item.name || '')}"></label>
+        ${feedbackCountKeys.map((key, index) => `<label>${['Doğru','Yanlış','Boş'][index]}<input data-topic-count="${key}" type="number" min="0" step="1" value="${escapeHtml(item[key] ?? '')}"></label>`).join('')}
+        <button class="icon-btn" type="button" aria-label="Konu satırını kaldır" title="Konu satırını kaldır">×</button>`;
+      row.querySelector('button').addEventListener('click', () => {
+        row.remove();
+        reportTopicDraft.dirty = true;
+        els.addReportTopic.disabled = false;
+      });
+      list.appendChild(row);
+      els.addReportTopic.disabled = list.children.length >= reportTopicLimit;
+      if (!item.name) row.querySelector('[data-topic-name]').focus();
+    }
+
+    function saveReportTopics(event) {
+      event.preventDefault();
+      const draft = reportTopicDraft;
+      const exam = reportTopicExamForDraft();
+      const result = exam?.results[draft.studentId]?.subjects?.[draft.subject];
+      if (!result || exam.id !== draft.examId || topicCountSignature(result) !== draft.basis ||
+        JSON.stringify(subjectValue(exam.topicEvidence?.[draft.studentId], draft.subject) || null) !== draft.source) {
+        els.reportTopicError.textContent = 'Sınav sonucu veya konu kaydı değişti. Pencereyi kapatıp yeniden açın.';
+        return;
+      }
+      const rows = Array.from(els.reportTopicRows.children).flatMap(row => {
+        const name = cleanName(row.querySelector('[data-topic-name]').value);
+        const values = feedbackCountKeys.map(key => row.querySelector(`[data-topic-count="${key}"]`).value);
+        return name || values.some(Boolean) ? [{ name, ...Object.fromEntries(feedbackCountKeys.map((key, index) => [key, examCountValue(values[index])])) }] : [];
+      });
+      const error = validateReportTopics(rows, result);
+      els.reportTopicError.textContent = error;
+      if (error) return;
+      const previous = exam.topicEvidence;
+      const entries = Object.fromEntries(Object.entries(previous?.[draft.studentId] || {}).filter(([key]) => normalize(key) !== normalize(draft.subject)));
+      exam.topicEvidence = { ...previous, [draft.studentId]: rows.length
+        ? { ...entries, [draft.subject]: { basis: draft.basis, rows } } : entries };
+      if (!Object.keys(exam.topicEvidence[draft.studentId]).length) delete exam.topicEvidence[draft.studentId];
+      if (!saveState()) {
+        if (previous) exam.topicEvidence = previous; else delete exam.topicEvidence;
+        els.reportTopicError.textContent = 'Konu sonuçları kaydedilemedi; girişleriniz korunuyor.';
+        return;
+      }
+      reportTopicDraft = null;
+      els.reportTopicDialog.close();
+      buildReport();
+      toast('Konu sonuçları kaydedildi.');
+    }
+
     function academicReportHtml(student) {
-      const exams = selectedExamSet().filter(exam => exam.results?.[student.id]);
       const subjects = selectedSubjects();
+      const exams = selectedExamSet().filter(exam => projectReportResult(exam, exam.results?.[student.id], subjects));
       if (!exams.length) return `<div class="empty">${escapeHtml(fullName(student))}: seçili sınavlarda kayıtlı sonuç yok.</div>`;
 
       const report = aggregateStudentReport(student.id, exams, subjects);
@@ -6278,10 +6840,10 @@
       const averageLabel = averageScopeLabel(scope);
       const rankScopeText = scope === "class" ? "Sınav" : scopeText;
       const ranking = buildRankingSummary(student.id, exams);
-      const showRankingBlock = ranking.allowed;
-      const feedback = buildFeedback(report);
-      const comboChart = buildComboChart(report.subjects, averageLabel);
-      const subjectStackedBars = buildSubjectStackedBars(report.subjects);
+      const showRankingBlock = ranking.allowed && selectedReportCoversAllSubjects(exams, subjects);
+      const latest = exams.slice().sort(compareFeedbackExams).at(-1);
+      const feedback = feedbackReportHtml(student, latest, activeExams(), subjects, showSubjectDetails());
+      const comboChart = buildSubjectComparisonBars(report.subjects, averageLabel);
       const rows = report.subjects.map((item) => {
         const status = compareStatus(item.percent, item.classAverage);
         const generalStatus = compareStatus(item.percent, item.generalAverage);
@@ -6343,21 +6905,15 @@
             <div class="ranking-card"><span>Başarı Puanı</span><b>${formatScore(ranking.score, ranking.maxScore)}</b></div>
           </div>
         ` : ""}
-        <h3 class="report-section-title">Ders Başarı Grafiği</h3>
+        ${showSubjectDetails() && rows ? `<h3 class="report-section-title">Ders Başarı Grafiği</h3>
         <div class="chart-panel">
-          <div class="chart-panel-title"><strong>Ders bazlı başarı ve ortalamalar</strong><span>Öğrenci · Sınıf · ${escapeHtml(averageLabel)}</span></div>
-          ${comboChart || `<div class="empty">Grafik için seçili ders verisi yok.</div>`}
-          <div class="badges">
-            <span class="badge blue">Renkli sütunlar: öğrenci</span>
-            <span class="badge gold">Turuncu çizgi: sınıf ort.</span>
-            <span class="badge green">Mor kesik çizgi: ${escapeHtml(averageLabel)}</span>
-          </div>
+          ${comboChart}
         </div>
         <h3 class="report-section-title">Doğru-Yanlış-Boş Dağılımı</h3>
         <div class="chart-panel">
           <div class="chart-panel-title"><strong>Derslerde cevap dağılımı</strong><span>Eksiklerin nereden geldiğini gösterir</span></div>
-          ${subjectStackedBars}
-        </div>
+          ${buildSubjectStackedBars(report.subjects)}
+        </div>` : ""}
         <h3 class="report-section-title">Ders Ders Analiz</h3>
         <div class="table-wrap">
           <table class="report-table">
@@ -6381,9 +6937,7 @@
             </tbody>
           </table>
         </div>
-        <div class="feedback-grid">
-          ${feedback.map((item) => `<div class="feedback-card"><strong>${escapeHtml(item.title)}</strong>${escapeHtml(item.text)}</div>`).join("")}
-        </div>
+        ${feedback}
         ${reportFooterHtml()}
       `;
     }
@@ -6394,7 +6948,7 @@
       const allSubjects = Array.from(new Set(exams.flatMap((exam) => exam.subjects || [])));
       const subjectsToUse = [...new Map((selected.length ? selected : allSubjects).map(name=>[normalize(name),name])).values()];
       const totalPercentSamples = [];
-      subjectsToUse.forEach((subject) => subjectMap.set(subject, { name: subject, d: 0, y: 0, b: 0, net: 0, classAverageSamples: [], generalAverageSamples: [] }));
+      subjectsToUse.forEach((subject) => subjectMap.set(subject, { name: subject, d: 0, y: 0, b: 0, net: 0, percentSamples: [], classAverageSamples: [], generalAverageSamples: [] }));
 
       exams.forEach((exam) => {
         const result = projectReportResult(exam, exam.results?.[studentId], selected);
@@ -6403,25 +6957,26 @@
         const generalAverages = participantAverages(exam);
         subjectsToUse.forEach((subject) => {
           const item = subjectValue(result?.subjects,subject);
-          if (!item) return;
+          if (!isFiniteNumber(item?.percent)) return;
           const target = subjectMap.get(subject);
           target.d += item.d;
           target.y += item.y;
           target.b += item.b;
           target.net += isFiniteNumber(item.net) ? item.net : item.d;
+          target.percentSamples.push(item.percent);
           if (isFiniteNumber(subjectValue(averages,subject))) target.classAverageSamples.push(subjectValue(averages,subject));
           if (isFiniteNumber(subjectValue(generalAverages,subject))) target.generalAverageSamples.push(subjectValue(generalAverages,subject));
         });
       });
 
       const subjects = Array.from(subjectMap.values()).map((item) => {
-        const denom = item.d + item.y + item.b;
         const net = isFiniteNumber(item.net) ? item.net : item.d;
-        item.percent = denom ? (net * 100) / denom : null;
+        item.percent = average(item.percentSamples);
         item.classAverage = average(item.classAverageSamples);
         item.generalAverage = average(item.generalAverageSamples);
         delete item.classAverageSamples;
         delete item.generalAverageSamples;
+        delete item.percentSamples;
         total.d += item.d;
         total.y += item.y;
         total.b += item.b;
@@ -6516,80 +7071,242 @@
       return isFiniteNumber(value) ? Number(value.toFixed(1)) : -Infinity;
     }
 
-    function buildFeedback(report) {
-      const total = report.total.percent;
-      const weakest = report.subjects.slice().sort((a, b) => (a.percent || 0) - (b.percent || 0))[0];
-      const strongest = report.subjects.slice().sort((a, b) => (b.percent || 0) - (a.percent || 0))[0];
-      const main = total >= 85
-        ? "Çok güçlü bir çalışma görünümü var. Bu başarıyı korumak için düzenli tekrar ve dikkat çalışmaları yeterli olacaktır."
-        : total >= 70
-          ? "Genel başarı iyi düzeyde. Küçük tekrarlarla yanlışların azaldığını görmek mümkün."
-          : "Bu karne bize gelişim alanlarını net gösteriyor. Kısa, düzenli ve hedefli tekrarlarla hızlı ilerleme beklenir.";
-      const focus = weakest
-        ? `${weakest.name} dersinde ${formatPercent(weakest.percent)} başarı görünüyor. Bu derste yanlış ve boşlar üzerinden mini tekrar planı iyi olur.`
-        : "Seçili derslerde yeterli veri yok; yeni sınavlar eklendikçe daha net dönüt oluşur.";
-      const power = strongest
-        ? `${strongest.name} güçlü alan olarak öne çıkıyor. Bu özgüven diğer derslere de taşınabilir.`
-        : "Güçlü alanı belirlemek için daha fazla akademik veri eklenebilir.";
+    function compareFeedbackExams(a, b) {
+      return (isDateKey(a.date) ? a.date : '').localeCompare(isDateKey(b.date) ? b.date : '') ||
+        String(a.name || '').localeCompare(String(b.name || ''), 'tr') || String(a.id).localeCompare(String(b.id));
+    }
+
+    function feedbackPercent(item) {
+      return isFiniteNumber(item?.percent) && item.percent >= 0 && item.percent <= 100 ? item.percent : null;
+    }
+
+    function feedbackSubjectSamples(result) {
+      return new Map(Object.entries(result?.subjects || {}).flatMap(([name, item]) => {
+        const count = feedbackQuestionCount(item);
+        const percent = feedbackPercent(item);
+        return count && percent !== null ? [[normalize(canonicalExamSubject(name)), { name, item, count, percent }]] : [];
+      }));
+    }
+
+    function feedbackComparisonSignature(exam, samples) {
+      const options = normalizeScoringOptions(exam.scoring);
+      const weights = [...samples].sort(([a], [b]) => a.localeCompare(b)).map(([key, sample]) =>
+        [key, options.pointTotal ? subjectPointFor(options, sample.name) || 0 : sample.count]);
+      const total = weights.reduce((sum, entry) => sum + entry[1], 0);
+      return JSON.stringify([options.wrongPenalty, weights.map(([key, weight]) => [key, total ? (weight / total).toFixed(5) : ''])]);
+    }
+
+    function feedbackClassMean(exam, selected, signature, studentId, subjectKey = '') {
+      let hasPeer = false;
+      const scores = classResultRows(exam, selected).flatMap(({ student, result }) => {
+        const samples = feedbackSubjectSamples(result);
+        const score = subjectKey ? samples.get(subjectKey)?.percent :
+          feedbackComparisonSignature(exam, samples) === signature ? feedbackPercent(result.total) : null;
+        if (!isFiniteNumber(score)) return [];
+        if (student.id !== studentId) hasPeer = true;
+        return [score];
+      });
+      return hasPeer ? average(scores) : null;
+    }
+
+    function feedbackTrajectory(samples) {
+      if (samples.length < 2) return { kind: 'first', delta: null, previousDelta: null };
+      const values = samples.map(item => item.percent);
+      const delta = values.at(-1) - values[0];
+      const previousDelta = values.at(-1) - values.at(-2);
+      const changes = values.slice(1).map((value, index) => value - values[index]);
+      const fluctuated = changes.some(change => change >= 3) && changes.some(change => change <= -3);
+      const kind = fluctuated ? 'variable' : delta >= 2.5 ? 'up' : delta <= -2.5 ? 'down' : 'steady';
+      return { kind, delta, previousDelta };
+    }
+
+    function feedbackPoints(value) {
+      return formatNumber(Math.abs(value)) + ' yüzde puan';
+    }
+
+    function feedbackBenchmark(value, mean) {
+      if (!isFiniteNumber(mean)) return '';
+      const gap = value - mean;
+      return `Sınıf ortalaması ${formatPercent(mean)}; sonuç ${Math.abs(gap) < .5 ? 'ortalamaya yakın' : feedbackPoints(gap) + (gap > 0 ? ' üzerinde' : ' altında')}.`;
+    }
+
+    function feedbackCounts(item) {
+      return `${item.d} doğru, ${item.y} yanlış ve ${item.b} boş`;
+    }
+
+    function feedbackTopicsSummary(topics, subjectCount) {
+      if (!topics.length) return { note: 'Konu bazında sonuç girilmediği için bu yorum dersin toplamına dayanıyor.', focus: [] };
+      const ordered = topics.slice().sort((a, b) => (b.y + b.b) - (a.y + a.b) || a.d / feedbackQuestionCount(a) - b.d / feedbackQuestionCount(b));
+      const focus = ordered.filter(item => item.y || item.b).slice(0, 2);
+      const strong = ordered.filter(item => feedbackQuestionCount(item) >= 2 && item.d / feedbackQuestionCount(item) >= .8)
+        .sort((a, b) => b.d / feedbackQuestionCount(b) - a.d / feedbackQuestionCount(a) || b.d - a.d)[0];
+      const describe = item => `“${item.name}” (${feedbackCounts(item)})`;
+      const coverage = topics.reduce((sum, item) => sum + feedbackQuestionCount(item), 0);
+      return {
+        focus,
+        note: [
+          coverage < subjectCount ? `Konu kaydı ${subjectCount} sorunun ${coverage} tanesini kapsıyor.` : '',
+          strong ? `${describe(strong)} bu sınavda güçlü bir örnek.` : '',
+          focus.length ? `Önce ${focus.map(describe).join(' ve ')} sorularını gözden geçirmek yararlı olur.` :
+            topics.every(item => item.d === feedbackQuestionCount(item)) ? 'Konu kaydı olan soruların tamamı doğru yanıtlanmış.' : ''
+        ].filter(Boolean).join(' ')
+      };
+    }
+
+    function feedbackPractice(subject, focus, item) {
+      const worksOnBlanks = item && item.b > item.y;
+      if (focus.length) {
+        const topic = focus[0];
+        return `Bu hafta iki kısa çalışmada “${topic.name}” konusundan bir örneği birlikte adım adım inceleyin. Ardından öğrenciniz benzer soruları önce kendi başına çözsün; ${topic.b > topic.y ? 'takıldığı soruda verilenleri işaretleyip ilk adımı yazsın' : 'yanlışında hangi adımı değiştirdiğini sözle anlatsın'}.`;
+      }
+      if (!item) return 'Soru kâğıdını öğretmeninizle birlikte inceleyip zorlanılan iki soruyu belirleyin. Bu hafta iki kısa çalışmada bu soruların benzerlerini çözün ve ilk çözümle karşılaştırın.';
+      const key = normalize(subject);
+      const strategies = {
+        MATEMATIK: ['Verilenleri ve isteneni işaretleyip bir çizim veya işlemle ilk adımı yazsın.', 'Çözüm adımlarını sırayla yazıp sonucu farklı bir yolla kontrol etsin.'],
+        TURKCE: ['Soru kökünü işaretleyip metinden cevaba dayanak olacak bir cümle seçsin.', 'Cevabını metindeki bir cümleyle açıklasın ve iki seçeneğin neden farklı olduğunu söylesin.'],
+        INGILIZCE: ['Yönergedeki anahtar sözcüğü bulup bir örnekle eşleştirsin.', 'Yanlış çıkan sözcük veya ifadeyi yeni bir örnek cümlede kullansın.'],
+        'FEN BILIMLERI': ['Görsel veya tablodaki verilen bilgiyi işaretleyip ne sorulduğunu kendi cümlesiyle söylesin.', 'Verilen gözlemle kendi cevabı arasındaki bağlantıyı bir cümleyle açıklasın.'],
+        'HAYAT BILGISI': ['Soruya benzer bir günlük yaşam örneği kurup ilk adımı söylesin.', 'Doğru seçeneğin neden uygun olduğunu bir günlük yaşam örneğiyle anlatsın.'],
+        'SOSYAL BILGILER': ['Verilen tarih, harita veya metinden cevaba dayanak olacak bilgiyi işaretlesin.', 'Cevabının dayandığı bilgiyi verilen kaynakta gösterip bir cümleyle açıklasın.'],
+        'DIN KULTURU VE AHLAK BILGISI': ['Sorudaki ana kavramı bulup günlük yaşamdan bir örnek versin.', 'Örnekte geçen kavramı kendi sözleriyle tanımlayıp doğru seçenekle ilişkilendirsin.']
+      };
+      const step = Object.hasOwn(strategies, key) ? strategies[key][worksOnBlanks ? 0 : 1]
+        : worksOnBlanks ? 'Sorunun ne istediğini kendi cümlesiyle söyleyip cevaplamak için ilk adımı yazsın.'
+          : 'İlk cevabını çözümle karşılaştırıp değiştirdiği adımı açıklasın.';
+      return `Bu hafta iki kısa çalışmada ${worksOnBlanks ? 'boş bırakılan' : 'yanlış yanıtlanan'} ${Math.min(2, (worksOnBlanks ? item.b : item.y) || 1)} soruyu yeniden ele alın. ${step} Sonra bir benzer soruyu yardımsız çözmesini isteyin.`;
+    }
+
+    function subjectFeedbackTarget(item, count, focus) {
+      const target = Math.min(count, item.d + (count >= 16 && count - item.d >= 4 ? 2 : 1));
+      const base = target > item.d
+        ? `Sonraki değerlendirmede, benzer güçlükte ${count} soruda en az ${target} doğru (şimdi ${item.d}).`
+        : `Sonraki değerlendirmede, benzer güçlükte ${count} soruda ${target} doğruyu korumak.`;
+      const topic = focus[0];
+      return topic ? `${base} Çalışma sonunda “${topic.name}” konusunda 5 benzer sorudan en az ${Math.min(5, Math.max(3, Math.floor(5 * topic.d / feedbackQuestionCount(topic)) + 1))} doğru.` : base;
+    }
+
+    function buildStudentFeedback(student, exam, history, selected, detailed) {
+      const result = projectReportResult(exam, exam.results?.[student.id], selected);
+      if (!result) return null;
+      const current = feedbackSubjectSamples(result);
+      const past = history.filter(other => other.classId === exam.classId && other.id !== exam.id &&
+        isDateKey(exam.date) && isDateKey(other.date) && other.date < exam.date)
+        .slice().sort(compareFeedbackExams).map(other => {
+          const outcome = projectReportResult(other, other.results?.[student.id], selected);
+          return { exam: other, result: outcome, samples: feedbackSubjectSamples(outcome) };
+        }).filter(item => item.result);
+      const signature = feedbackComparisonSignature(exam, current);
+      const percent = feedbackPercent(result.total);
+      const comparable = past.filter(item => current.size && feedbackPercent(item.result.total) !== null &&
+        feedbackComparisonSignature(item.exam, item.samples) === signature)
+        .map(item => ({ exam: item.exam, percent: item.result.total.percent }));
+      const trajectory = feedbackTrajectory([...comparable, { exam, percent }]);
+      const classMean = feedbackClassMean(exam, selected, signature, student.id);
+      const penalty = normalizeScoringOptions(exam.scoring).wrongPenalty;
+      const subjects = !detailed ? [] : [...current].map(([key, sample]) => {
+        const { name, item, count, percent } = sample;
+        const subject = canonicalExamSubject(name);
+        const previous = past.filter(entry => normalizeScoringOptions(entry.exam.scoring).wrongPenalty === penalty && entry.samples.has(key))
+          .map(entry => ({ exam: entry.exam, percent: entry.samples.get(key).percent }));
+        const change = feedbackTrajectory([...previous, { exam, percent }]);
+        const classAverage = feedbackClassMean(exam, [], '', student.id, key);
+        const topics = feedbackTopicsSummary(verifiedReportTopics(exam, student.id, name, item), count);
+        const pattern = item.d === count ? 'Bu sınavda dersin tüm sorularını doğru yanıtladı.'
+          : item.y && item.y === item.b ? 'Yanlış ve boş sayısı eşit; ikisi de sonraki çalışma için ipucu veriyor.'
+            : item.b > item.y ? 'Boşlar yanlışlardan fazla; boş bıraktığı sorulardan başlamak yararlı olabilir.'
+              : !item.b ? 'Tüm soruları denedi; tekrar için yanlış yanıtlar üzerinden ilerleyebiliriz.'
+                : 'Yanlışlar boşlardan fazla; yeniden çözerken ilk cevapla doğru çözümü karşılaştıralım.';
+        const prior = previous.at(-1);
+        const shift = prior ? `${formatDate(prior.exam.date)} tarihindeki ${formatPercent(prior.percent)} sonucuna göre ${Math.abs(change.previousDelta) < .5
+          ? 'başarısı benzer düzeyde' : feedbackPoints(change.previousDelta) + (change.previousDelta > 0 ? ' yükseldi' : ' geriledi')}.` : '';
+        const reasons = [
+          percent < 70 ? 'başarı %70 çalışma eşiğinin altında' : '',
+          isFiniteNumber(classAverage) && percent < classAverage - .5 ? 'sınıf ortalamasının altında' : '',
+          change.previousDelta <= -2.5 ? 'önceki sonuca göre gerileme var' : '',
+          topics.focus.some(topic => feedbackQuestionCount(topic) >= 2 && topic.d / feedbackQuestionCount(topic) < .7) ? 'kayıtlı konu sorularında tekrar gerekiyor' : ''
+        ].filter(Boolean);
+        return {
+          subject, percent, classAverage, change, reasons,
+          narrative: `${count} soruda ${feedbackCounts(item)} ile başarı ${formatPercent(percent)}. ${pattern}`,
+          context: [feedbackBenchmark(percent, classAverage), shift].filter(Boolean).join(' '),
+          topics: topics.note,
+          action: reasons.length ? feedbackPractice(subject, topics.focus, item) : '',
+          target: reasons.length ? subjectFeedbackTarget(item, count, topics.focus) : ''
+        };
+      });
+      const studentName = cleanName(student.firstName) || fullName(student);
+      const lead = `${studentName} için bu değerlendirmeye temel alınan sınav: ${exam.name || 'Sınav'} (${formatDate(exam.date)}). Başarı ${formatPercent(percent)}.`;
+      const prior = comparable.at(-1);
+      const priorClassMean = prior ? feedbackClassMean(prior.exam, selected, signature, student.id) : null;
+      let trendNote = 'Önceki sınavlardan aynı ders dağılımı ve puanlama yapısıyla karşılaştırılabilir sonuç bulunmadığı için bu raporda genel değişim yorumu yapılmadı.';
+      if (prior) {
+        const label = {
+          up: 'Süreçte genel yön yukarı.',
+          down: 'Süreçte genel yön aşağı; sonucun hangi derslerde değiştiğini birlikte incelemek yararlı olur.',
+          steady: 'Karşılaştırılabilir sonuçlar birbirine yakın.',
+          variable: 'Sonuçlar dönem içinde hem yükseldi hem geriledi; tek bir sonuca bakarak karar vermeyelim.'
+        }[trajectory.kind];
+        const change = trajectory.previousDelta;
+        trendNote = `${formatDate(prior.exam.date)} tarihindeki ${formatPercent(prior.percent)} sonucuna göre ${Math.abs(change) < .5 ? 'başarı benzer düzeyde' : feedbackPoints(change) + (change > 0 ? ' artış' : ' düşüş') + ' var'}. ${comparable.length + 1} karşılaştırılabilir sonuç: ${formatPercent(comparable[0].percent)} → ${formatPercent(percent)}. ${label}`;
+      }
+      const up = subjects.filter(item => item.change.previousDelta >= 2.5).sort((a, b) => b.change.previousDelta - a.change.previousDelta)[0];
+      const down = subjects.filter(item => item.change.previousDelta <= -2.5).sort((a, b) => a.change.previousDelta - b.change.previousDelta)[0];
+      const priorities = subjects.filter(item => item.reasons.length).sort((a, b) => b.reasons.length - a.reasons.length || a.percent - b.percent);
+      const signals = [
+        feedbackBenchmark(percent, classMean),
+        isFiniteNumber(classMean) && isFiniteNumber(priorClassMean) && Math.abs((percent - classMean) - (prior.percent - priorClassMean)) >= 2.5
+          ? `Bir önceki karşılaştırmada sınıf ortalaması ${formatPercent(priorClassMean)} idi. Sınıfa göre sonuç farkı ${feedbackPoints((percent - classMean) - (prior.percent - priorClassMean))} ${(percent - classMean) > (prior.percent - priorClassMean) ? 'iyileşti' : 'geriledi'}.` : '',
+        up ? `${up.subject} sonucunda ${feedbackPoints(up.change.previousDelta)} artış${down ? `; ${down.subject} sonucunda ise ${feedbackPoints(down.change.previousDelta)} gerileme var.` : ' var.'}` :
+          down ? `En belirgin gerileme ${down.subject} sonucunda: ${feedbackPoints(down.change.previousDelta)}.` : '',
+        priorities.length ? `Bu hafta ilk çalışma için ${priorities[0].subject} sonuçlarından başlayabilirsiniz.` : ''
+      ].filter(Boolean).join(' ');
+      const needsSupport = percent < 70 || (isFiniteNumber(classMean) && percent < classMean - .5) || trajectory.previousDelta <= -2.5;
+      const count = feedbackQuestionCount(result.total);
+      const overallAction = needsSupport && !priorities.length ? {
+        action: feedbackPractice('', [], count ? result.total : null),
+        target: count ? subjectFeedbackTarget(result.total, count, []) : 'Bir sonraki hazırlıkta birlikte seçilen 5 benzer sorudan en az 3’ünü yardımsız çözmek.'
+      } : null;
+      return { subjects, priorities, lead, trendNote, signals, overallAction };
+    }
+
+    function feedbackReportHtml(student, exam, history, selected, detailed) {
+      const feedback = buildStudentFeedback(student, exam, history, selected, detailed);
+      if (!feedback) return '';
+      const { subjects, priorities, lead, trendNote, signals, overallAction } = feedback;
+      const section = (title, content, extra = '') => `<section class="learning-feedback ${extra}" data-feedback-section>
+        <h3 class="report-section-title">${title}</h3>${content}</section>`;
+      const paragraph = value => value ? `<p>${escapeHtml(value)}</p>` : '';
       return [
-        { title: "Öğretmen Dönütü", text: main },
-        { title: "Gelişim Odağı", text: focus },
-        { title: "Güçlü Yan", text: power },
-        { title: "Veliye Kısa Not", text: "Sonuçları sadece puan olarak değil, hangi derste nasıl destek gerektiğini gösteren bir yol haritası olarak değerlendirelim." }
+        subjects.length ? section('Ders Bazında Dönüt', subjects.map(item => `<article class="learning-feedback-item" data-feedback-item>
+          <h4>${escapeHtml(item.subject)}</h4>${paragraph(item.narrative)}${paragraph(item.context)}${paragraph(item.topics)}</article>`).join('')) : '',
+        section('Veliye Akademik Özet', paragraph(lead) + paragraph(trendNote) + paragraph(signals), 'learning-summary'),
+        priorities.length ? section('Çalışma Planı ve Sonraki Hedefler', priorities.map(item => `<article class="learning-feedback-item" data-feedback-item>
+          <h4>${escapeHtml(item.subject)}</h4><p class="learning-trigger">${escapeHtml(item.reasons.join(' · '))}</p>${paragraph(item.action)}
+          <p class="learning-target"><strong>Önerilen hedef:</strong> ${escapeHtml(item.target)}</p></article>`).join(''), 'learning-goals')
+          : overallAction ? section('Çalışma Planı ve Sonraki Hedef', paragraph(overallAction.action) +
+            `<p class="learning-target"><strong>Önerilen hedef:</strong> ${escapeHtml(overallAction.target)}</p>`, 'learning-goals') : ''
+      ].join('');
+    }
+
+    function buildSubjectComparisonBars(subjects, averageLabel) {
+      const series = [
+        ["student", "Öğrenci", "percent"],
+        ["class", "Sınıf ort.", "classAverage"],
+        ["general", averageLabel, "generalAverage"]
       ];
-    }
-
-    function buildComboChart(subjects, averageLabel) {
-      if (!subjects.length) return "";
-      const width = 860;
-      const height = 286;
-      const left = 48;
-      const right = 22;
-      const top = 28;
-      const bottom = 58;
-      const chartWidth = width - left - right;
-      const chartHeight = height - top - bottom;
-      const step = chartWidth / subjects.length;
-      const barWidth = Math.min(54, step * .46);
-      const y = (value) => top + chartHeight - (clampPercent(value) / 100) * chartHeight;
-      const x = (index) => left + step * index + step / 2;
-      const classPoints = subjects.map((item, index) => `${x(index)},${y(item.classAverage)}`).join(" ");
-      const generalPoints = subjects.map((item, index) => `${x(index)},${y(item.generalAverage)}`).join(" ");
-      const grid = [0, 25, 50, 75, 100].map((tick) => {
-        const yy = y(tick);
-        return `<line class="grid-line" x1="${left}" y1="${yy}" x2="${width - right}" y2="${yy}"></line><text x="8" y="${yy + 4}">%${tick}</text>`;
-      }).join("");
-      const bars = subjects.map((item, index) => {
-        const barX = x(index) - barWidth / 2;
-        const barY = y(item.percent);
-        const barHeight = top + chartHeight - barY;
-        const label = item.name.length > 13 ? `${item.name.slice(0, 12)}…` : item.name;
-        const color = subjectColor(index);
-        return `
-          <rect x="${barX}" y="${barY}" width="${barWidth}" height="${barHeight}" rx="9" fill="${color}" filter="url(#barShadow)"></rect>
-          <text x="${x(index)}" y="${height - 22}" text-anchor="middle">${escapeHtml(label)}</text>
-          <text x="${x(index)}" y="${Math.max(16, barY - 8)}" text-anchor="middle">${formatPercent(item.percent)}</text>
-        `;
-      }).join("");
       return `
-        <svg class="combo-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Ders başarılarını sütun ve çizgi grafikle gösterir">
-          <defs>
-            <filter id="barShadow" x="-20%" y="-20%" width="140%" height="150%">
-              <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#23384f" flood-opacity=".14"></feDropShadow>
-            </filter>
-          </defs>
-          ${grid}
-          ${bars}
-          <polyline class="class-line" points="${classPoints}"></polyline>
-          <polyline class="general-line" points="${generalPoints}"></polyline>
-          ${subjects.map((item, index) => `<circle class="chart-dot-class" cx="${x(index)}" cy="${y(item.classAverage)}" r="6"></circle><circle class="chart-dot-general" cx="${x(index)}" cy="${y(item.generalAverage)}" r="6"></circle>`).join("")}
-          <text x="${left}" y="${height - 5}">Renkli sütunlar: öğrenci başarısı · Turuncu çizgi: sınıf ort. · Mor kesik çizgi: ${escapeHtml(averageLabel)}</text>
-        </svg>
-      `;
-    }
-
-    function subjectColor(index) {
-      return ["#2563eb", "#ef4444", "#14b8a6", "#f59e0b", "#8b5cf6", "#06b6d4", "#84cc16"][index % 7];
+        <div class="analysis-subject-chart">
+          ${subjects.map(item => `
+            <section class="analysis-subject-group">
+              <h4>${escapeHtml(item.name)}</h4>
+              ${series.map(([token, label, key]) => `
+                <div class="analysis-series-row series-${token}">
+                  <span>${escapeHtml(label)}</span>
+                  <div class="analysis-bar" aria-hidden="true">${isFiniteNumber(item[key]) ? `<i style="width:${clampPercent(item[key])}%"></i>` : ""}</div>
+                  <strong>${formatPercent(item[key])}</strong>
+                </div>`).join("")}
+            </section>`).join("")}
+        </div>`;
     }
 
     function compareStatus(value, averageValue) {
@@ -6608,7 +7325,7 @@
       const clone = source.cloneNode(true);
       if (source !== els.reportCard) {
         clone.id = 'reportCard';
-        clone.className = source.classList.contains('class-analysis-report') ? 'report-card class-analysis-report' : 'report-card';
+        if (!source.classList.contains('report-card')) clone.className = 'report-card';
       }
       const width = 1000;
       const iframe = document.createElement("iframe");
@@ -6685,12 +7402,13 @@
       }
       try {
         const mime = type === "jpeg" ? "image/jpeg" : "image/png";
-        for (const target of reportExportTargets()) {
+        const targets = reportExportTargets();
+        for (const [index, target] of targets.entries()) {
           const canvas = await renderReportCanvas(target);
           const student = state.students.find(item => item.id === target.dataset.reportStudent);
           const link = document.createElement('a');
           link.href = canvas.toDataURL(mime, .94);
-          link.download = `karne-${safeFileName(student ? `${fullName(student)}-${selectedReportName()}` : selectedReportName())}.${type === 'jpeg' ? 'jpg' : 'png'}`;
+          link.download = `karne-${safeFileName(student ? `${fullName(student)}-${selectedReportName()}` : selectedReportName())}${targets.length > 1 ? `-${index + 1}` : ''}.${type === 'jpeg' ? 'jpg' : 'png'}`;
           link.click();
         }
       } catch (error) {
@@ -6700,7 +7418,7 @@
     }
 
     async function shareReportWhatsapp() {
-      if (els.reportType.value === 'classAnalysis') {toast('Sınıf analizini PDF veya Excel olarak dışa aktarın. Veliye paylaşmak için tek öğrenci karnesi seçin.');return;}
+      if (['classAnalysis', 'rankingList'].includes(els.reportType.value)) {toast('Veliyle paylaşmak için tek öğrenci karnesi seçin.');return;}
       if (els.reportStudent.value === '__all__' && ['academic', 'comparison'].includes(els.reportType.value)) {
         toast('Veliye göndermek için tek bir öğrenci seçin.');
         return;
@@ -6853,6 +7571,18 @@
     }
 
     function reportExportTargets() {
+      const ranking = els.reportCard.querySelector('.trial-ranking-report');
+      if (ranking) {
+        const length = ranking.querySelector('tbody').children.length;
+        return Array.from({ length: Math.ceil(length / 18) }, (_, index) => {
+          const page = els.reportCard.cloneNode(true);
+          Array.from(page.querySelector('tbody').children).forEach((row, i) => {
+            if (i < index * 18 || i >= (index + 1) * 18) row.remove();
+          });
+          page.querySelector('.trial-ranking-report').insertAdjacentHTML('beforeend', `<p class="analysis-caption">Sayfa ${index + 1} / ${Math.ceil(length / 18)}</p>`);
+          return page;
+        });
+      }
       const classReport = els.reportCard.querySelector('[data-class-analysis]');
       if (classReport) {
         const sections = [];
@@ -6878,14 +7608,56 @@
         });
       }
       const pages = Array.from(els.reportCard.querySelectorAll('.student-report-page'));
-      return pages.length ? pages : [els.reportCard];
+      return pages.length ? pages.flatMap(studentReportExportPages) : [els.reportCard];
+    }
+
+    function studentReportExportPages(report) {
+      const sections = report.querySelectorAll('[data-comparison-section], [data-feedback-section]');
+      if (!sections.length) return [report];
+      const hasComparison = Boolean(report.querySelector('[data-comparison-section]'));
+      const content = [];
+      sections.forEach(section => {
+        const charts = section.querySelectorAll('.analysis-chart-scroll');
+        const isFeedback = section.hasAttribute('data-feedback-section');
+        const rowSelector = isFeedback ? '[data-feedback-item]' : section.querySelector('tbody') ? 'tbody tr' : '.stacked-row';
+        const rowCount = section.querySelectorAll(rowSelector).length;
+        const pageSize = isFeedback ? 3 : 16;
+        const count = Math.max(1, charts.length, Math.ceil(rowCount / pageSize));
+        for (let page = 0; page < count; page++) {
+          const copy = section.cloneNode(true);
+          copy.querySelectorAll(rowSelector).forEach((row, index) => {
+            if (index < page * pageSize || index >= (page + 1) * pageSize) row.remove();
+          });
+          copy.querySelectorAll('.analysis-chart-scroll').forEach((chart, index) => {
+            if (index !== page) chart.remove();
+          });
+          content.push(copy);
+        }
+      });
+      const pages = [];
+      if (!hasComparison) {
+        const overview = report.cloneNode(true);
+        overview.querySelectorAll('[data-feedback-section], .report-footer').forEach(node => node.remove());
+        pages.push(overview);
+      }
+      content.forEach((section, index) => {
+        const page = report.cloneNode(false);
+        page.appendChild(report.querySelector('.report-header').cloneNode(true));
+        if (hasComparison && !index) page.appendChild(report.querySelector('.report-kpis').cloneNode(true));
+        page.appendChild(section);
+        pages.push(page);
+      });
+      return pages.map((page, index) => {
+        page.insertAdjacentHTML('beforeend', `<p class="analysis-caption">Sayfa ${index + 1} / ${pages.length}</p>${reportFooterHtml()}`);
+        return page;
+      });
     }
 
     function selectedReportName() {
       const type = els.reportType?.value || "academic";
       if (type === "classAnalysis") return `${activeClass()?.name || 'sinif'}-sinif-analizi`;
       if (type === "classList") return `${activeClass()?.name || "sinif"}-resimli-sinif-listesi`;
-      if (type === "rankingList") return `${selectedRankingExam()?.name || "sinav"}-siralamasi`;
+      if (type === "rankingList") return isTrialAverageRanking() ? `${activeClass()?.name || 'sinif'}-deneme-ortalamasi` : `${selectedRankingExam()?.name || "sinav"}-siralamasi`;
       if (type === "meetings") return `${activeClass()?.name || "sinif"}-veli-gorusme-raporu`;
       if (type === "studentSummary") {
         const selected = state.students.find((item) => item.id === els.summaryStudent.value) || activeStudents()[0];
@@ -6895,7 +7667,8 @@
       const reportOwner = els.reportStudent.value === '__all__' ? activeClass()?.name || 'sinif' : fullName(student || {});
       if (type === "comparison") return `${reportOwner}-karsilastirmali-karne`;
       const exam = state.exams.find((item) => item.id === els.reportExam.value);
-      return `${reportOwner}-${exam?.name || (els.reportExam.value === '__selected__' ? 'secili-sinavlar' : 'tum-sinavlar')}`;
+      const filter = { __selected__: 'secili-sinavlar', __trials__: 'tum-denemeler' }[els.reportExam.value];
+      return `${reportOwner}-${exam?.name || filter || 'tum-sinavlar'}`;
     }
 
     function exportBackup() {

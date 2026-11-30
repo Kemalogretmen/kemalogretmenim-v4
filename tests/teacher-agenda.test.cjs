@@ -136,7 +136,9 @@ test('report filters isolate active class, respect chosen exams, and create one 
   assert.equal(h.document.querySelectorAll('.student-report-page').length, 2);
   assert.match(h.$('#reportCard').textContent, /Denemeler: Deneme a · Deneme c/);
   assert.doesNotMatch(h.$('#reportCard').textContent, /Deneme b|Diğer Öğrenci/);
-  assert.equal(h.run('reportExportTargets().length'), 2);
+  const exportPages = Array.from(h.run('reportExportTargets()'));
+  assert.deepEqual(exportPages.filter(page => page.querySelector('.report-kpis')).map(page => page.dataset.reportStudent), ['s1', 's2']);
+  assert.deepEqual(exportPages.filter(page => page.querySelector('.learning-summary')).map(page => page.dataset.reportStudent), ['s1', 's2']);
   h.$('#reportType').value = 'comparison';
   h.run('buildReport()');
   assert.equal(h.document.querySelectorAll('.student-report-page').length, 2);

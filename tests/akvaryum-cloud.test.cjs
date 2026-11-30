@@ -2,7 +2,7 @@ const {test}=require('node:test');const assert=require('node:assert/strict');
 const C=require('../js/akvaryum-core.js'),Cloud=require('../js/akvaryum-cloud.js');
 const clone=x=>JSON.parse(JSON.stringify(x));
 function server(conflictCode='PT409'){let row=null,offline=false;return {get row(){return clone(row);},set offline(v){offline=v;},client:{from:()=>({select:()=>({maybeSingle:async()=>offline?{error:{}}:{data:clone(row)}})}),rpc:async(name,args)=>{if(offline)return {error:{}};if(args.p_revision!==(row?.revision||0))return {error:{code:conflictCode}};row={document:clone(args.p_document),revision:(row?.revision||0)+1};return {data:row.revision};}}};}
-function device(s){const m=new Map(),storage={getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v)};return {storage,cloud:Cloud.create({client:s.client,storage,key:'owner',project:c=>({name:c.name})})};}
+function device(s,options={}){const m=new Map(),storage={getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v)};return {storage,cloud:Cloud.create({client:s.client,storage,key:'owner',project:c=>({name:c.name}),...options})};}
 function classState(){const s=C.initialState();s.classes[0].name='Birincilerim';s.classes[0].students.push(C.newStudent('Örnek öğrenci'));return s;}
 test('first device migrates local class; second device receives tasks, points, growth and sound favorites',async()=>{
  const s=server(),a=device(s),b=device(s),local=classState();local.classes[0].tasks[0].icon='📚';local.classes[0].growth={enabled:true,thresholds:C.defaultThresholds()};local.settings.favorites=[{id:'mix',name:'Okuma',volume:.2,mix:[{id:'peace',volume:.7},{id:'rain',volume:.2}]}];
@@ -168,11 +168,11 @@ test('a legacy source choice made during a read preserves a newly entered point 
 });
 test('automatic retry keeps the pending record while offline and clears dirty state only after server acknowledgement',async()=>{
  for(const choice of ['local','remote']){
-  const s=server(),a=device(s),one=classState(),cl=one.classes[0];C.ensureDay(cl.students[0],cl);await a.cloud.boot(one);const b=device(s),two=await b.cloud.boot(C.initialState());
+  let time=0;const s=server(),a=device(s),one=classState(),cl=one.classes[0];C.ensureDay(cl.students[0],cl);await a.cloud.boot(one);const b=device(s,{now:()=>time}),two=await b.cloud.boot(C.initialState());
   const local=two.classes[0];C.awardBehavior(local.students[0],local,C.dayKey(),local.tasks[0].id);b.cloud.markDirty(two);
   s.offline=true;await assert.rejects(b.cloud.resolve(choice,two));assert.equal(b.cloud.isConflict(),false);assert.equal(b.cloud.isDirty(),true);await b.cloud.flushCache();
   assert.equal(C.earned(JSON.parse(b.storage.getItem('owner_sync')).document.classes[0].students[0]),1);assert.equal(C.earned(s.row.document.classes[0].students[0]),0);s.offline=false;
-  const result=await b.cloud.resolve(choice,two);assert.equal(C.earned(result.classes[0].students[0]),1);assert.equal(b.cloud.isDirty(),false);assert.equal(C.earned(s.row.document.classes[0].students[0]),1);
+  time+=6000;const result=await b.cloud.resolve(choice,two);assert.equal(C.earned(result.classes[0].students[0]),1);assert.equal(b.cloud.isDirty(),false);assert.equal(C.earned(s.row.document.classes[0].students[0]),1);
   assert.equal(b.storage.getItem('owner_before_sync_choice'),null,'legacy choice calls no longer create full replacement snapshots');
  }
 });
@@ -257,4 +257,36 @@ test('automatic retries never create an empty account after an unreadable cache 
  const s=server(),d=device(s),empty=C.initialState();await assert.rejects(d.cloud.boot(empty,{cacheUnavailable:true}),/cihaz kopyası okunamadı/);
  await assert.rejects(d.cloud.refresh(empty),/cihaz kopyası okunamadı/);await assert.rejects(d.cloud.refresh(empty),/cihaz kopyası okunamadı/);
  assert.equal(s.row,null);assert.equal(d.cloud.isReady(),false);
+});
+
+test('pending awards use a revision check and acknowledged base instead of downloading the unchanged document',async()=>{
+ const s=server(),d=device(s),local=classState();await d.cloud.boot(local);const fields=[],from=s.client.from;
+ s.client.from=(...args)=>({select(value){fields.push(value);return from(...args).select(value);}});
+ const c=local.classes[0];C.ensureDay(c.students[0],c);C.awardBehavior(c.students[0],c,C.dayKey(),c.tasks[0].id);d.cloud.markDirty(local);
+ const result=await d.cloud.refresh(local);assert.deepEqual(fields,['revision']);assert.equal(C.earned(result.classes[0].students[0]),1);assert.equal(d.cloud.isDirty(),false);
+});
+test('a newer realtime revision downloads the authoritative document once without an extra revision read',async()=>{
+ const s=server(),a=device(s),b=device(s),one=classState();await a.cloud.boot(one);const two=await b.cloud.boot(C.initialState());
+ one.classes[0].name='Yeni sınıf adı';a.cloud.markDirty(one);await a.cloud.save(one);const fields=[],from=s.client.from;
+ s.client.from=(...args)=>({select(value){fields.push(value);return from(...args).select(value);}});
+ const updated=await b.cloud.refresh(two,{revisionHint:s.row.revision});assert.deepEqual(fields,['document,revision']);assert.equal(updated.classes[0].name,'Yeni sınıf adı');
+ fields.length=0;assert.equal(await b.cloud.refresh(updated,{revisionHint:s.row.revision}),null);assert.deepEqual(fields,['revision']);
+});
+test('automatic cloud errors back off to one minute while preserving pending points and recover without duplication',async()=>{
+ let time=0;const s=server(),d=device(s,{now:()=>time}),local=classState();await d.cloud.boot(local);let reads=0;const from=s.client.from;
+ s.client.from=(...args)=>{reads++;return from(...args);};const c=local.classes[0];C.ensureDay(c.students[0],c);C.awardBehavior(c.students[0],c,C.dayKey(),c.tasks[0].id);d.cloud.markDirty(local);s.offline=true;
+ for(const delay of [6000,12000,24000,48000,60000,60000]){
+  const before=reads;await assert.rejects(d.cloud.refresh(local));assert.equal(reads,before+1);
+  for(let n=0;n<5;n++)await assert.rejects(d.cloud.refresh(local));assert.equal(reads,before+1);
+  time+=delay-1;await assert.rejects(d.cloud.refresh(local));assert.equal(reads,before+1);time++;
+ }
+ assert.equal(d.cloud.isDirty(),true);s.offline=false;const recovered=await d.cloud.refresh(local);assert.equal(C.earned(recovered.classes[0].students[0]),1);assert.equal(d.cloud.isDirty(),false);
+ assert.equal(C.earned(s.row.document.classes[0].students[0]),1);
+ s.offline=true;const before=reads;await assert.rejects(d.cloud.refresh(recovered));time+=5999;await assert.rejects(d.cloud.refresh(recovered));assert.equal(reads,before+1);
+ time++;s.offline=false;assert.equal(await d.cloud.refresh(recovered),null);
+});
+test('overlapping automatic refreshes share a single read rather than fan out against the database',async()=>{
+ const s=server(),d=device(s),local=classState();await d.cloud.boot(local);let release,reads=0;const row=s.row;
+ s.client.from=()=>({select:()=>({maybeSingle:async()=>{reads++;await new Promise(r=>release=r);return {data:{revision:row.revision}};}})});
+ const first=d.cloud.refresh(local),second=d.cloud.refresh(local);await new Promise(r=>setImmediate(r));assert.equal(reads,1);release();assert.deepEqual(await Promise.all([first,second]),[null,null]);
 });

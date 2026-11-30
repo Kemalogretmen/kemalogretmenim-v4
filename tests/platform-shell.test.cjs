@@ -28,12 +28,13 @@ function setup({ home = true, saved = null, items = [], width = 1440 } = {}) {
   return { window, document, writes, api: window.shellTest };
 }
 
-test('five navigation groups preserve grade, subject, public extra and classroom routes', () => {
+test('main navigation preserves grade, subject, public extra, classroom and BİLSEM routes', () => {
   const h = setup();
   h.api.setDynamicItems([{ nav_key: '3', sinif: '3', ders_key: 'muzik', label: 'Müzik' }]);
   h.api.renderChrome({ ekMenuler: [{ ad: 'Kütüphane', url: '/e-kitaplik.html' }, { ad: 'Admin', url: '/admin/index.html' }] });
   const primary = h.document.querySelectorAll('#navLinks > .nav-item > .nav-btn');
-  assert.deepEqual(Array.from(primary, node => node.textContent.trim()), ['Dersler', 'Okuma', 'Sınavlar', 'Oyunlar', 'Öğretmen Araçları']);
+  assert.deepEqual(Array.from(primary, node => node.textContent.trim()), ['Dersler', 'Okuma', 'Sınavlar', 'BİLSEM', 'Oyunlar', 'Öğretmen Araçları']);
+  assert.ok(h.document.querySelector('#mainNav a[href="/bilsem/index.html"]'));
   for (const section of h.api.getGradeMenuSections()) {
     for (const item of section.items) assert.ok(h.document.querySelector('#mainNav a[href="' + item.href + '"]'), item.href);
   }

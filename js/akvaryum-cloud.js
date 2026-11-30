@@ -7,9 +7,10 @@
   const copy=value=>JSON.parse(JSON.stringify(value));
   const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   const sameContent=(a,b)=>equal({...a,activeClassId:''},{...b,activeClassId:''});
-  function create({client,storage,persistence,key,project,ownerId,getState,onStatus=()=>{},timeoutMs=12000}){
+  function create({client,storage,persistence,key,project,ownerId,getState,onStatus=()=>{},timeoutMs=12000,now=Date.now}){
     let revision=0,ready=false,dirty=false,mutation=0,pending=0,base=null,latest=null,initialized=false,hydrating=null;
     let queue=Promise.resolve(),cacheQueue=Promise.resolve(),transition=null,cacheBlocked=false,generation=0,restoredDocument=null;
+    let refreshing=null,retryAt=0,retryDelay=6000,refreshError=null;
     const names={document:key,meta:key+'_cloud',base:key+'_cloud_base',sync:key+'_sync',recovery:key+'_recovery',cloud_recovery:key+'_cloud_recovery'};
     const memory=new Map();
     async function cached(name){
@@ -152,7 +153,7 @@
       queue=queue.catch(()=>{}).then(()=>write(captured,epoch,workRevision,anchor,source)).finally(()=>pending--);return queue;
     }
     function save(state){mutation++;return enqueueWrite(state,state,mutation);}
-    async function refresh(local){
+    async function refreshAccount(local,{revisionHint=0}={}){
       if(pending)return null;const epoch=mutation;
       if(!ready)return boot(local);
       await initialize();if(epoch!==mutation)return null;
@@ -160,14 +161,22 @@
         dirty=true;
         // Reconcile before writing so a device never sends an old full account
         // over a newer database revision, even when its previous response was lost.
-        const row=await read();if(!row)throw Error('Hesap kaydı bulunamadı. Yeni puanlar korunuyor.');
+        const head=await read(true);if(!head)throw Error('Hesap kaydı bulunamadı. Yeni puanlar korunuyor.');
+        if(epoch!==mutation)return null;
+        // A matching revision proves our acknowledged baseline is still current.
+        // A changed revision (including a lost write acknowledgement) still
+        // requires the full server document and the existing three-way merge.
+        const row=base&&Number(head.revision)===revision?{document:base,revision}:await read();
+        if(!row)throw Error('Hesap kaydı bulunamadı. Yeni puanlar korunuyor.');
         if(epoch!==mutation)return null;
         const remote=C.validate(row.document);let document=C.validate(copy(local));
         if(Number(row.revision)!==revision||!base){await archive(local,remote);document=reconcile(base,document,remote);}
         if(sameContent(document,remote))return checkpoint(remote,Number(row.revision),local,epoch);
         return enqueueWrite(document,local,epoch,Number(row.revision),remote);
       }
-      const head=await read(true);if(epoch!==mutation)return null;
+      // Realtime only invalidates; the authenticated document read remains
+      // authoritative. A known newer revision needs no extra HEAD round trip.
+      const head=Number.isSafeInteger(revisionHint)&&revisionHint>revision?{revision:revisionHint}:await read(true);if(epoch!==mutation)return null;
       if(!head)throw Error('Hesap kaydı bulunamadı. Bu cihazdaki sınıf korunuyor.');
       if(Number(head.revision)===revision)return null;
       const row=await read();if(epoch!==mutation)return null;
@@ -175,6 +184,18 @@
       const remote=C.validate(row.document);
       if(remote.classes.some(c=>c.id===local.activeClassId))remote.activeClassId=local.activeClassId;
       return checkpoint(remote,Number(row.revision),local,epoch);
+    }
+    async function refresh(local,options){
+      if(refreshing)return refreshing;
+      if(refreshError&&now()<retryAt)throw refreshError;
+      const work=refreshAccount(local,options).then(result=>{
+        retryAt=0;retryDelay=6000;refreshError=null;return result;
+      }).catch(error=>{
+        refreshError=error;retryAt=now()+retryDelay;
+        retryDelay=Math.min(60000,retryDelay*2);throw error;
+      });
+      refreshing=work;
+      try{return await work;}finally{if(refreshing===work)refreshing=null;}
     }
     async function inspect(local){
       await queue.catch(()=>{});const document=await refresh(local);

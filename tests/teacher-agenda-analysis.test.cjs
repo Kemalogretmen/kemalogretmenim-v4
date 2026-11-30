@@ -22,6 +22,9 @@ function agendaAnalysis() {
     set(value) { this.toggleAttribute('checked', !!value); }
   });
   window.HTMLElement.prototype.scrollIntoView = function () {};
+  const topicDialog = document.getElementById('reportTopicDialog');
+  topicDialog.showModal = () => topicDialog.setAttribute('open', '');
+  topicDialog.close = () => topicDialog.removeAttribute('open');
   const saved = new Map();
   const context = vm.createContext({
     window, document, console, TextEncoder, URL, URLSearchParams,
@@ -70,6 +73,83 @@ function agendaAnalysis() {
   }
   return { run, json, $, document, selectSubjects, chartExams };
 }
+
+function feedbackFixture(h) {
+  h.run(`
+    const feedbackResult = (t,m) => makeResult(Object.fromEntries([['Türkçe',t],['Matematik',m]].map(([name,[d,y,b]])=>[name,{d,y,b}])));
+    const historyOne = {...analysisExam('history-one','2026-11-01',{s1:feedbackResult([7,3,0],[5,3,2]),s2:feedbackResult([8,2,0],[7,3,0])}),subjects:['Türkçe','Matematik']};
+    const historyTwo = {...historyOne,id:'history-two',date:'2026-11-08',results:{s1:feedbackResult([9,1,0],[8,2,0]),s2:feedbackResult([8,2,0],[7,3,0])}};
+    const latestReport = {...historyOne,id:'latest-report',date:'2026-11-15',results:{s1:feedbackResult([6,0,4],[9,1,0]),s2:feedbackResult([9,1,0],[8,2,0])}};
+    state.exams=[latestReport,historyOne,historyTwo];
+    renderReportSelectors(); updateSubjectPicker(); els.reportStudent.value='s1'; els.reportType.value='academic';
+  `);
+}
+
+test('feedback distinguishes maths improvement from a Turkish drop and builds bounded measurable goals', () => {
+  const h = agendaAnalysis();
+  feedbackFixture(h);
+  const feedback = h.json(`buildStudentFeedback(state.students[0], latestReport, activeExams(), [], true)`);
+  const turkish = feedback.subjects.find(item => item.subject === 'TÜRKÇE');
+  const maths = feedback.subjects.find(item => item.subject === 'MATEMATİK');
+  assert.match(turkish.narrative, /6 doğru, 0 yanlış ve 4 boş/);
+  assert.match(turkish.narrative, /Boşlar yanlışlardan fazla/);
+  assert.match(turkish.context, /%75,0.*15 yüzde puan altında/);
+  assert.match(turkish.action, /boş bırakılan 2 soruyu/);
+  assert.match(turkish.target, /10 soruda en az 7 doğru/);
+  assert.equal(maths.action, '');
+  assert.match(maths.topics, /Konu bazında sonuç girilmediği/);
+  assert.match(feedback.trendNote, /hem yükseldi hem geriledi/);
+  assert.match(feedback.signals, /MATEMATİK.*10 yüzde puan artış.*TÜRKÇE.*30 yüzde puan gerileme/);
+  assert.match(feedback.signals, /önceki karşılaştırmada sınıf ortalaması/);
+  h.run('buildReport();');
+  assert.equal(h.$('.learning-feedback-item h4').textContent, 'TÜRKÇE');
+  const pages = Array.from(h.run('reportExportTargets()'));
+  assert.ok(pages[0].querySelector('.report-kpis'), 'academics summary must not be lost when paging qualitative feedback');
+  assert.equal(pages.filter(page => page.querySelector('.learning-summary')).length, 1);
+  assert.equal(pages.filter(page => page.querySelector('.learning-goals')).length, 1);
+});
+
+test('topic entry validates totals, safely personalizes the action, and is ignored after source results change', () => {
+  const h = agendaAnalysis();
+  feedbackFixture(h);
+  h.run('els.reportExam.value="latest-report"; openReportTopics()');
+  const confirm = () => h.run('saveReportTopics({preventDefault(){}})');
+  assert.equal(h.$('#reportTopicExam').value, 'latest-report');
+  assert.equal(h.$('#reportTopicSubject').value, 'Türkçe');
+  const label = '<img src=x> Noktalama';
+  h.$('[data-topic-name]').value = label;
+  for (const [key,value] of Object.entries({d:'1', y:'0', b:'5'})) h.$(`[data-topic-count="${key}"]`).value = value;
+  confirm();
+  assert.match(h.$('#reportTopicError').textContent, /aşamaz/);
+  assert.equal(h.run('latestReport.topicEvidence'), undefined);
+  h.$('[data-topic-count="b"]').value = '2';
+  confirm();
+  assert.equal(h.$('#reportTopicDialog').open || h.$('#reportTopicDialog').hasAttribute('open'), false);
+  assert.equal(h.$('.learning-goals img'), null);
+  assert.ok(h.$('.learning-goals').textContent.includes(label));
+  assert.match(h.$('.learning-goals').textContent, /5 benzer sorudan en az 3 doğru/);
+  assert.match(h.$('[data-feedback-item]').textContent, /10 sorunun 3 tanesini/);
+  assert.equal(h.json(`buildCloudSnapshot().agendaState.exams[0].topicEvidence.s1['Türkçe'].rows`)[0].b, 2);
+  h.run(`latestReport.results.s1=feedbackResult([7,0,3],[9,1,0]); buildReport();`);
+  assert.doesNotMatch(h.$('.learning-feedback').textContent, /Noktalama/);
+  assert.match(h.$('.learning-feedback').textContent, /Konu bazında sonuç girilmediği/);
+});
+
+test('feedback does not compare future or incompatible results, and hidden subject details stay out of notes and export', () => {
+  const h = agendaAnalysis();
+  feedbackFixture(h);
+  h.run(`latestReport.scoring={wrongPenalty:true}; state.exams.push({...latestReport,id:'future',date:'2026-12-01',name:'Future private exam'});
+    els.reportExam.value='latest-report';els.reportSubjectDetails.checked=false; buildReport()`);
+  const report = h.$('#reportCard');
+  assert.match(report.querySelector('.learning-summary').textContent, /karşılaştırılabilir sonuç bulunmadığı/);
+  assert.doesNotMatch(report.querySelector('.learning-summary').textContent, /Future private exam|TÜRKÇE|MATEMATİK/iu);
+  assert.equal(report.querySelector('[data-feedback-item]'), null);
+  assert.ok(report.querySelector('.learning-goals'), 'below-class result still has a general action when subject details are hidden');
+  assert.doesNotMatch(report.querySelector('.learning-goals').textContent, /TÜRKÇE|MATEMATİK/iu);
+  h.run(`els.reportExam.value='__all__'; els.reportType.value='comparison'; buildReport()`);
+  assert.ok(h.$('.learning-summary'));
+  assert.equal(h.$('.learning-feedback-item'), null);
+});
 
 function near(actual, expected) {
   assert.equal(typeof actual, 'number');
@@ -289,6 +369,72 @@ test('comparisonReportHtml renders more than ten exams as chart chunks with own-
   assert.equal(rows[0][6], '%0,0');
   assert.equal(rows[20][5], '%100,0');
   assert.equal(rows[20][6], '%100,0');
+});
+
+test('trial-average ranking uses the active roster, valid equal-weight results and ties as displayed', () => {
+  const h = agendaAnalysis();
+  h.run(`state.exams = [
+    {...analysisExam('one','2026-10-01',{s1:analysisScore(8,2),s2:analysisScore(17,3),invalid:analysisScore(0,10),outsider:analysisScore(10)}),type:'LGS Deneme'},
+    analysisExam('two','2026-10-02',{s1:analysisScore(9,1),s2:analysisEmpty()}),
+    {...analysisExam('written','2026-10-03',{s1:analysisScore(0,10),missing:analysisScore(10)}),type:'Yazılı'},
+    analysisExam('outside','2026-10-04',{s1:analysisScore(0,10)},'foreign')
+  ]; renderReportSelectors(); els.reportType.value='rankingList'; els.rankingExam.value=AVERAGE_RANKING;
+  renderReportOptions(); renderRankingFilters(); buildReport();`);
+  const data = h.json('trialAverageRankingData()');
+  assert.equal(data.maxScore, 500);
+  assert.equal(data.examCount, 2);
+  assert.deepEqual(data.ranked.map(row => [row.rank, row.name, row.count, row.percent, row.score]), [
+    [1, 'Ada Kaya', 2, 85, 425], [1, 'Efe Can', 1, 85, 425], [3, 'Deniz Acar', 1, 0, 0]
+  ]);
+  assert.equal(h.$('#rankingScope').closest('.field').hidden, true);
+  assert.equal(h.$('#shareWhatsappBtn').style.display, 'none');
+  assert.match(h.$('.trial-ranking-table tbody tr:last-child').textContent, /Mina.*Sonuç yok/s);
+  assert.doesNotMatch(h.$('#reportCard').textContent, /Foreign|Unmatched/);
+  h.run(`state.exams[1].results.s1=makeResult({T:{d:9,y:1,b:0}},{maxScore:100}); buildReport();`);
+  assert.equal(h.run('trialAverageRankingData().maxScore'), null);
+  assert.deepEqual(h.json('trialAverageRankingData().ranked.map(row=>row.rank)'), [1, 1, 3]);
+  assert.doesNotMatch(h.$('.trial-ranking-table thead').textContent, /Ort. puan/);
+  h.run(`state.exams[0].results.s2.total.percent=85.04;state.exams[1].results.s1.total.percent=90.02;`);
+  assert.deepEqual(h.json('trialAverageRankingData().ranked.map(row=>row.rank)'), [1, 1, 3]);
+});
+
+test('average ranking export keeps each pupil once across pages without changing the preview', () => {
+  const h = agendaAnalysis();
+  h.run(`state.students = Array.from({length:37},(_,i)=>({id:'p'+i,classId:'own',firstName:'Pupil '+i}));
+    state.exams=[analysisExam('trial','2026-10-01',Object.fromEntries(state.students.map((student,i)=>[student.id,analysisScore(i,0,40-i)])))];
+    renderReportSelectors(); els.rankingExam.value=AVERAGE_RANKING; buildRankingListReport();`);
+  const main = h.$('.trial-ranking-table');
+  const pages = Array.from(h.run('reportExportTargets()'));
+  assert.deepEqual(pages.map(page => page.querySelectorAll('tbody tr').length), [18, 18, 1]);
+  assert.deepEqual(pages.flatMap(page => tableRows(page.querySelector('table'))), tableRows(main));
+  assert.equal(main.querySelectorAll('tbody tr').length, 37);
+});
+
+test('subject details can be omitted and the point line respects scoring visibility and selected subjects', () => {
+  const h = agendaAnalysis();
+  h.run(`state.exams = state.exams.filter(e=>e.classId==='own');
+    state.exams.forEach(exam => { exam.showRankings = true; exam.subjects.push('M'); });
+    renderReportSelectors(); updateSubjectPicker(); els.reportStudent.value='s1'; els.reportType.value='comparison'; buildReport();`);
+  assert.ok(h.$('svg[aria-label="Tarihe göre deneme puanı"]'));
+  assert.equal(h.$('svg[aria-label="Tarihe göre deneme puanı"]').querySelectorAll('.trend-dot').length, 2);
+  assert.equal(h.$('.subject-matrix').querySelectorAll('thead th').length, 5);
+  assert.match(h.$('.subject-matrix').textContent, /Sınıf: %50,0/);
+  assert.equal(tableRows(h.$('#reportCard .report-table'))[1][2], '-');
+  const pages = Array.from(h.run('reportExportTargets()'));
+  assert.ok(pages.some(page => page.querySelector('.subject-matrix')));
+  assert.ok(pages.every(page => page.dataset.reportStudent === 's1'));
+  h.run(`state.exams.find(e=>e.id==='late').showRankings=false;buildReport();`);
+  assert.equal(h.$('svg[aria-label="Tarihe göre deneme puanı"]'), null);
+  h.run(`state.exams.find(e=>e.id==='late').showRankings=true;`);
+  h.selectSubjects(['T']);
+  h.run('els.reportSubjectDetails.checked=false; buildReport();');
+  assert.equal(h.$('.subject-matrix'), null);
+  assert.equal(h.$('svg[aria-label="Tarihe göre deneme puanı"]'), null);
+  h.run(`els.reportSubjectDetails.checked=true;els.reportType.value='academic';buildReport()`);
+  assert.deepEqual(Array.from(h.document.querySelectorAll('.analysis-subject-group h4'), heading => heading.textContent), ['T']);
+  h.run(`els.reportSubjectDetails.checked=false;buildReport()`);
+  assert.equal(h.$('.analysis-subject-chart'), null);
+  assert.ok(h.$('.report-kpis'));
 });
 
 test('buildClassAnalysisReport renders participation, missing results and zero separately', () => {

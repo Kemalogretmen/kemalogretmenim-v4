@@ -1,0 +1,66 @@
+/* Shared optical answer form for the desktop panel and mobile drawer. */
+#opticPanel { width: clamp(296px, 26vw, 350px); padding: 8px; min-height: 0; background: var(--page-bg); }
+.optic-form {
+  --optic-paper: #fff; --optic-ink: #84372b; --optic-accent: #bf5542; --optic-line: #edb6aa;
+  --optic-band: #b34f3d; --optic-soft: #fcf3ef; --optic-current: #fbeae5;
+  --optic-selected: #172136; --optic-selected-text: #fff; --optic-rail: #344054;
+  --optic-done: #166534; --optic-done-bg: #effcf3; --optic-done-line: #86e8a6;
+  --optic-options: 4;
+  position: relative; display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0;
+  padding: 14px 10px 12px 26px; border: 2px solid var(--optic-line); border-radius: 20px;
+  background: var(--optic-paper); color: var(--optic-ink); font-family: var(--fd);
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.optic-form::before {
+  content: ''; position: absolute; top: 16px; bottom: 16px; left: 7px; width: 8px; border-radius: 1px;
+  background: repeating-linear-gradient(to bottom, var(--optic-rail) 0 7px, transparent 7px 15px); pointer-events: none;
+}
+.optic-form .op-head { padding: 0 0 10px; border: 0; background: transparent; }
+.op-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.op-form-badge { flex: none; padding: 4px 8px; border-radius: 8px; color: #fff; background: var(--optic-band); font-size: 9px; line-height: 1.3; font-weight: 900; letter-spacing: .08em; }
+.optic-form .op-head-title { margin: 0; color: var(--optic-ink); font: 900 15px/1.3 var(--fd); }
+.op-summary { margin: 6px 0 0; font-size: 13px; line-height: 1.5; font-weight: 800; font-variant-numeric: tabular-nums; }
+.op-filters { display: grid; flex: none; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; padding: 4px; margin-bottom: 12px; background: var(--optic-soft); border: 1px solid var(--optic-line); border-radius: 13px; }
+.op-filters button { min-width: 0; min-height: 34px; padding: 4px 2px; border: 0; border-radius: 9px; background: transparent; color: var(--optic-ink); font: 900 11px/1.3 var(--fd); cursor: pointer; white-space: nowrap; }
+.op-filters button[aria-pressed="true"] { background: var(--optic-paper); box-shadow: 0 2px 6px #84372b1a; }
+.optic-form button:focus-visible { outline: 2px solid var(--optic-accent); outline-offset: -2px; }
+.op-table { display: flex; flex: 1; min-height: 0; flex-direction: column; overflow: hidden; border: 1.5px solid var(--optic-line); border-radius: 14px; }
+.op-columns, .optic-form .op-row { display: grid; grid-template-columns: 36px repeat(var(--optic-options), minmax(0, 1fr)); align-items: center; column-gap: 2px; padding-inline: 6px; }
+.op-columns { position: sticky; top: 0; z-index: 2; min-height: 34px; text-align: center; color: #fff; background: var(--optic-band); font-size: 13px; font-weight: 900; }
+.optic-form .op-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0; scrollbar-width: thin; scrollbar-color: #b6b5b3 transparent; overscroll-behavior: contain; }
+.op-section-title { padding: 7px 12px; background: var(--optic-current); border-bottom: 1px solid var(--optic-line); font-size: 11px; line-height: 1.4; font-weight: 900; letter-spacing: .07em; text-transform: uppercase; overflow-wrap: anywhere; }
+.optic-form .op-row { min-height: 52px; border-bottom: 1px solid var(--optic-line); border-radius: 0; background: var(--optic-paper); cursor: default; }
+.optic-form .op-row:nth-child(odd) { background: var(--optic-soft); }
+.optic-form .op-row:last-child { border-bottom: 0; }
+.optic-form .op-row:hover, .optic-form .op-row.cur { background: var(--optic-current); }
+.optic-form .op-qnum { position: relative; width: 32px; min-height: 30px; padding: 2px; justify-self: center; border: 1.5px solid var(--optic-line); border-radius: 9px; text-align: center; color: var(--optic-ink); background: var(--optic-paper); font: 900 14px/1.2 var(--fd); cursor: pointer; }
+.optic-form .answered .op-qnum { color: var(--optic-done); background: var(--optic-done-bg); border-color: var(--optic-done-line); }
+.optic-form .cur .op-qnum { color: #fff; background: var(--optic-band); border-color: var(--optic-ink); box-shadow: 0 0 0 2px var(--optic-line); }
+.optic-form .exam-flag-mark { position: absolute; top: -6px; right: -5px; margin: 0; width: 15px; height: 15px; border-radius: 50%; color: #854d0e; background: #fef3c7; font-size: 11px; line-height: 15px; }
+.optic-form .op-bubbles { display: contents; }
+.optic-form .op-bub, .optic-form .op-bub.sel { display: grid; place-items: center; width: 100%; min-width: 0; height: 50px; padding: 0; border: 0; border-radius: 7px; background: transparent; box-shadow: none; color: var(--optic-accent); cursor: pointer; transition: none; }
+.optic-form .op-bub > span { display: grid; place-items: center; width: min(34px, 100%); aspect-ratio: 1; border: 2px solid var(--optic-accent); border-radius: 50%; color: var(--optic-accent); background: var(--optic-paper); font: 900 14px/1 var(--fd); pointer-events: none; }
+.optic-form .op-bub:hover > span { background: var(--optic-current); }
+.optic-form .op-bub.sel > span { color: var(--optic-selected-text); border-color: var(--optic-selected); background: var(--optic-selected); box-shadow: inset 0 0 0 2px var(--optic-paper); }
+.op-empty { padding: 24px 12px; text-align: center; font-size: 13px; line-height: 1.6; }
+.op-empty button { margin-top: 12px; padding: 8px 10px; border: 1px solid var(--optic-line); border-radius: 9px; background: var(--optic-soft); color: var(--optic-ink); font: 800 12px var(--fd); cursor: pointer; }
+body.theme-dark .optic-form {
+  --optic-paper: #152034; --optic-ink: #ffc3af; --optic-accent: #eea18b; --optic-line: #81584f;
+  --optic-band: #9b493a; --optic-soft: #1e2a3b; --optic-current: #3c2b2b;
+  --optic-selected: #e2e8f0; --optic-selected-text: #111827; --optic-rail: #9ba9bd;
+  --optic-done: #bcfbd1; --optic-done-bg: #103f33; --optic-done-line: #3c9973;
+}
+@media (max-width: 768px) {
+  #opticPanel { display: none; }
+  #opticDrawer { height: min(80dvh, 760px); max-height: min(80dvh, 760px); padding: 0 8px max(8px, env(safe-area-inset-bottom)); }
+  #opticDrawer .od-handle { flex: none; margin-top: 7px; }
+  #opticDrawer .od-close { padding: 2px 6px 4px; border: 0; }
+  #opticDrawer .od-close > span { font-size: 10px; line-height: 1.3; color: var(--slate); }
+  #opticDrawer .od-close button { width: 34px; height: 34px; border-radius: 8px; }
+  #opticDrawer .optic-form { padding-top: 10px; }
+}
+@media (max-width: 768px) and (max-height: 450px) {
+  #opticDrawer { height: calc(100dvh - 8px); max-height: calc(100dvh - 8px); }
+  #opticDrawer .op-head { padding-bottom: 5px; }
+  #opticDrawer .op-filters { margin-bottom: 6px; }
+}

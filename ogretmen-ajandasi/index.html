@@ -2652,7 +2652,7 @@
 <link rel="stylesheet" href="/css/site-theme.css?v=20261030-glass" data-site-theme-styles>
 <link rel="stylesheet" href="/css/theme-control.css?v=20261029">
 <link rel="stylesheet" href="/css/platform-icons.css?v=20261030" data-platform-icons-styles>
-<link rel="stylesheet" href="analiz.css">
+<link rel="stylesheet" href="analiz.css?v=20261126-feedback">
 <link rel="stylesheet" href="ajanda-gorunum.css">
 <link rel="stylesheet" href="ajanda-tema.css?v=20261111">
 <link rel="stylesheet" href="ajanda-masa.css?v=3">
@@ -2879,8 +2879,12 @@
           <div class="exam-upload-header"><h3>Sınav Sonuçlarını İçe Aktar</h3><span class="badge blue">XLSX · XLS · CSV</span></div>
           <div class="form-grid">
             <div class="field">
-              <label for="examName">Deneme sınavı adı</label>
+              <label for="examName">Sınav adı</label>
               <input id="examName" placeholder="Örn. Haziran Genel Deneme">
+            </div>
+            <div class="field">
+              <label for="examImportType">Sınav türü</label>
+              <input id="examImportType" list="manualExamTypes" value="Deneme">
             </div>
             <div class="field">
               <label for="updateExamSelect">Kayıt biçimi</label>
@@ -2928,8 +2932,7 @@
             </div>
           </div>
           <div class="actions" style="margin-top:12px">
-            <button class="primary-btn" id="uploadExamBtn" type="button">Yükle</button>
-            <button class="ghost-btn" id="importExamBtn">Önizle ve Düzenle</button>
+            <button class="primary-btn" id="importExamBtn" type="button">Dosyayı İncele</button>
             <button class="ghost-btn" id="mapExamColumnsBtn" type="button">Sütunları Eşleştir</button>
             <button class="ghost-btn" id="downloadExamTemplateBtn" type="button">Sınıfımla Sınav Şablonu İndir</button>
           </div>
@@ -2941,6 +2944,9 @@
               <div class="field"><label for="mappingName">Ad soyad sütunu</label><select id="mappingName"></select></div>
               <div class="field"><label for="mappingSchoolNo">Okul no sütunu</label><select id="mappingSchoolNo"></select></div>
               <div class="field"><label for="mappingSurname">Soyad sütunu (ayrıysa)</label><select id="mappingSurname"></select></div>
+              <div class="field"><label for="mappingClass">Sınıf / şube sütunu</label><select id="mappingClass"></select></div>
+              <div class="field"><label for="mappingSchool">Okul adı sütunu</label><select id="mappingSchool"></select></div>
+              <div class="field"><label for="mappingProvince">İl sütunu</label><select id="mappingProvince"></select></div>
             </div>
             <div id="mappingSubjects"></div>
             <div class="actions"><button class="ghost-btn" id="addMappingSubjectBtn" type="button">Ders Ekle</button><button class="primary-btn" id="applyExamMappingBtn" type="button">Eşleştirmeyi Kontrol Et</button></div>
@@ -3267,7 +3273,7 @@
 
       <section id="reportsView" class="content-view">
         <div class="report-workspace printable">
-          <div class="analysis-heading"><div><h3>Analiz ve Karne Merkezi</h3><span id="analysisClassLabel"></span></div><div class="report-mode-tabs" role="tablist" aria-label="Analiz görünümü"><button type="button" role="tab" data-report-mode="classAnalysis">Sınıf Analizi</button><button type="button" role="tab" data-report-mode="academic">Öğrenci Karnesi</button><button type="button" role="tab" data-report-mode="comparison">Deneme Karşılaştırma</button></div></div>
+          <div class="analysis-heading"><div><h3>Analiz ve Karne Merkezi</h3><span id="analysisClassLabel"></span></div><div class="report-mode-tabs" role="tablist" aria-label="Analiz görünümü"><button type="button" role="tab" data-report-mode="classAnalysis">Sınıf Analizi</button><button type="button" role="tab" data-report-mode="academic">Öğrenci Karnesi</button><button type="button" role="tab" data-report-mode="comparison">Deneme Karşılaştırma</button><button type="button" role="tab" data-report-mode="rankingList">Sıralama</button></div></div>
           <div id="analysisOverview" class="analysis-overview" aria-live="polite"></div>
           <div class="report-options">
             <div class="form-grid">
@@ -3290,7 +3296,7 @@
             <div id="rankingReportOptions" class="report-option-panel">
               <div class="form-grid">
                 <div class="field">
-                  <label for="rankingExam">Sınav</label>
+                  <label for="rankingExam">Sıralama ölçütü</label>
                   <select id="rankingExam"></select>
                 </div>
                 <div class="field">
@@ -3358,11 +3364,14 @@
               <select id="reportExam"></select>
             </div>
             <div class="field">
-              <label>Ders filtresi</label>
-              <div id="subjectPicker" class="subject-picker"></div>
+              <label id="reportSubjectLabel">Ders filtresi</label>
+              <div id="subjectPicker" class="subject-picker" role="group" aria-labelledby="reportSubjectLabel"></div>
             </div>
           </div>
           <div id="reportExamPicker" class="subject-picker report-exam-picker" hidden></div>
+          <div id="reportSubjectOptions" class="analysis-settings" hidden>
+            <label class="check-chip"><input id="reportSubjectDetails" type="checkbox" checked> Ders bazlı ayrıntıları göster</label>
+          </div>
           <div id="classAnalysisOptions" class="analysis-settings" hidden><label for="analysisTarget">Hedef başarı (%)</label><input id="analysisTarget" type="number" min="0" max="100" value="70"><label class="check-chip"><input id="analysisStudentNames" type="checkbox" checked> Öğrenci ayrıntıları</label></div>
           <div class="actions" style="margin-top:12px">
             <button class="primary-btn" id="refreshReportBtn">Karneyi Oluştur</button>
@@ -3371,6 +3380,7 @@
             <button class="ghost-btn" id="downloadJpegBtn">JPEG</button>
             <button class="ghost-btn" id="downloadAnalysisExcelBtn" type="button">Analiz Excel</button>
             <button class="ghost-btn" id="shareWhatsappBtn">WhatsApp</button>
+            <button class="ghost-btn" id="reportTopicBtn" type="button" hidden>Konu Sonuçları</button>
             <button class="ghost-btn" onclick="window.print()">Yazdır</button>
           </div>
           <div class="report-stage">
@@ -3694,12 +3704,31 @@
       <div id="importReviewBody"></div>
     </div>
     <div class="modal-foot">
-      <label class="check-chip"><input id="allowNewStudents" type="checkbox" checked> Yeni öğrencileri sınıfa ekle</label>
+      <label class="check-chip"><input id="allowNewStudents" type="checkbox"> Yeni öğrencileri sınıfa ekle</label>
       <div class="actions">
+        <button class="ghost-btn" id="remapExamImportBtn" type="button">Sütunları Eşleştir</button>
         <button class="ghost-btn" id="cancelImportReviewBtn">Vazgeç</button>
         <button class="primary-btn" id="confirmImportReviewBtn">Onayla ve Ekle</button>
       </div>
     </div>
+  </dialog>
+
+  <dialog id="reportTopicDialog" class="report-topic-dialog" aria-labelledby="reportTopicTitle">
+    <form id="reportTopicForm">
+      <div class="modal-head"><strong id="reportTopicTitle">Konu Sonuçları</strong><button class="icon-btn" id="closeReportTopics" type="button" aria-label="Kapat">✕</button></div>
+      <div class="modal-body">
+        <p id="reportTopicStudent"></p>
+        <div class="form-grid">
+          <div class="field"><label for="reportTopicExam">Sınav</label><select id="reportTopicExam"></select></div>
+          <div class="field"><label for="reportTopicSubject">Ders</label><select id="reportTopicSubject"></select></div>
+        </div>
+        <p id="reportTopicTotals"></p>
+        <div id="reportTopicRows"></div>
+        <button class="ghost-btn" id="addReportTopic" type="button">+ Konu ekle</button>
+        <p id="reportTopicError" role="status"></p>
+      </div>
+      <div class="modal-foot"><button class="primary-btn" type="submit">Konu Sonuçlarını Kaydet</button></div>
+    </form>
   </dialog>
 
   <dialog id="photoCropDialog" class="crop-dialog">
@@ -3767,6 +3796,6 @@
   <script src="../js/user-auth.js"></script>
   <script src="resmi-tatiller-veri.js"></script>
   <script src="resmi-tatiller.js"></script>
-  <script src="app.js?v=20261111-weekly-plan"></script>
+  <script src="app.js?v=20261127-excel"></script>
 </body>
 </html>

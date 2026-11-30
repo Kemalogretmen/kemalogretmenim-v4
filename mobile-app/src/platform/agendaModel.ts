@@ -242,7 +242,17 @@ export function applyAgendaChanges(row: AgendaRow, changes: AgendaChange[], enfo
             next.agenda_state.exams = next.agenda_state.exams.filter(e => e.classId !== op.itemId);
             next.agenda_state.scheduleItems = next.agenda_state.scheduleItems.filter(e => e.classId !== op.itemId);
             next.agenda_state.calendarEvents = next.agenda_state.calendarEvents.filter(e => e.classId !== op.itemId);
+            if (Array.isArray(next.agenda_state.teacherTasks)) next.agenda_state.teacherTasks = next.agenda_state.teacherTasks.filter(task => task?.classId !== op.itemId);
             if (next.agenda_state.activeClassId === op.itemId) next.agenda_state.activeClassId = next.agenda_state.classes[0]?.id;
+          }
+          if (Array.isArray(next.agenda_state.attendanceRecords)) {
+            next.agenda_state.attendanceRecords = next.agenda_state.attendanceRecords
+              .filter(record => object(record) && Array.isArray(record.marks) && !(op.collection === 'classes' && record.classId === op.itemId))
+              .map(record => {
+                const marks = record.marks.filter((mark: unknown) => Array.isArray(mark) && !studentIds.has(mark[0]));
+                return marks.length === record.marks.length ? record : { classId: record.classId, date: record.date, marks };
+              })
+              .filter(record => record.marks.length);
           }
           for (const exam of next.agenda_state.exams) {
             for (const id of studentIds) if (exam.results) delete exam.results[id];

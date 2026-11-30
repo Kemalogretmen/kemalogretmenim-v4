@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <script src="/js/site-theme.js?v=20261029" data-site-theme-bootstrap></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>BİLSEM Denemesi | Kemal Öğretmenim</title>
+  <link rel="stylesheet" href="/css/site-theme.css?v=20261030-glass" data-site-theme-styles>
+  <link rel="stylesheet" href="/css/theme-control.css?v=20261029">
+  <link rel="stylesheet" href="/bilsem/bilsem.css?v=1">
+  <script defer src="/bilsem/bank.js?v=1"></script>
+  <script defer src="/bilsem/visual.js?v=1"></script>
+  <script defer src="/bilsem/exam.js?v=1"></script>
+</head>
+<body class="bilsem-page bilsem-exam-page">
+  <main class="bilsem-shell bilsem-exam-shell" id="main-content">
+    <a class="bilsem-return" id="return-link" href="/bilsem/index.html">← BİLSEM Denemeleri</a>
+    <section id="start-screen" class="bilsem-panel">
+      <p id="start-meta" class="bilsem-kicker">BİLSEM Denemeleri</p>
+      <h1 id="exam-title">Deneme</h1>
+      <p id="exam-description"></p>
+      <ul id="exam-instructions" class="bilsem-instructions">
+        <li>Cevaplarını deneme bitene kadar değiştirebilirsin.</li>
+        <li>Bellek sorularında kartı 10 saniye incele. Kart kapanınca seçenekler açılır.</li>
+        <li>Süren dolduğunda cevapların değerlendirilir.</li>
+      </ul>
+      <button class="bilsem-primary" type="button" id="start-exam">Denemeyi başlat →</button>
+    </section>
+    <section id="exam-screen" hidden>
+      <header class="exam-top">
+        <div><p class="bilsem-kicker" id="running-title"></p><strong id="question-count"></strong></div>
+        <div class="exam-clock" id="exam-clock" role="timer" aria-label="Kalan süre"></div>
+        <button class="bilsem-secondary" type="button" id="finish-open">Denemeyi bitir</button>
+      </header>
+      <div class="exam-layout">
+        <section class="bilsem-panel exam-question" aria-labelledby="question-title">
+          <p class="bilsem-kicker" id="question-category"></p>
+          <h1 id="question-title" tabindex="-1"></h1>
+          <div id="question-visual" class="question-visual"></div>
+          <div id="answer-list" class="exam-answers" role="group" aria-label="Cevap seçenekleri"></div>
+          <div class="exam-controls">
+            <button class="bilsem-secondary" type="button" id="previous">← Önceki</button>
+            <button class="bilsem-secondary" type="button" id="clear-answer">Cevabı sil</button>
+            <button class="bilsem-primary" type="button" id="next">Sonraki →</button>
+          </div>
+        </section>
+        <aside class="bilsem-panel exam-map">
+          <h2>Sorular</h2>
+          <p id="answered-count"></p>
+          <div id="question-map" class="question-map" aria-label="Soru numaraları"></div>
+        </aside>
+      </div>
+    </section>
+    <section class="bilsem-panel" id="result-screen" hidden aria-labelledby="result-title">
+      <p class="bilsem-kicker" id="result-meta"></p>
+      <h1 id="result-title" tabindex="-1">Deneme sonucu</h1>
+      <p id="result-message"></p>
+      <dl id="result-totals" class="result-totals"></dl>
+      <h2>Alanlara göre sonuç</h2>
+      <div id="result-areas" class="result-areas"></div>
+      <div class="result-actions">
+        <button class="bilsem-primary" type="button" id="review-toggle" aria-expanded="false" aria-controls="review">Soruları incele</button>
+        <a class="bilsem-secondary" id="result-return" href="/bilsem/index.html">Denemelere dön</a>
+        <a class="bilsem-secondary" id="try-again" href="#">Yeniden çöz</a>
+      </div>
+      <div id="review" class="exam-review" hidden></div>
+    </section>
+    <dialog id="finish-dialog" aria-labelledby="finish-title">
+      <form method="dialog" class="bilsem-panel finish-form">
+        <h2 id="finish-title">Denemeyi bitirelim mi?</h2>
+        <p id="finish-message"></p>
+        <div class="result-actions">
+          <button class="bilsem-secondary" type="submit" value="continue" autofocus>Çözmeye devam et</button>
+          <button class="bilsem-primary" type="submit" value="finish">Bitir ve sonucu gör</button>
+        </div>
+      </form>
+    </dialog>
+    <noscript>Denemeyi açmak için tarayıcında JavaScript’i etkinleştir.</noscript>
+  </main>
+</body>
+</html>

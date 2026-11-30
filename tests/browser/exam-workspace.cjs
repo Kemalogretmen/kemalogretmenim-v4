@@ -18,15 +18,20 @@ const questions = Array.from({ length: 3 }, (_, order) => ({
   correctAnswer: 'A', learningOutcome: 'Örnek kazanım', pointValue: 33.33,
   optionPositions: { A: { x: .5, y: .45 }, B: { x: .5, y: .60 }, C: { x: .5, y: .75 } }
 }));
-const mockFirebase = optionCount => `
+const mockFirebase = (optionCount, long = false) => {
+  const fixtureQuestions = long ? Array.from({ length: 30 }, (_, order) => ({ ...questions[0], order, id: 'question-' + order })) : questions;
+  const fixtureExam = long ? { ...exam, questionCount: 30, questionSections: [
+    { label: 'Matematik', start: 1, end: 10 }, { label: 'Türkçe', start: 11, end: 20 }, { label: 'Fen Bilimleri', start: 21, end: 30 }
+  ] } : exam;
+  return `
   const db={}, doc=(_db,_table,id)=>id, collection=(_db,table)=>table,
-    getDoc=async()=>({exists:()=>true,id:'test',data:()=>(${JSON.stringify({ ...exam, optionCount })})}),
-    getDocs=async()=>({docs:${JSON.stringify(questions)}.map(q=>({id:q.id,data:()=>q}))}),
+    getDoc=async()=>({exists:()=>true,id:'test',data:()=>(${JSON.stringify({ ...fixtureExam, optionCount })})}),
+    getDocs=async()=>({docs:${JSON.stringify(fixtureQuestions)}.map(q=>({id:q.id,data:()=>q}))}),
     query=()=>{}, where=()=>{}, orderBy=()=>{}, serverTimestamp=()=>new Date(),
     addDoc=async(_table,data)=>{window.testResult=data;return {id:'test-result'};};
-`;
-const examHtml = optionCount => source.replace(/<script type="module">([\s\S]*?)<\/script>/, (_, code) =>
-  '<script type="module">' + mockFirebase(optionCount) + code.replace(/^import[\s\S]*?from\s+"[^"]+";\s*/gm, '') + '</script>');
+`; };
+const examHtml = (optionCount, long) => source.replace(/<script type="module">([\s\S]*?)<\/script>/, (_, code) =>
+  '<script type="module">' + mockFirebase(optionCount, long) + code.replace(/^import[\s\S]*?from\s+"[^"]+";\s*/gm, '') + '</script>');
 const mockAuth = `
   window.kemalUserAuth={
     ready:async()=>{},
@@ -111,6 +116,99 @@ async function assertAnswerBar(page, optionCount) {
   assert.equal(layout.bodyFits, true);
 }
 
+async function testOpticForm(page, { touch, optionCount }) {
+  const activate = locator => touch ? locator.tap() : locator.click();
+  const mobile = await page.locator('#opticFab').isVisible();
+  const form = page.locator(mobile ? '#opticDrawer' : '#opticPanel');
+  const open = async () => { if (mobile && await page.locator('#opticFab').getAttribute('aria-expanded') === 'false') await activate(page.locator('#opticFab')); };
+  const close = async () => { if (mobile && await page.locator('#opticFab').getAttribute('aria-expanded') === 'true') await activate(form.getByRole('button', { name: 'Optik formu kapat' })); };
+  const row = index => form.locator(`[data-optic-row="${index}"]`);
+  const pick = (index, letter) => row(index).locator(`[data-optic-answer="${letter}"]`);
+  const filter = value => activate(form.locator(`[data-optic-filter="${value}"]`));
+  await open();
+  assert.deepEqual(await form.locator('.op-columns span').allTextContents(), ['No', ...'ABCDEF'.slice(0, optionCount)]);
+  await activate(pick(0, 'B'));
+  assert.equal(await pick(0, 'B').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.getByRole('button', { name: 'B şıkkı', exact: true }).getAttribute('aria-pressed'), 'true');
+  assert.match(await form.locator('.op-summary').textContent(), /1 cevaplandı · 2 boş/);
+  await pick(0, 'B').press('Space');
+  assert.equal(await pick(0, 'B').getAttribute('aria-pressed'), 'false');
+  assert.equal(await pick(0, 'B').evaluate(button => button === document.activeElement), true);
+  await pick(0, 'B').press('Space');
+  await filter('blank');
+  assert.deepEqual(await form.locator('[data-optic-row]').evaluateAll(rows => rows.map(row => +row.dataset.opticRow)), [1, 2]);
+  await activate(pick(1, 'C'));
+  assert.equal(await row(1).count(), 0, 'An answered question leaves the blank filter');
+  await filter('all');
+  await close();
+  await activate(page.locator('#flagQuestion'));
+  await open();
+  await filter('flagged');
+  assert.equal(await form.locator('[data-optic-row]').count(), 1);
+  assert.equal(await row(0).locator('.exam-flag-mark').textContent(), '★');
+  await activate(row(0).locator('[data-optic-jump]'));
+  if (mobile) assert.equal(await page.locator('#opticFab').getAttribute('aria-expanded'), 'false');
+  await activate(page.locator('#flagQuestion'));
+  await open();
+  await form.getByText('Sonra bakmak için işaretlediğin soru yok.').waitFor();
+  await filter('all');
+  if (optionCount === 6) {
+    await activate(pick(0, 'F'));
+    assert.equal(await page.getByRole('button', { name: 'F şıkkı', exact: true }).getAttribute('aria-pressed'), 'true');
+  }
+  await close();
+  await page.evaluate(() => { window.goQ(0); window.clearCurrentAnswer(); window.goQ(1); window.clearCurrentAnswer(); window.goQ(0); window.setOpticFilter('all'); });
+}
+
+async function testOpticLongList(page, { touch, optionCount, name }) {
+  const activate = locator => touch ? locator.tap() : locator.click();
+  await page.goto(origin + examPath + '?optic=long');
+  await page.getByRole('button', { name: /BAŞLAT/ }).click();
+  await page.evaluate(() => {
+    ['B', 'C', 'A', 'C'].forEach((answer, index) => window.opticPick(index, answer));
+    window.goQ(4);
+  });
+  const mobile = await page.locator('#opticFab').isVisible();
+  const form = page.locator(mobile ? '#opticDrawer' : '#opticPanel');
+  if (mobile) await activate(page.locator('#opticFab'));
+  const list = form.locator('.op-body');
+  assert.equal(await list.locator('[data-optic-row]').count(), 30);
+  assert.deepEqual(await list.locator('.op-section-title').allTextContents(), ['Matematik', 'Türkçe', 'Fen Bilimleri']);
+  assert.match(await form.locator('.op-summary').textContent(), /4 cevaplandı · 26 boş/);
+  assert.equal(await list.locator('.answered').count(), 4);
+  assert.equal(await list.locator('[aria-current="step"]').getAttribute('data-optic-jump'), '4');
+  const layout = await form.evaluate(form => {
+    const list = form.querySelector('.op-body');
+    const header = [...form.querySelector('.op-columns').children].map(el => el.getBoundingClientRect());
+    const row = form.querySelector('.op-row');
+    const cells = [row.querySelector('.op-qnum'), ...row.querySelectorAll('.op-bub')].map(el => el.getBoundingClientRect());
+    return {
+      fits: form.scrollWidth <= form.clientWidth && list.scrollWidth <= list.clientWidth,
+      scrolls: list.scrollHeight > list.clientHeight,
+      aligned: cells.every((cell, i) => Math.abs((cell.left + cell.right - header[i].left - header[i].right) / 2) < 1),
+      circles: [...form.querySelectorAll('.op-bub > span')].every(el => {
+        const rect = el.getBoundingClientRect(); return Math.abs(rect.width - rect.height) < 1 && rect.width >= 24;
+      })
+    };
+  });
+  assert.deepEqual(layout, { fits: true, scrolls: true, aligned: true, circles: true });
+  await form.screenshot({ path: '/tmp/exam-optic-' + name.replaceAll(' ', '-') + '.png', animations: 'disabled' });
+  const lower = list.locator('[data-optic-row="28"] [data-optic-answer="B"]');
+  await lower.scrollIntoViewIfNeeded();
+  const before = await list.evaluate(el => el.scrollTop);
+  await activate(lower);
+  assert.ok(Math.abs(await list.evaluate(el => el.scrollTop) - before) < 2, 'Marking an answer must preserve the list position');
+  assert.equal(await lower.getAttribute('aria-pressed'), 'true');
+  await lower.press('Space');
+  assert.equal(await lower.getAttribute('aria-pressed'), 'false');
+  await page.evaluate(() => document.body.classList.add('theme-dark'));
+  const theme = await list.locator('[data-optic-row="0"] [data-optic-answer="B"] > span').evaluate(el => ({ color: getComputedStyle(el).color, fill: getComputedStyle(el).backgroundColor }));
+  assert.notEqual(theme.color, theme.fill);
+  if (mobile) await activate(form.getByRole('button', { name: 'Optik formu kapat' }));
+  await page.evaluate(() => document.body.classList.remove('theme-dark'));
+  await assertAnswerBar(page, optionCount);
+}
+
 async function testAnswerLayout(page, { touch, optionCount }) {
   const activate = locator => touch ? locator.tap() : locator.click();
   const bottomOption = letter => page.getByRole('button', { name: letter + ' şıkkı', exact: true });
@@ -177,7 +275,7 @@ async function testBrowser(engine, name, viewport, { touch = false, layoutOnly =
       }
       if (url.origin !== origin) return route.abort();
       if (url.pathname === '/fixture-option-editor') return route.fulfill({ body: editorHtml, contentType: 'text/html' });
-      if (url.pathname === examPath) return route.fulfill({ body: examHtml(optionCount), contentType: 'text/html' });
+      if (url.pathname === examPath) return route.fulfill({ body: examHtml(optionCount, url.searchParams.get('optic') === 'long'), contentType: 'text/html' });
       if (url.pathname === '/js/user-auth.js') return route.fulfill({ body: mockAuth, contentType: 'application/javascript' });
       if (url.pathname === image) return route.fulfill({
         body: '<svg xmlns="http://www.w3.org/2000/svg" width="500" height="340"><rect width="500" height="340" fill="white"/><text x="248" y="153">A) İlk seçenek</text><text x="248" y="204">B) İkinci seçenek</text><text x="248" y="255">C) Üçüncü seçenek</text></svg>',
@@ -205,8 +303,10 @@ async function testBrowser(engine, name, viewport, { touch = false, layoutOnly =
       console.error(errors, await page.locator('#screenLoad').textContent(), page.url());
       throw error;
     }
+    await testOpticForm(page, { touch, optionCount });
     await testAnswerLayout(page, { touch, optionCount });
     if (layoutOnly) {
+      await testOpticLongList(page, { touch, optionCount, name });
       assert.deepEqual(errors, []);
       console.log('PASS', name, viewport.width + '×' + viewport.height, optionCount + ' options');
       return;
@@ -297,6 +397,7 @@ async function testBrowser(engine, name, viewport, { touch = false, layoutOnly =
     assert.match(await page.getByRole('link', { name: 'E-posta' }).getAttribute('href'), /^mailto:/);
     assert.match(await page.getByRole('link', { name: 'WhatsApp' }).getAttribute('href'), /^https:\/\/wa.me\//);
     assert.deepEqual(errors, []);
+    await testOpticLongList(page, { touch, optionCount, name });
     console.log('PASS', name, viewport.width);
   } finally {
     await browser.close();
@@ -306,6 +407,8 @@ async function testBrowser(engine, name, viewport, { touch = false, layoutOnly =
 (async () => {
   await testBrowser(chromium, 'Chromium', { width: 1440, height: 900 });
   await testBrowser(webkit, 'WebKit iPhone', { width: 390, height: 844 }, { touch: true });
+  await testBrowser(chromium, 'Chromium optical form', { width: 1440, height: 1000 }, { layoutOnly: true, optionCount: 4 });
+  await testBrowser(webkit, 'WebKit optical form phone', { width: 390, height: 844 }, { touch: true, layoutOnly: true, optionCount: 4 });
   await testBrowser(chromium, 'Chromium compact desktop', { width: 1280, height: 600 }, { layoutOnly: true, optionCount: 6 });
   await testBrowser(chromium, 'Chromium Android phone', { width: 360, height: 640 }, { touch: true, layoutOnly: true, optionCount: 6 });
   await testBrowser(webkit, 'WebKit small iPhone', { width: 320, height: 568 }, { touch: true, layoutOnly: true, optionCount: 6 });

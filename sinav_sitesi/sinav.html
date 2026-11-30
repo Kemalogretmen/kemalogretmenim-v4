@@ -200,23 +200,6 @@ body.theme-dark{
 
 /* OPTIC PANEL */
 .optic-panel{width:260px;flex-shrink:0;background:var(--white);border-left:1.5px solid var(--border);display:flex;flex-direction:column}
-.op-head{padding:12px 14px;border-bottom:1.5px solid var(--border);flex-shrink:0}
-.op-head-title{font-family:var(--fd);font-size:14px;font-weight:800;color:var(--navy)}
-.op-stats{display:flex;gap:8px;margin-top:6px}
-.op-stat{flex:1;text-align:center;background:var(--cream);border-radius:6px;padding:5px}
-.op-stat-n{font-family:var(--fd);font-size:16px;font-weight:800}
-.op-stat-l{font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
-.op-body{flex:1;overflow-y:auto;padding:8px}
-.op-row{display:flex;align-items:center;gap:5px;padding:3px;border-radius:6px;cursor:pointer;transition:background .12s}
-.op-row:hover,.op-row.cur{background:#EEF2FF}
-.op-qnum{width:22px;text-align:right;font-size:10px;color:var(--muted);flex-shrink:0;font-weight:600}
-.op-bubbles{display:flex;gap:3px;flex:1;flex-wrap:wrap}
-.op-bub{width:24px;height:24px;border-radius:50%;border:1.5px solid #CBD5E0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:10px;cursor:pointer;transition:all .12s}
-.op-bub:hover{border-color:var(--purple)}
-.op-bub.sel{background:#6D28D9;border-color:#4C1D95;color:#fff;box-shadow:0 0 0 2px #DDD6FE;font-weight:900}
-.op-bub.correct{background:var(--green);border-color:var(--green);color:#fff}
-.op-bub.wrong{background:var(--red);border-color:var(--red);color:#fff}
-.op-bub.blank{background:#E2E8F0;border-color:#CBD5E0;color:var(--muted)}
 
 /* Mobile optic toggle */
 .optic-drawer{display:none;position:fixed;bottom:0;left:0;right:0;z-index:300;background:var(--white);border-radius:20px 20px 0 0;box-shadow:0 -8px 32px rgba(0,0,0,.15);max-height:55vh;overflow:hidden;flex-direction:column;transform:translateY(100%);visibility:hidden;pointer-events:none}
@@ -225,12 +208,6 @@ body.theme-dark{
 .od-close{display:flex;align-items:center;justify-content:space-between;padding:10px 16px 8px;border-bottom:1px solid var(--border);flex-shrink:0}
 .od-close span{font-family:var(--fd);font-size:14px;font-weight:800}
 .od-close button{background:none;border:none;font-size:18px;cursor:pointer;color:var(--slate)}
-.od-content{overflow-y:auto;flex:1;padding:8px}
-.od-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:4px}
-.od-item{text-align:center}
-.od-item-q{font-size:10px;color:var(--muted);margin-bottom:3px;font-weight:600}
-.od-bubble{width:36px;height:36px;border-radius:50%;border:2px solid var(--border);margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;cursor:pointer;transition:all .12s}
-.od-bubble.sel{background:#6D28D9;border-color:#4C1D95;color:#fff;box-shadow:0 0 0 2px #DDD6FE;font-weight:900}
 
 body.theme-dark .drawing-toolbar,
 body.theme-dark .toolbar-dock,
@@ -239,7 +216,6 @@ body.theme-dark .pencil-panel,
 body.theme-dark .exam-navrow,
 body.theme-dark .optic-panel,
 body.theme-dark .optic-drawer,
-body.theme-dark .op-head,
 body.theme-dark .od-close{
   background:var(--panel-surface);
   border-color:var(--border);
@@ -249,22 +225,15 @@ body.theme-dark .toolbar-dock-head button,
 body.theme-dark .pencil-panel-close,
 body.theme-dark .mini-action-btn,
 body.theme-dark .ans-btn,
-body.theme-dark .op-stat,
-body.theme-dark .od-bubble,
 body.theme-dark .appeal-chip{
   background:#111827;
   border-color:var(--border);
   color:var(--navy);
 }
 body.theme-dark .status-pill{background:#111827;border-color:var(--border)}
-body.theme-dark .op-row:hover,
-body.theme-dark .op-row.cur,
 body.theme-dark .tool-btn.active{background:rgba(108,61,237,.16)}
-body.theme-dark .ans-btn.selected,
-body.theme-dark .op-bub.sel,
-body.theme-dark .od-bubble.sel{background:#6D28D9;border-color:#C4B5FD;color:#fff;box-shadow:0 0 0 2px #A78BFA}
+body.theme-dark .ans-btn.selected{background:#6D28D9;border-color:#C4B5FD;color:#fff;box-shadow:0 0 0 2px #A78BFA}
 body.theme-dark .question-hint,
-body.theme-dark .op-qnum,
 body.theme-dark .toolbar-label,
 body.theme-dark .size-value{color:var(--muted)}
 
@@ -533,6 +502,7 @@ body.karne-export-mode .sheet-footer div:last-child{text-align:right!important}
 @page{size:A4 landscape;margin:0}
 </style>
 <link rel="stylesheet" href="./js/exam-workspace.css?v=2">
+<link rel="stylesheet" href="./js/exam-optic.css?v=20261129">
 <script src="./js/exam-workspace.js?v=1"></script>
 <link rel="stylesheet" href="/css/site-theme.css?v=20261030-glass" data-site-theme-styles>
 <link rel="stylesheet" href="/css/theme-control.css?v=20261029">
@@ -701,16 +671,22 @@ body.karne-export-mode .sheet-footer div:last-child{text-align:right!important}
         </div>
       </div>
     </div>
-    <div class="optic-panel" id="opticPanel">
+    <aside class="optic-panel" id="opticPanel" aria-label="Optik cevap formu">
+      <div class="optic-form">
       <div class="op-head">
-        <div class="op-head-title">📋 Optik Cevap Kağıdı</div>
-        <div class="op-stats">
-          <div class="op-stat"><div class="op-stat-n" id="opStatCevap" style="color:var(--green)">0</div><div class="op-stat-l">Cevaplanan</div></div>
-          <div class="op-stat"><div class="op-stat-n" id="opStatBos" style="color:var(--muted)">0</div><div class="op-stat-l">Boş</div></div>
-        </div>
+        <div class="op-heading"><span class="op-form-badge">OPTİK FORM</span><h2 class="op-head-title">Optik cevap formu</h2></div>
+        <p class="op-summary" role="status"><span id="opStatCevap">0</span> cevaplandı · <span id="opStatBos">0</span> boş</p>
       </div>
-      <div class="op-body" id="opticBody"></div>
-    </div>
+      <div class="op-filters" role="group" aria-label="Optik soru filtresi">
+        <button type="button" data-optic-filter="all" aria-pressed="true" onclick="setOpticFilter('all')">Tümü</button>
+        <button type="button" data-optic-filter="blank" aria-pressed="false" onclick="setOpticFilter('blank')">Boşlar</button>
+        <button type="button" data-optic-filter="flagged" aria-pressed="false" onclick="setOpticFilter('flagged')"><span aria-hidden="true">★</span> Sonra bak</button>
+      </div>
+      <div class="op-table">
+        <div class="op-body" id="opticBody" role="group" aria-label="Optik cevaplar"></div>
+      </div>
+      </div>
+    </aside>
   </div>
   <div class="exam-navrow">
     <div class="exam-nav-main">
@@ -730,10 +706,23 @@ body.karne-export-mode .sheet-footer div:last-child{text-align:right!important}
 <div class="optic-drawer" id="opticDrawer" inert>
   <div class="od-handle"></div>
   <div class="od-close">
-    <span>📋 Optik Cevap Kağıdı</span>
+    <span>Soru numarasına dokunarak soruya geçebilirsin</span>
     <button type="button" onclick="toggleDrawer()" aria-label="Optik formu kapat">✕</button>
   </div>
-  <div class="od-content"><div class="od-grid" id="drawerGrid"></div></div>
+  <div class="optic-form">
+    <div class="op-head">
+      <div class="op-heading"><span class="op-form-badge">OPTİK FORM</span><h2 class="op-head-title">Optik cevap formu</h2></div>
+      <p class="op-summary" data-optic-summary role="status">0 cevaplandı · 0 boş</p>
+    </div>
+    <div class="op-filters" role="group" aria-label="Optik soru filtresi">
+      <button type="button" data-optic-filter="all" aria-pressed="true" onclick="setOpticFilter('all')">Tümü</button>
+      <button type="button" data-optic-filter="blank" aria-pressed="false" onclick="setOpticFilter('blank')">Boşlar</button>
+      <button type="button" data-optic-filter="flagged" aria-pressed="false" onclick="setOpticFilter('flagged')"><span aria-hidden="true">★</span> Sonra bak</button>
+    </div>
+    <div class="op-table">
+      <div class="op-body" id="drawerGrid" role="group" aria-label="Optik cevaplar"></div>
+    </div>
+  </div>
 </div>
 
 <div id="screenTimeout" style="display:none;min-height:100vh;background:linear-gradient(145deg,#0F172A,#1E293B);align-items:center;justify-content:center;padding:20px">
@@ -976,6 +965,7 @@ let P={
   ignoreStageClick:false,
   appealSelection:[],
   flagged: new Set(),
+  opticFilter: 'all',
   sections: [],
   lastBySection: new Map(),
   reviewInk: new Map()
@@ -1720,9 +1710,7 @@ function setAnswerForQuestion(index,answer,{allowToggle=true}={}){
   }else{
     P.answers[index]=normalizedAnswer;
   }
-  updateOpticRow(index);
-  updateOpticStats();
-  renderMobileDrawer();
+  renderOptic();
   if(index===P.curQ) syncCurrentAnswerButtons();
   syncExamSections();
   renderQuestionStatus();
@@ -2573,7 +2561,7 @@ function renderQuestion(i){
   document.getElementById('btnNext').disabled=i===qs.length-1;
   document.getElementById('examMain').scrollTop=0;
   // Update optic current row
-  document.querySelectorAll('.op-row').forEach((r,j)=>r.classList.toggle('cur',j===i));
+  syncOpticCurrentQuestion();
   syncDrawingToolbar();
   requestAnimationFrame(syncDrawingSurface);
   preloadQuestionImages(i);
@@ -2634,40 +2622,79 @@ function preloadQuestionImages(currentIndex){
 }
 
 function renderOptic(){
-  const n=P.questions.length;
   let html='';
-  for(let i=0;i<n;i++){
+  let previousLesson=null;
+  for(let i=0;i<P.questions.length;i++){
     const ca=P.answers[i];
-    html+=`<div class="op-row ${i===P.curQ?'cur':''}" onclick="goQ(${i})">
-      <div class="op-qnum">${i+1}${P.flagged.has(i)?'<span class="exam-flag-mark" title="Gözden geçirilecek soru">◆</span>':''}</div>
-      <div class="op-bubbles">${P.OPTS.map(o=>`<div class="op-bub ${ca===o?'sel':''}" onclick="event.stopPropagation();opticPick(${i},'${o}')">${o}</div>`).join('')}</div>
+    if((P.opticFilter==='blank'&&ca)||(P.opticFilter==='flagged'&&!P.flagged.has(i))) continue;
+    const lesson=getQuestionSectionDisplay(P.questions[i],i)||'Sorular';
+    if(lesson!==previousLesson){
+      html+=`<div class="op-section-title">${escHtml(lesson)}</div>`;
+      previousLesson=lesson;
+    }
+    html+=`<div class="op-row ${i===P.curQ?'cur':''} ${ca?'answered':''}" data-optic-row="${i}" role="group" aria-label="${i+1}. soru cevapları">
+      <button type="button" class="op-qnum" data-optic-jump="${i}" onclick="jumpFromOptic(${i},this)" aria-label="${i+1}. soruya git · ${ca?'Cevaplandı':'Boş'}" ${i===P.curQ?'aria-current="step"':''}>
+        ${i+1}${P.flagged.has(i)?'<span class="exam-flag-mark" aria-label="Sonra bak">★</span>':''}
+      </button>
+      <div class="op-bubbles">${P.OPTS.map(o=>`<button type="button" class="op-bub ${ca===o?'sel':''}" data-optic-answer="${o}" aria-label="${i+1}. soru, ${o} şıkkı" aria-pressed="${ca===o}" onclick="opticPick(${i},'${o}')"><span>${o}</span></button>`).join('')}</div>
     </div>`;
   }
-  document.getElementById('opticBody').innerHTML=html;
-  renderMobileDrawer();
+  if(!html) html=`<div class="op-empty"><p>${P.opticFilter==='flagged'?'Sonra bakmak için işaretlediğin soru yok.':'Tüm soruları cevapladın.'}</p><button type="button" onclick="setOpticFilter('all')">Tüm soruları göster</button></div>`;
+  ['opticBody','drawerGrid'].forEach(id=>{
+    const list=document.getElementById(id);
+    const scroll=list.scrollTop;
+    const active=list.contains(document.activeElement)?document.activeElement:null;
+    const focusIndex=active?.closest('[data-optic-row]')?.dataset.opticRow;
+    const focusAnswer=active?.dataset.opticAnswer;
+    list.innerHTML='<div class="op-columns" aria-hidden="true"><span>No</span>'+P.OPTS.map(o=>`<span>${o}</span>`).join('')+'</div>'+html;
+    list.scrollTop=scroll;
+    if(focusIndex!==undefined){
+      const row=list.querySelector(`[data-optic-row="${focusIndex}"]`);
+      const target=row?.querySelector(focusAnswer?`[data-optic-answer="${focusAnswer}"]`:'[data-optic-jump]')
+        ||[...list.querySelectorAll('[data-optic-row]')].find(row=>Number(row.dataset.opticRow)>Number(focusIndex))?.querySelector('button')
+        ||list.querySelector('button');
+      target?.focus({preventScroll:true});
+    }
+  });
+  document.querySelectorAll('.optic-form').forEach(form=>{
+    form.style.setProperty('--optic-options',P.OPTS.length);
+    form.querySelectorAll('[data-optic-filter]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.opticFilter===P.opticFilter)));
+  });
   updateOpticStats();
 }
+
+function syncOpticCurrentQuestion(){
+  document.querySelectorAll('[data-optic-row]').forEach(row=>{
+    const current=Number(row.dataset.opticRow)===P.curQ;
+    row.classList.toggle('cur',current);
+    const number=row.querySelector('[data-optic-jump]');
+    if(current) number.setAttribute('aria-current','step');
+    else number.removeAttribute('aria-current');
+  });
+}
+
+window.setOpticFilter=function(filter){
+  P.opticFilter=['blank','flagged'].includes(filter)?filter:'all';
+  renderOptic();
+  ['opticBody','drawerGrid'].forEach(id=>{document.getElementById(id).scrollTop=0;});
+};
+
+window.jumpFromOptic=function(index,button){
+  renderQuestion(index);
+  if(button.closest('#opticDrawer')){
+    setOpticDrawerOpen(false);
+    document.getElementById('opticFab').focus({preventScroll:true});
+  }
+};
 
 function updateOpticStats(){
   const n=P.questions.length;
   const ans=Object.keys(P.answers).length;
   document.getElementById('opStatCevap').textContent=ans;
   document.getElementById('opStatBos').textContent=n-ans;
+  document.querySelector('[data-optic-summary]').textContent=`${ans} cevaplandı · ${n-ans} boş`;
   document.getElementById('fabCount').textContent=`${ans}/${n}`;
   renderQuestionStatus();
-}
-
-function renderMobileDrawer(){
-  const n=P.questions.length;
-  let html='';
-  for(let i=0;i<n;i++){
-    const ca=P.answers[i];
-    html+=`<div class="od-item">
-      <div class="od-item-q">${i+1}${P.flagged.has(i)?'<span class="exam-flag-mark" title="Gözden geçirilecek soru">◆</span>':''}</div>
-      <div class="od-bubble ${ca?'sel':''}" onclick="goQ(${i});toggleDrawer()" style="${ca?'':'border-color:#CBD5E0'}">${ca||''}</div>
-    </div>`;
-  }
-  document.getElementById('drawerGrid').innerHTML=html;
 }
 
 window.pickAns=function(opt){
@@ -2677,14 +2704,6 @@ window.pickAns=function(opt){
 window.opticPick=function(qi,opt){
   setAnswerForQuestion(qi,opt);
 };
-
-function updateOpticRow(qi){
-  const rows=document.querySelectorAll('.op-row');
-  if(rows[qi]){
-    const ca=P.answers[qi];
-    rows[qi].querySelectorAll('.op-bub').forEach((b,i)=>b.classList.toggle('sel',P.OPTS[i]===ca));
-  }
-}
 
 window.goQ=function(i){renderQuestion(i);};
 window.prevQ=function(){if(P.curQ>0)renderQuestion(P.curQ-1);};

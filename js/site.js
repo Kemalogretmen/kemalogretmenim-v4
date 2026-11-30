@@ -1590,6 +1590,7 @@
       { uid: 'static:reading-academy', title: 'Okuma ve Anlama Akademisi', href: '/hizli-okuma/akademi.html', icon: '📚', gradeLabel: '1-8. Sınıf', subjectLabel: 'Akıcı Okuma, Dikkat, Anlama', contentTypeLabel: 'Alıştırma' },
       { uid: 'static:games', title: 'Eğitim Oyunları', href: '/oyun/oyunlar.html', icon: '🎮', gradeLabel: 'Genel', subjectLabel: 'Oyunlar', contentTypeLabel: 'Merkez' },
       { uid: 'static:exams', title: 'Sınav Merkezi', href: '/sinav_sitesi/index.html', icon: '📝', gradeLabel: '1-8. Sınıf', subjectLabel: 'Deneme ve Test', contentTypeLabel: 'Merkez' },
+      { uid: 'static:bilsem', title: 'BİLSEM Denemeleri', href: '/bilsem/index.html', icon: '🧩', gradeLabel: '1-3. Sınıf', subjectLabel: 'BİLSEM Hazırlık', contentTypeLabel: 'Merkez' },
       { uid: 'static:class-resources', title: 'Sınıf Kaynakları', href: '/sinif-kaynaklari.html', icon: '📚', gradeLabel: '1-8. Sınıf', subjectLabel: 'Doküman ve Çalışma', contentTypeLabel: 'Merkez' },
       { uid: 'static:smart-board', title: 'Akıllı Tahta', href: '/ogretmen/beyaztahta.html', icon: '🖊️', gradeLabel: 'Öğretmen', subjectLabel: 'Akıllı Tahta', contentTypeLabel: 'Araç' },
       { uid: 'static:tools', title: 'Öğretmen Araçları', href: '/ogretmen-araclari.html', icon: '⏱️', gradeLabel: 'Öğretmen', subjectLabel: 'Araçlar', contentTypeLabel: 'Sayfa' },
@@ -2056,6 +2057,7 @@
           '<div class="dropdown-panel platform-reading-menu" id="platformReadingMenu">' + reading + '</div>' +
         '</li>' +
         '<li class="nav-item" data-grade="sinav" data-nav-key="sinavlar"><a href="/sinav_sitesi/index.html" class="nav-btn">Sınavlar</a></li>' +
+        '<li class="nav-item" data-nav-key="bilsem"><a href="/bilsem/index.html" class="nav-btn">BİLSEM</a></li>' +
         '<li class="nav-item" data-grade="oyunlar" data-nav-key="oyunlar"><a href="/oyun/oyunlar.html" class="nav-btn">Oyunlar</a></li>' +
         '<li class="nav-item" data-grade="ogretmen" data-nav-key="ogretmen">' +
           '<button class="nav-btn" type="button" aria-expanded="false" aria-controls="platformToolMenu">Öğretmen Araçları' + chevron + '</button>' +
@@ -2083,6 +2085,7 @@
           '<li><a href="/hizli-okuma/e-kitaplar.html">E-Kitaplık</a></li>' +
           '<li><a href="/hizli-okuma/akademi.html">Okuma ve Anlama Akademisi</a></li>' +
           '<li><a href="/sinav_sitesi/index.html">Sınavlar</a></li>' +
+          '<li><a href="/bilsem/index.html">BİLSEM Denemeleri</a></li>' +
           '<li><a href="/sinif-kaynaklari.html">Dokümanlar</a></li>' +
           '<li><a href="/oyun/oyunlar.html">Eğitsel Oyunlar</a></li>' +
         '</ul></div>' +
@@ -2115,6 +2118,7 @@
     return !(
       path.indexOf('/hizli-okuma/') === 0 ||
       path.indexOf('/sinav_sitesi/') === 0 ||
+      path.indexOf('/bilsem/') === 0 ||
       path === '/sinav.html' ||
       path.indexOf('/admin/') === 0
     );
@@ -2587,6 +2591,9 @@
     }
     if (path.startsWith('/sinav_sitesi/')) {
       return 'sinavlar';
+    }
+    if (path.startsWith('/bilsem/')) {
+      return 'bilsem';
     }
     if (path.startsWith('/oyun/')) {
       return 'oyunlar';

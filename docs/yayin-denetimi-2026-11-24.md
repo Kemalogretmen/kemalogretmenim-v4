@@ -28,6 +28,19 @@ Mevcut çalışma klasöründeki değişiklikler korunarak `origin/main` üzerin
 
 Gerçek öğrenci kayıtlarına test verisi yazılmadı; hesaplı işlemler örnek verilerle sınandı. Veritabanı değişikliği, reklam etkinleştirme veya Android/iOS mağaza yayını yapılmadı. Telefon/tablet kontrolleri tarayıcı benzetimidir; fiziksel okul akıllı tahtasında donanım testi yapılmadı.
 
+## Canlı Doğrulama
+
+`1f78a5a53a3edf44192acac8aa765a6677c346f7` sürümü mevcut `main` dalına gönderildi ve **https://kemalogretmenim.com.tr** üzerinde gözlendi.
+
+- Yayın kopyasının 914 genel dosyası çalışma kaynağıyla içerik özeti düzeyinde eşleşti; ayrı yayın kopyasında da 1.053 test geçti.
+- Canlıdaki **914/914** dosya HTTP 200 döndürdü. JS, CSS ve WASM içerik türleri doğru; kritik **16** yeni dosyanın SHA-256 özeti yerel paketle eşleşti. `/ads.txt` doğru yanıt verdi. Doğrulamada **0 hata**.
+- Ana sayfa duyurusu iki tarayıcıda dört ekran boyutunda canlıda test edildi: otomatik tek gösterim, elle yeniden açma, kapatma, odak ve kaydırma geçti.
+- Canlı PDF'de iki tarayıcıda 390/1440 genişlikte yazma, sayfa düzenleri, metin seçimi, kopyalama, klavye gezinmesi, sanallaştırılmış kaydırma ve temas noktasını koruyan yakınlaştırma geçti.
+- Canlı sitenin çevrimdışı paketi hazırlanıp ağ kapatıldı; yeniden yükleme, yerel PDF'ye devam ve PDF çıktısı geçti. Saklama alanında yalnızca sınırlı oturum/kaynak kayıtları bulundu.
+- Canlı matematik araç kütüphanesi iki tarayıcıda üç ekran boyutunda kaydırma, klavye ve Chromium'da gerçek dokunma olaylarıyla sınandı; son geometri bağlantısına erişildi.
+
+Bu son doğrulama kaydı yerel denetim belgesidir; yalnızca belgeyi güncellemek için ikinci bir üretim yayını tetiklenmedi.
+
 ## 25 Kasım · AdSense düzeltmeleri için yayın listesi
 
 Kullanıcı, AdSense'in “Düşük değere sahip içerik” sonucu sonrasında sunulan sekiz maddelik planı onayladı. Google tekil sorunlu sayfaları belirtmedi; aşağıdaki içerik ve kurulum düzenlemeleri bu değerlendirmeyi iyileştirmek için hazırlanmıştır. Onay sonucu Google tarafından verilir.
@@ -59,3 +72,15 @@ Kullanıcı, AdSense'in “Düşük değere sahip içerik” sonucu sonrasında 
 Google’ın Avrupa mesajı Türkiye için küresel bir CMP gibi varsayılmadı. Gerçek Google TCF API’si `gdprApplies=false` bildirdiğinde site, sayfa içinde birinci taraf reklam çerezi tercihi sunar. Bu sinyal kendiliğinden izin sayılmaz; ziyaretçi açıkça izin verene kadar reklam birimi isteği yapılmaz. İzin/ret, sürüm ve zaman 90 gün cihazda saklanır; depolama veya bölge sinyali belirsizse kapalı kalır. GDPR uygulanıyorsa yerel tercih hiçbir zaman gerçek TCF izninin yerine geçmez. Geri alma başka açık sekmedeki birimi de kaldırır. Her iki yolda NPA/PPT ve TFAT=1 korunur. Bu akış ziyaretçinin veya yetkili temsilcisinin geçerli tercih vermesi gerekliliğinin yerine geçmez.
 
 - Bölgesel tercih eklendikten sonraki son birleşik kontrolde **1.066/1.066** test geçti; 922 dosya, 1.818 bağlantı ve 277 betik denetimi hatasız. `052ce2e` birleşik sürümünün Netlify kaydı **Published** olarak görüldü (26 Kasım 00:10, dağıtım `6b074ed16661fbc8bc278527`). Bölgesel tercih sürümü aynı onay kapsamında güncelleniyor.
+
+
+### 26 Kasım · Canlı yayın ve AdSense yeniden inceleme sonucu
+
+- Kullanıcının tüm bekleyen web değişikliklerini birlikte yayımlama onayıyla `facd0593294b2a23d149fc6ee890abd8b9d4ed02` sürümü GitHub `main` dalına gönderildi. Netlify dağıtımı `6b07504f38243554d43db727`, **26 Kasım 00:17 — Published**, 11 saniye olarak görüldü. Birleşik kapsam dört özgün rehber, giriş açıklamaları, gizlilik/çerez sayfaları, bölgesel reklam tercihi, yönetici kontrolleri ve bekleyen Ritmik Yılan güncellemelerini içerir.
+- Son birleşik pakette **1.066/1.066 test** geçti. **922 genel dosya**, **1.818 yerel bağlantı**, **277 betik** kontrolünde hata yok. Bu görevde değişen **40/40 genel dosya canlıda HTTP 200** döndürdü; HTML dışındaki dosyalar yayın paketiyle SHA-256 düzeyinde eşleşti. HTML başlıkları ve son bölgesel tercih açıklamaları doğrulandı. `/ads.txt` HTTP 200 ile doğru yayıncı kaydını veriyor.
+- Google AdSense hesabındaki **“Kemal Öğretmenim – Ziyaretçi reklam tercihleri”** mesajı, doğru site ve Türkçe dil ile **Yayınlandı** durumunda doğrulandı. İlk katmanda reddetme ve kapatma=ret açık; mesaj optimizasyonu kapalı. Özel reklam iş ortakları yalnızca Google Advertising Products (755); yeni ortakları otomatik ekleme kapalı; meşru menfaat varsayılanı kapalı; yedek mesaj otomasyonu kapalı.
+- **Yeniden inceleme gönderildi.** “Sorunları giderdiğimi onaylıyorum” işaretlenip “İnceleme iste” gönderildikten sonra gerçek hesap durumu **“Hazırlanıyor”**, ayrıntı **“İnceleme istendi”** oldu. Google sonucu henüz vermedi. Ekranda değerlendirmenin genellikle birkaç gün, bazı durumlarda 2–4 hafta sürebileceği yazıyor; onay garantisi yok.
+- **Canlı izin kontrolünün sınırı:** Google etiketi duraklatılmış olarak yüklendi; normal tercih düğmesi ve Google'ın belgelenmiş GDPR önizleme adresinde henüz gerçek CMP/TCF tercih ekranı görünmedi. Google yayın penceresi mesajın görünmesinin bir saate kadar sürebileceğini belirtti; gecikmenin kesin nedeni bu kontrolde doğrulanamadı. Siteye ait `.site-ad-unit` oluşturulmadı; Google'ın eklediği görünmeyen `adsbygoogle-noablate` düğümü reklam birimi olarak sayılmadı. Gerçek izin/ret/geri alma akışı doğrulanmadan reklam açılışı tamamlanmış sayılmaz.
+- **Reklam anahtarı kapatıldı ve doğrulandı:** İlk son kontrolde `enabled=true` bulundu; önceki kapalı varsayımı düzeltildi. Kullanıcı yönetici oturumunu açtıktan sonra Google Reklamları bölümünden **Reklamları kapat** işlemi tamamlandı. Panelde **“Reklam yayını kapalı.”** sonucu görüldü ve bağımsız salt okunur canlı sorguda **`enabled=false`** doğrulandı. Google onayı ve gerçek canlı izin/ret/geri alma kontrolü tamamlanana kadar reklam yayını kapalı tutulacak. Açma öncesindeki üç doğrulama işareti seçilmedi.
+
+Bu kayıt yerel yayın denetim belgesidir; yalnızca doğrulama kaydını güncellemek için yeni bir üretim dağıtımı tetiklenmedi.

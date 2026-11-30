@@ -55,6 +55,83 @@ test('publisher Net/D/Y cells recover school number, names, blanks, and exclude 
   assert.equal(Object.values(rows[0].subjects).reduce((s, v) => s + v.d, 0), 17);
 });
 
+test('publisher exports recognize numbered counts, merged headings, and use the real identity fields', async () => {
+  const h = harness();
+  const { XLSX } = h.context.window;
+  const columns = ['LGS', 'Tür', 'Mat', 'Hay'];
+  const labels = ['#','Grup','Numara','Öğrenci','Giriş Türü - Geldiği Okulu','LGS','LGS K.B.','LGS Gr.B.',
+    ...columns.flatMap(label => ['01.D','02.Y','03.B','05.N','06.N%','05.N K.B.','05.N Gr.B.'].map(metric => label + ' ' + metric))];
+  const heading = ['','','','','Öğrenci','LGS (20)','','','LGS (20)','','','','','','','Türkçe (9)','','','','','','','Matematik (6)','','','','','','','Hayat Bilgisi (5)'];
+  const scores = [9,0,0,9,100,1,1, 4,2,0,4,66.67,1,1, 3,1,1,3,60,1,1];
+  const rows = [[''], ['','Sınav başlığı'], [], [], [], [], ['','','','','Kişisel bilgiler'], heading, labels,
+    [1,'2/B','0203','Ada Kaya','Önceki okul',480,1,1,16,3,1,16,80,1,1,...scores],
+    ['', '', '', 'En Yüksek','-',480,1,1,16,3,1,16,80,1,1,...scores],
+    ['', '', '', 'Ortalama','-',480,1,1,16,3,1,16,80,1,1,...scores],
+    ['', '', '', 'En Düşük','-',480,1,1,16,3,1,16,80,1,1,...scores]];
+  const sheet = XLSX.utils.aoa_to_sheet(rows);
+  sheet['!merges'] = ['F8:H8','I8:O8','P8:V8','W8:AC8','AD8:AJ8'].map(XLSX.utils.decode_range);
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, sheet, '2-B');
+  const bytes = XLSX.write(workbook, {type:'array', bookType:'xlsx'});
+  h.file({Dummy: simple});
+  h.context.file = {name:'yayinevi.xlsx',size:bytes.byteLength,arrayBuffer:async () => bytes};
+  h.$('examName').value = 'Yayınevi Denemesi';
+  await h.run('importExamFromExcel()');
+  assert.equal(h.run('state.exams.length'), 0);
+  assert.equal(h.run('pendingImport.rows.length'), 1);
+  assert.deepEqual(h.json('pendingImport.subjects'), ['TÜRKÇE','MATEMATİK','HAYAT BİLGİSİ']);
+  assert.equal(h.run('pendingImport.rows[0].rowStudent.sourceRow'), 10);
+  assert.equal(h.run('pendingImport.rows[0].matchId'), 's');
+  assert.equal(h.$('confirmImportReviewBtn').disabled, false);
+  h.run('commitPendingImport()');
+  assert.deepEqual(h.json('state.exams[0].results.s.total').questionCount, 20);
+  assert.equal(h.run("state.exams[0].results.s.subjects['HAYAT BİLGİSİ'].b"), 1);
+  assert.equal(h.run("state.students[0].schoolNo"), '203', 'an equivalent workbook number must not overwrite the stored number');
+});
+
+test('converted workbooks recognize section prefixes on compact columns without taking the score/rank columns', async () => {
+  const h=harness();
+  h.file({Worksheet:[
+    ['S N','Grp','Öğrenci','Puan Türleri LGS','Puan Türleri 05.N','Ana Ders Listesi (22) LGS','Ana Ders Listesi (10) Tür','Ana Ders Listesi (7) Mat','Ana Ders Listesi (5) Hayat Bilgisi'],
+    ['Ortalama','','','450,227','18,727','18,73','8,45','5,73','4,55'],
+    [1,'2/B','203-Ada Kaya','450,123','19,000 1-4','19 19 2','8 8 1','6 6 1','5 5 0']
+  ]});
+  h.$('examName').value='Çevrilen Deneme';
+  await h.run('importExamFromExcel()');
+  assert.equal(h.run('pendingImport.rows.length'),1);
+  assert.equal(h.run('pendingImport.rows[0].rowStudent.sourceRow'),3);
+  assert.equal(h.run("pendingImport.rows[0].rowStudent.subjects['TÜRKÇE'].b"),1);
+  assert.equal(h.$('confirmImportReviewBtn').disabled,false);
+  h.run('commitPendingImport()');
+  assert.equal(h.run('state.exams[0].results.s.total.questionCount'),22);
+});
+
+test('unlabelled serial, school number, given name and surname are inferred in a consistent score table', () => {
+  const h=harness();
+  const headings = ['','','','','Türkçe','','','','Matematik','','','','Hayat Bilgisi','','','','Toplam'];
+  const metrics = ['','','','', ...Array.from({length:4}, () => ['D','Y','B','%']).flat()];
+  const scores = [9,1,0,90, 8,2,0,80, 10,0,0,100, 27,3,0,90];
+  const rows = [[], [], headings, metrics, [1,203,'Ada Naz','Kaya',...scores],
+    [2,'','Efe','Arı',...scores], [3,301,'Elif','Öztürk',...scores],
+    ['', '', '', '', ...scores]];
+  const read=h.parse(rows);
+  assert.deepEqual(read.map(row => [row.schoolNo,row.firstName,row.lastName]), [['203','Ada Naz','KAYA'],['','Efe','ARI'],['301','Elif','ÖZTÜRK']]);
+  assert.deepEqual(Object.keys(read[0].subjects), ['TÜRKÇE','MATEMATİK','HAYAT BİLGİSİ']);
+  rows[5][2] = 123;
+  assert.throws(()=>h.parse(rows),/tanınamadı/);
+});
+
+test('auto worksheet selection uses a unique verified class only for a class-level import', async () => {
+  const h=harness();
+  const classRows = section => [['Okul No','Şube','Ad Soyad','Türkçe 01.D','Türkçe 02.Y','Türkçe 03.B'],
+    [203,section,'Ada Kaya',8,2,0]];
+  h.file({'2-A':classRows('2/A'),'2-B':classRows('2/B')});
+  assert.equal((await h.run('parseExcelFile(file)')).sheetName,'2-B');
+  h.$('examImportSheet').value='';
+  h.$('examScope').value='school';
+  await assert.rejects(h.run('parseExcelFile(file)'),/Birden fazla/);
+});
+
 test('invalid OCR, partial counts, negatives, fractions and aggregate mismatches never become zero', () => {
   for (const value of ['O', '', -1, 1.5]) { const h = harness(), rows = structuredClone(simple); rows[2][1] = value; assert.throws(() => h.parse(rows), /D\/Y\/B/); }
   const h = harness();
@@ -82,13 +159,123 @@ test('long student/subject rows pivot into one pupil result with validated D/Y/B
   assert.equal(h.run('parseLongExamRows([["Ad Soyad","Türkçe D","Türkçe Y","Türkçe B"]])'),null);
 });
 
-test('Upload auto-saves clean matched results; unknown pupils and invalid rows still require review', async () => {
-  for(const [name,rows,expected] of [['Temiz',simple,1],['Yeni',[...simple.slice(0,2),['Yeni Öğrenci',8,1,1,5,0,0,4,0,1]],0],['Hatalı',[...simple.slice(0,2),['Ada Kaya','O',1,1,5,0,0,4,0,1]],0]]) {
+test('clean, unmatched and malformed imports all require teacher confirmation before any save', async () => {
+  for(const [name,rows] of [['Temiz',simple],['Yeni',[...simple.slice(0,2),['Yeni Öğrenci',8,1,1,5,0,0,4,0,1]]],['Hatalı',[...simple.slice(0,2),['Ada Kaya','O',1,1,5,0,0,4,0,1]]]]) {
     const h=harness();h.file({Sonuç:rows});h.$('examName').value=name;
     await h.run('importExamFromExcel({auto:true})');
-    assert.equal(h.run('state.exams.length'),expected);
-    assert.equal(h.$('importReviewDialog').hasAttribute('open'),expected===0);
+    assert.equal(h.run('state.exams.length'),0);
+    assert.equal(h.$('importReviewDialog').hasAttribute('open'),true);
+    assert.equal(h.$('allowNewStudents').checked,false);
+    assert.equal(h.$('confirmImportReviewBtn').disabled,name === 'Hatalı');
+    if (name === 'Yeni') {
+      h.run('commitPendingImport()');
+      assert.equal(h.run('state.students.length'),1);
+      assert.equal(h.run('state.exams.length'),0);
+      h.$('allowNewStudents').checked=true;
+    }
+    if (name !== 'Hatalı') {
+      h.run('commitPendingImport()');
+      assert.equal(h.run('state.exams.length'),1);
+    }
   }
+});
+
+test('mixed publisher abbreviations, line breaks, alternate headings and separators are recognized', () => {
+  const h = harness();
+  const [student] = h.parse([
+    ['2/B','Sınav sonuç çizelgesi'],
+    ['S.N.', 'Grup', 'Öğrenci Adı ve Soyadı', 'Puan', 'Net', 'Ana Ders Listesi'],
+    ['', '', '', 'LGS', '05.N', '(22) LGS', '(5) Tür.', 'Mat (4 soru)', '(3) H.B.', '(4) Fen Bil.', '(2) Sos Bil.', '(2) DKAB', '(2) İng.'],
+    ['', '', 'Sınıf Ortalaması', 430, 19.2],
+    [1, '2/B', '203: Ada\nKaya', 500, 21, '21\n21 0', '4/4/0', '4\n4 0', '3;3;0', '4 | 4 | 0', '2 2 0', '2 2 0', '2 2 0']
+  ]);
+  assert.equal(student.schoolNo,'203');assert.equal(student.className,'2/B');
+  assert.deepEqual(Object.keys(student.subjects), ['TÜRKÇE','MATEMATİK','HAYAT BİLGİSİ','FEN BİLİMLERİ','SOSYAL BİLGİLER','DİN KÜLTÜRÜ VE AHLAK BİLGİSİ','İNGİLİZCE']);
+  assert.equal(student.subjects['TÜRKÇE'].b,1);
+});
+
+test('known split layouts read varied metric order and infer blanks only from a stated question count', () => {
+  const h=harness();
+  const [grouped]=h.parse([
+    ['Ad Soyad','Türkçe (10 soru)','','','Fen','',''],
+    ['', 'Y (Yanlış)', 'Net', 'Doğru Sayısı', 'Boş', 'Yanlış', 'Doğru'],
+    ['Ada Kaya',1,8.67,9,1,1,8]
+  ]);
+  assert.deepEqual(grouped.subjects['TÜRKÇE'],{d:9,y:1,b:0,percent:90});
+  assert.deepEqual(grouped.subjects['FEN BİLİMLERİ'],{d:8,y:1,b:1,percent:80});
+  const [flat]=h.parse([['Ad Soyad','Y: İnG','İngilizce (5) D','Robotik - Correct','Robotik Wrong','Robotik Blank'],['Ada Kaya',1,3,2,0,0]]);
+  assert.equal(flat.subjects['İNGİLİZCE'].b,1);
+  assert.equal(flat.subjects.ROBOTİK.d,2);
+  assert.throws(()=>h.parse([['Ad Soyad','Türkçe D','Türkçe Y','Türkçe B','Mat D','Mat Y'],['Ada Kaya',8,1,1,3,2]]),/Eksik|sütun/);
+  assert.throws(()=>h.parse([['Ad Soyad','Türkçe D','Türkçe Y','Türkçe B'],['Ada Kaya','0x8',1,1]]),/D\/Y\/B/);
+});
+
+test('a publisher conversion with consecutive Net and D/Y rows does not create an extra student', () => {
+  const h=harness();
+  const rows = structuredClone(publisher);
+  rows[3].splice(4,4,17,8,5,4);
+  rows.push(['','','','','17 1','8 1','5 0','4 0']);
+  const students = h.parse(rows);
+  assert.equal(students.length,1);
+  assert.equal(students[0].sourceRow,4);
+  assert.equal(students[0].subjects['HAYAT BİLGİSİ'].b,1);
+  const [split] = h.parse([
+    ['Ad Soyad','Müzik (7)','', '(10) Fen'],
+    ['', 'Net', 'Doğru / Yanlış', 'Net / D / Y'],
+    ['Ada Kaya', 5, '5 / 1', '8 8 2']
+  ]);
+  assert.equal(split.subjects.MÜZİK.b,1);
+  assert.equal(split.subjects['FEN BİLİMLERİ'].b,0);
+});
+
+test('a whole-school import does not link identical school numbers from a different explicit class section', async () => {
+  const h=harness();
+  h.$('examScope').value='school';
+  const rows = [['Okul No','Şube','Ad Soyad','Türkçe D','Türkçe Y','Türkçe B'], ['203','2/B','Ada Kaya',9,1,0], ['203','2/A','Deniz Yıldız',5,2,3]];
+  h.file({Sonuç:rows}); h.$('examName').value='Okul denemesi';
+  await h.run('importExamFromExcel()');
+  assert.equal(h.run('pendingImport.rows[1].outsideClass'),true);
+  assert.equal(h.$('confirmImportReviewBtn').disabled,false);
+  h.$('allowNewStudents').checked=true;
+  h.run('commitPendingImport()');
+  assert.equal(h.run('state.students.length'),1);
+  assert.equal(h.run('state.exams[0].participants.length'),2);
+  assert.equal(h.run('state.exams[0].results.s.total.d'),9);
+});
+
+test('an OCR issue in a compact cell stays in review and can be repaired without reopening the workbook', async () => {
+  const h=harness(), rows=structuredClone(publisher);
+  rows[3][5]='8\n8 O';
+  h.file({Sonuç:rows});h.$('examName').value='Kaynak karşılaştırma';
+  await h.run('importExamFromExcel()');
+  assert.ok(h.$('confirmImportReviewBtn').disabled);
+  assert.match(h.$('importReviewBody').textContent,/Excel satırı 4[\s\S]*8 O/);
+  const inputs = [...h.$('importReviewBody').querySelectorAll('[data-import-subject="TÜRKÇE"]')];
+  for (const [i,v] of ['8','1','1'].entries()) inputs[i].value = v;
+  h.run('recheckExamImport()'); assert.ok(h.$('confirmImportReviewBtn').disabled,'known question counts must still match');
+  h.$('importReviewBody').querySelector('[data-import-subject="TÜRKÇE"][data-import-field="b"]').value='0';
+  h.run('recheckExamImport()');assert.equal(h.$('confirmImportReviewBtn').disabled,false);
+  h.run('commitPendingImport()');assert.equal(h.run("state.exams[0].results.s.subjects['TÜRKÇE'].d"),8);
+  assert.doesNotMatch(h.run('JSON.stringify(state)'),/sourceIssues|sourceCells/);
+});
+
+test('manual remapping preselects detected columns and supports compact unknown headings', async () => {
+  const h=harness();h.file({Sonuç:publisher});
+  await h.run('openExamColumnMapping()');
+  assert.equal(h.$('mappingHeaderRow').value,'2');
+  assert.equal(h.$('mappingName').value,'2');
+  assert.equal(h.$('mappingSubjects').firstElementChild.querySelector('[data-mapping-mode]').value,'net');
+  assert.equal(h.json('mappedExamData()').students[0].subjects['HAYAT BİLGİSİ'].b,1);
+  h.run('resetExamImport()');h.file({Sonuç:[['Kişi','Paket'],['203: Ada Kaya','4 1']]});
+  await h.run('openExamColumnMapping()');
+  h.$('mappingName').value='0';
+  const group=h.$('mappingSubjects').firstElementChild;
+  group.querySelector('[data-mapping-subject]').value='Robotik';
+  group.querySelector('[data-mapping-mode]').value='dy';
+  group.querySelector('[data-mapping-kind="compact"]').value='1';
+  assert.throws(()=>h.run('mappedExamData()'),/soru sayısı/);
+  group.querySelector('[data-mapping-count]').value='6';
+  assert.equal(h.json('mappedExamData()').students[0].subjects.ROBOTİK.b,1);
 });
 
 test('invalid editable rows keep their raw value, require a recheck, and can be corrected before commit', async () => {

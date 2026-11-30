@@ -40,7 +40,7 @@ test('automatic polling pulls remote changes; a passive offline warning stays vi
  h.click('[data-action="close"]');h.click('.scene-controls [data-action="fullscreen"]');await new Promise(r=>setImmediate(r));
  remote.offline=true;await h.pollCloud();const warning=d.getElementById('cloudWarning');
  assert.equal(warning.hidden,false);assert.equal(warning.parentElement.id,'aquarium');assert.match(warning.textContent,/erişilemiyor/);
- remote.offline=false;remote.award();await h.pollCloud();assert.equal(warning.querySelector('button:not([hidden])'),null);
+ remote.offline=false;remote.award();h.advanceSync(6000);await h.pollCloud();assert.equal(warning.querySelector('button:not([hidden])'),null);
  assert.equal(warning.hidden,true);assert.equal(C.earned(h.saved().classes[0].students[0]),14);assert.equal(remote.writes,1);
 });
 function legacyConflictFactory(remote){return options=>{
@@ -68,13 +68,13 @@ test('offline device awards stay local and are pushed to the other open screen a
  const remote=syncFixture({realtime:true}),a=await harness({ageDays:0,cloudFactory:remote.factory,liveClient:remote.client}),factory=options=>{const cloud=remote.factory(options);return {...cloud,boot:()=>cloud.boot(C.initialState())};};
  const b=await harness({ageDays:0,cloudFactory:factory,liveClient:remote.client});await new Promise(r=>setImmediate(r));remote.offline=true;
  a.click('.fish');a.click('.behavior-choice');await a.flushWrites();assert.equal(C.earned(a.saved().classes[0].students[0]),7);assert.equal(C.earned(b.saved().classes[0].students[0]),0);assert.equal(a.document.getElementById('cloudWarning').hidden,false);
- remote.offline=false;await a.pollCloud();await new Promise(r=>setImmediate(r));assert.equal(C.earned(b.saved().classes[0].students[0]),7);assert.equal(a.document.getElementById('cloudWarning').hidden,true);
+ remote.offline=false;a.advanceSync(6000);b.advanceSync(6000);await a.pollCloud();await new Promise(r=>setImmediate(r));assert.equal(C.earned(b.saved().classes[0].students[0]),7);assert.equal(a.document.getElementById('cloudWarning').hidden,true);
 });
 test('two offline first awards of the same behavior keep separate points and converge through live notifications',async()=>{
  const remote=syncFixture({realtime:true}),a=await harness({ageDays:0,cloudFactory:remote.factory,liveClient:remote.client}),factory=options=>{const cloud=remote.factory(options);return {...cloud,boot:()=>cloud.boot(C.initialState())};};
  const b=await harness({ageDays:0,cloudFactory:factory,liveClient:remote.client});await new Promise(r=>setImmediate(r));remote.offline=true;
  for(const h of [a,b]){h.click('.fish');h.click('.behavior-choice');await h.flushWrites();assert.equal(C.earned(h.saved().classes[0].students[0]),7);}
- remote.offline=false;await a.pollCloud();await new Promise(r=>setImmediate(r));await a.flushWrites();await b.flushWrites();await new Promise(r=>setImmediate(r));
+ remote.offline=false;a.advanceSync(6000);b.advanceSync(6000);await a.pollCloud();await new Promise(r=>setImmediate(r));await a.flushWrites();await b.flushWrites();await new Promise(r=>setImmediate(r));
  for(const h of [a,b]){assert.equal(C.earned(h.saved().classes[0].students[0]),14);assert.equal(h.saved().classes[0].students[0].feeds.length,2);assert.equal(h.document.getElementById('cloudWarning').hidden,true);}
 });
 test('a notified revision remains pending until REST has actually supplied it, even while the socket stays connected',async()=>{
@@ -291,7 +291,7 @@ async function harness({absent=false,sound=true,reduced=false,extraNames=[],dele
   const day=C.ensureDay(s,cls);day.absent=absent;
   state.settings.points=true;state.settings.classPoints=true;state.settings.feedSound=sound;
   configure?.(state,cls,s);
-  let saved=JSON.stringify(state),backup=null,deleteCalls=0,sounds=0,negativeSounds=0,directDocumentWrites=0;const intervals=[],intervalPeriods=[],frames=[],resizeObservers=[],zeroTimers=[];let timerNow=Date.now(),frameNow=0,rafId=0;
+  let saved=JSON.stringify(state),backup=null,deleteCalls=0,sounds=0,negativeSounds=0,directDocumentWrites=0;const intervals=[],intervalPeriods=[],frames=[],resizeObservers=[],zeroTimers=[];let timerNow=Date.now(),frameNow=0,rafId=0,syncNow=Date.now();
   const cloudStorage=new Map([['kemal_class_aquarium_v1_test-teacher',saved]]);
   const durableRows=new Map(),clone=value=>value==null?null:JSON.parse(JSON.stringify(value));
   window.AquariumStorage={create:()=>({
@@ -328,7 +328,7 @@ async function harness({absent=false,sound=true,reduced=false,extraNames=[],dele
   window.AquariumBubbleGames={...require('../js/akvaryum-bubble-games.js'),create:options=>require('../js/akvaryum-bubble-games.js').create({...options,scheduler:context,now:()=>timerNow})};
   window.AquariumNewspaper=require('../js/akvaryum-newspaper.js');window.AquariumEnergy=require('../js/akvaryum-energy.js');window.AquariumCore=C;window.AquariumTimer={...require('../js/akvaryum-timer.js'),create:()=>require('../js/akvaryum-timer.js').create(()=>timerNow)};window.AquariumMotion=require('../js/akvaryum-motion.js');if(captureEnergy){const original=window.AquariumMotion;window.AquariumMotion={...original,step(fish,...args){motionSpeeds=fish.map(f=>({id:f.el.dataset.id,speed:f.mood.speed,hungry:f.hungry,absent:f.absent}));return original.step(fish,...args);}};}window.AquariumAudio={catalogue:require('../js/akvaryum-sounds.js').catalogue,tracks:{off:'Sessiz'},titles:{},current:()=> 'off',isPlaying:()=>false,setVolume(){},feed:async()=>{sounds++;},negative:async()=>{negativeSounds++;}};
   window.kemalUserAuth={ready:()=>authPending?new Promise(()=>{}):Promise.resolve(),getState:()=>({ready:true}),getProfile:()=>({role:'teacher',approval_status:'active'}),getUser:()=>({id:'test-teacher'})};
-  window.AquariumCloud=cloudFactory?{create:cloudFactory}:null;if(cloudFactory)window.kemalUserAuth.getClient=()=>({});
+  window.AquariumCloud=cloudFactory?{create:options=>cloudFactory({...options,now:()=>syncNow})}:null;if(cloudFactory)window.kemalUserAuth.getClient=()=>({});
   window.AquariumLive=liveClient?require('../js/akvaryum-live.js'):null;if(liveClient)window.kemalUserAuth.getClient=()=>liveClient;
   if(chatTest)window.AquariumMotion={...window.AquariumMotion,step:typeof chatTest==='function'?chatTest:fish=>fish.forEach(f=>{f.x=100;f.y=200;})};
   window.AquariumSharing={removeClass:async()=>{deleteCalls++;if(deleteError)throw Error("Bağlantı yok. Sınıf silinmedi.");}};
@@ -353,7 +353,7 @@ async function harness({absent=false,sound=true,reduced=false,extraNames=[],dele
   if(expressiveSurface)for(const img of document.querySelectorAll('.fish .fish-body-image'))if(window.AquariumExpressive.supports(img.closest('.fish').dataset.species))Object.defineProperties(img,{complete:{value:true},naturalWidth:{value:640},naturalHeight:{value:426}});
   const click=selector=>{const el=typeof selector==='string'?document.querySelector(selector):selector;assert.ok(el,selector);el.dispatchEvent(new window.Event('click',{bubbles:true}));};
   const submit=form=>form.dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));
-  return {motionSpeeds:()=>motionSpeeds,rayPaints,expressionPaints,directDocumentWrites:()=>directDocumentWrites,flushWrites:async()=>{let count=0;while(zeroTimers.length){assert.ok(count++<10,'writes must settle');await zeroTimers.shift()();}},pollCloud:()=>intervals[intervalPeriods.indexOf(3000)](),window,document,waterPaints,modal,click,submit,intervals,frames,resizeScene:(w,h)=>{sceneWidth=w;sceneHeight=h;resizeObservers.filter(o=>o.element===area).forEach(o=>o.callback());},resizePearl:rect=>{shellRect=rect;resizeObservers.filter(o=>o.element===shell).forEach(o=>o.callback());},advanceTimer:ms=>{timerNow+=ms;intervals[1]();},saved:()=>JSON.parse(saved),sounds:()=>sounds,negativeSounds:()=>negativeSounds,backup:()=>JSON.parse(backup),deleteCalls:()=>deleteCalls,modelCalls,modelCreates:()=>modelCreates,modelDisposes:()=>modelDisposes,failModels:()=>{modelFail=true;},creatureMode:()=>creatureMode,displaySize:()=>displaySize};
+  return {advanceSync:ms=>syncNow+=ms,motionSpeeds:()=>motionSpeeds,rayPaints,expressionPaints,directDocumentWrites:()=>directDocumentWrites,flushWrites:async()=>{let count=0;while(zeroTimers.length){assert.ok(count++<10,'writes must settle');await zeroTimers.shift()();}},pollCloud:()=>intervals[intervalPeriods.indexOf(3000)](),window,document,waterPaints,modal,click,submit,intervals,frames,resizeScene:(w,h)=>{sceneWidth=w;sceneHeight=h;resizeObservers.filter(o=>o.element===area).forEach(o=>o.callback());},resizePearl:rect=>{shellRect=rect;resizeObservers.filter(o=>o.element===shell).forEach(o=>o.callback());},advanceTimer:ms=>{timerNow+=ms;intervals[1]();},saved:()=>JSON.parse(saved),sounds:()=>sounds,negativeSounds:()=>negativeSounds,backup:()=>JSON.parse(backup),deleteCalls:()=>deleteCalls,modelCalls,modelCreates:()=>modelCreates,modelDisposes:()=>modelDisposes,failModels:()=>{modelFail=true;},creatureMode:()=>creatureMode,displaySize:()=>displaySize};
 }
 test('board magnification stays device-local and preserves young fish growth, points and lightweight motion',async()=>{
  const options={ageDays:0,growth:true,sceneWidth:1240,sceneHeight:242,extraNames:Array.from({length:23},(_,i)=>'Öğrenci '+i),lite:true};

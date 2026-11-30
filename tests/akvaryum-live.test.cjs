@@ -22,7 +22,7 @@ test('catch-up reads use server time, ignore stale activities and repair a missi
 });
 test('a missing setup or disconnected socket falls back to bounded checks and never reports a confirmed realtime connection',async()=>{
  const f=fixture(),d=f.device();f.snapshotError=true;d.live.start();await tick();assert.equal(d.live.isConnected(),false);assert.match(d.states.at(-1)[0],/Otomatik/);
- f.snapshotError=false;f.rows=[row(f.time)];await d.live.check();assert.equal(d.picks.length,1);f.stop();
+ f.snapshotError=false;f.rows=[row(f.time)];f.time+=6000;await d.live.check();assert.equal(d.picks.length,1);f.stop();
 });
 test('a delayed response from a stopped channel cannot reopen an activity or notify another account',async()=>{
  const f=fixture(),d=f.device();let release;f.client.rpc=()=>new Promise(r=>release=r);d.live.start();d.live.stop();release({data:{server_now:new Date(f.time).toISOString(),rows:[row(f.time)]}});await tick();
@@ -40,4 +40,21 @@ test('draws time out without consuming a new request id and reject malformed or 
 test('an older acknowledged draw cannot replace a newer event seen on another device',async()=>{
  const f=fixture(),d=f.device();d.live.start();await tick();f.emit(row(f.time,{sequence:3,student_id:'student-c'}));
  f.pick=async()=>({data:{...row(f.time,{sequence:2}),server_now:new Date(f.time).toISOString()}});const old=await d.live.draw('class-a','request-a');assert.equal(old.stale,true);assert.equal(d.picks.length,1);assert.equal(d.picks[0].student_id,'student-c');f.stop();
+});
+
+test('failed live checks back off even when forced, cap at a minute, and do not delay incoming realtime events',async()=>{
+ const f=fixture(),d=f.device();f.snapshotError=true;d.live.start();await tick();let reads=f.reads;
+ for(const delay of [6000,12000,24000,48000,60000,60000]){
+  for(let n=0;n<5;n++)await d.live.check(true);assert.equal(f.reads,reads);
+  f.time+=delay-1;await d.live.check(true);assert.equal(f.reads,reads);f.time++;
+  await d.live.check();assert.equal(f.reads,++reads);
+ }
+ f.emit(row(f.time,{account_revision:8}));assert.deepEqual(d.revisions,[8]);assert.equal(d.picks.length,1);
+ f.time+=60000;f.snapshotError=false;await d.live.check();assert.equal(d.live.isConnected(),true);
+ const before=f.reads;f.time+=3000;await d.live.check();assert.equal(f.reads,before);f.stop();
+});
+test('disconnected healthy fallback checks are bounded and hide/show re-subscription catches up immediately',async()=>{
+ const f=fixture(),d=f.device();d.live.start();await tick();f.listeners[0].status('CHANNEL_ERROR');f.time+=30000;await d.live.check();const before=f.reads;
+ await d.live.check(true);assert.equal(f.reads,before);f.time+=3000;await d.live.check();assert.equal(f.reads,before+1);
+ d.live.stop();f.rows=[row(f.time,{account_revision:9})];d.live.start();await tick();assert.deepEqual(d.revisions,[9]);assert.equal(d.live.isConnected(),true);f.stop();
 });

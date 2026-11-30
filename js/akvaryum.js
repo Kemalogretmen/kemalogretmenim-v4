@@ -550,7 +550,7 @@
     if(document.hidden && !cloud.isDirty() && force!==true)return;
     clearTimeout(cloudTimer);cloudBusy=true;let release;cloudSettled=new Promise(resolve=>release=resolve);
     try {
-      const previousMessage=cloudMessage,updated=await cloud.refresh(state);if(updated)applyCloudState(updated);
+      const previousMessage=cloudMessage,updated=await cloud.refresh(state,{revisionHint:live?.getRevision()||0});if(updated)applyCloudState(updated);
       if(cloudMessage===previousMessage && !cloud.isDirty())cloudMessage='Hesabınızdaki kayıt güncel.';
       cloudRetryDelay=2000;liveLastAccountCheck=Date.now();
       setCloudStatus(cloudMessage||'Hesabınızdaki kayıt güncel.');
@@ -2860,16 +2860,17 @@
   document.addEventListener('fullscreenchange', () => {const warning=$('cloudWarning');if(document.fullscreenElement)$('aquarium').append(warning);else $('storageWarning').before(warning); if (document.fullscreenElement) { if(modal.open) closeModal(); releaseFish(); $('aquarium').append(modal); } else document.body.append(modal); updateFullscreenControls(); updateClock(); measure(); });
   if (demoOnly) enterDemo();
   if (viewing) {
-    let loading=false;
+    let loading=false,nextViewCheck=0,viewRetryDelay=6000;
     async function refreshView() {
-      if(loading || document.hidden) return; loading=true;
+      if(loading || document.hidden || Date.now()<nextViewCheck) return; loading=true;
       try { const data=await readView();
         document.body.classList.remove('access-pending');
         if(JSON.stringify(data)!==JSON.stringify(viewSnapshot)) {viewSnapshot=data;state=viewState(data);render();}
         if(childViewing)void loadNewspaper();
         if(childViewing && !parentHistoryLoading && modal.open && modalRoute?.key==='parent-history')loadParentHistory();
+        nextViewCheck=0;viewRetryDelay=6000;
       }
-      catch(e) { cancelNewspaper(true);$('newspaperStand').hidden=true;viewSnapshot=null;closeModal();state=viewState({students:[]}); swimmers.forEach(f=>f.el.remove()); swimmers.clear(); lockAccess(e.message); if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }
+      catch(e) { nextViewCheck=Date.now()+viewRetryDelay;viewRetryDelay=Math.min(60000,viewRetryDelay*2);cancelNewspaper(true);$('newspaperStand').hidden=true;viewSnapshot=null;closeModal();state=viewState({students:[]}); swimmers.forEach(f=>f.el.remove()); swimmers.clear(); lockAccess(e.message); if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }
       finally { loading=false; }
     }
     setInterval(refreshView,3000);
@@ -2881,15 +2882,16 @@
       onRevision:rev=>{if(rev>cloud.getRevision())refreshCloud(true);},onPicker:presentSharedPick,
       onStatus:message=>{$('liveStatus').textContent=message;if($('liveStateDescription'))$('liveStateDescription').textContent=message;}});
     setInterval(pollCloud,3000);
-    const resume=()=>{live?.start();live?.check(true);refreshCloud(true);};
+    let lastResume=0;
+    const resume=()=>{if(document.hidden||Date.now()-lastResume<1000)return;lastResume=Date.now();live?.start();live?.check();refreshCloud(true);};
     window.addEventListener('online',resume);window.addEventListener('focus',resume);window.addEventListener('pageshow',resume);window.addEventListener('pagehide',()=>live?.stop());
-    document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume();});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)live?.stop();else resume();});
     window.addEventListener('beforeunload',event=>{if(cloud.isDirty()){event.preventDefault();event.returnValue='';}});
   }
   setInterval(updateClock,1000);
   updatePanelToggle(); measure(); ensureDays(); render();
   if (blockedStorage) storageWarning('Çevrimdışı kopya okunamadı. Hesaptaki kayıt arka planda kontrol ediliyor; mevcut kopya korundu.'); else if (cloud) { $('saveStatus').textContent=cloudMessage || 'Hesap kaydı hazır.'; } else if (classroom().students.length) { save(); scheduleShare(); }
-  live?.start();
+  if(!document.hidden)live?.start();
   if(accountId){
     for(const event of ['focus','pageshow'])window.addEventListener(event,()=>void refreshAgendaBirthdays());
     window.addEventListener('online',()=>void refreshAgendaBirthdays(true));

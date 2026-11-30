@@ -17,3 +17,11 @@
 - Bu aralık okuma testinde 250,2 MB kaynağın yaklaşık 0,5 MB'si istendi; PDF'nin büyük test akışı sayfa içeriği için gerekli değildi. Bu ölçüm gerçek, yoğun resimli her kitabın aynı miktarda okuma yapacağı anlamına gelmez.
 - Aynı büyük kaynaktan yerel `.tahta` çıktısı, tekrar açılınca notların korunması ve 451 sayfalı notlu PDF çıktısı doğrulandı.
 - Mevcut küçük PDF, döndürülmüş sayfa, çoklu sekme, görünüm, metin seçimi, çizim, yerel kayıt ve çevrimdışı testleri yeniden çalıştırıldı. Fiziksel okul tahtasında test yapılmadı.
+
+## Yayın Sonucu
+
+- Son yayın kopyasında **1.058 test geçti, 0 başarısız**. 914 dosyalık paket, 1.699 bağlantı ve 277 betik ayrıştırma kontrolünden geçti.
+- `387f1da` sürümü mevcut canlı siteye yayımlandı. Değişen beş genel dosyanın içerik özeti ve tahta sayfasının yeni sürüm bağlantıları canlıda doğrulandı.
+- Canlı WebKit 390 piksel görünümde 250,2 MB / 451 sayfalık sentetik kitap, 430. sayfada yazma, büyük kaynağın kalıcı kayda alınmaması ve geçersiz seçimden önceki kitaba dönüş testleri geçti.
+- Canlı Chromium'da yeni çevrimdışı paket, ağ kapalıyken yeniden yükleme, yerel PDF'ye devam ve PDF çıktısı geçti.
+- Bu son doğrulama kaydı yerel denetim notudur; yalnızca belge için ikinci bir yayın tetiklenmedi.

@@ -12,6 +12,7 @@
 .analysis-metric small { color:#71808a; font-size:11px; }
 .analysis-settings { display:flex; align-items:center; flex-wrap:wrap; gap:12px; padding:12px 0; }
 .analysis-settings[hidden] { display:none; }
+.analysis-overview[hidden], #rankingReportOptions .field[hidden] { display:none; }
 .analysis-settings input[type=number] { width:85px; }
 .class-analysis-report { color:#243945; }
 .class-analysis-report .report-header { border-bottom:2px solid #177568; padding-bottom:18px; background:transparent; }
@@ -35,7 +36,62 @@
 .analysis-report-score span { font-size:12px; color:#647782; }
 .analysis-caption { margin:12px 0 0; color:#627581; font-size:11px; line-height:1.6; }
 .analysis-legend { display:flex; gap:20px; flex-wrap:wrap; margin:10px 0; font-size:12px; color:#506471; }
-.analysis-legend span:before { content:''; display:inline-block; height:3px; width:20px; background:var(--series); margin:0 7px 3px 0; }
+.analysis-legend span::before { content:''; display:inline-block; width:22px; border-top:3px solid #186c9b; margin:0 7px 3px 0; }
+.analysis-legend .legend-class::before { border-top:3px dashed #a84c1c; }
+.comparison-trend-chart { min-height:0; }
+.comparison-trend-chart .trend-line { stroke:#186c9b; stroke-width:3.5; }
+.comparison-trend-chart .trend-dot { fill:#186c9b; stroke-width:2; }
+.comparison-trend-chart .class-line { stroke:#a84c1c; stroke-width:2.5; stroke-dasharray:6 5; }
+.comparison-trend-chart .chart-dot-class { fill:#a84c1c; stroke:#fff; stroke-width:1.5; }
+.comparison-trend-chart .trend-value { fill:#164d70; font-size:13px; paint-order:stroke; stroke:#fff; stroke-width:3px; stroke-linejoin:round; }
+.comparison-trend-chart .trend-axis { fill:#4e606d; font-weight:600; }
+.class-analysis-report .comparison-trend-chart .trend-dot { fill:#258579; }
+.class-analysis-report .comparison-trend-chart .trend-value { fill:#166657; }
+.analysis-subject-chart { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 22px; }
+.analysis-subject-group { min-width:0; border-top:1px solid #dbe4e8; padding:10px 0 3px; }
+.analysis-subject-group h4 { margin:0 0 9px; font-size:15px; color:#243945; overflow-wrap:anywhere; }
+.analysis-series-row { display:grid; grid-template-columns:minmax(95px,1fr) minmax(55px,1.35fr) 53px; gap:8px; align-items:center; margin:5px 0; color:#4c6070; font-size:12px; }
+.analysis-series-row span { overflow-wrap:anywhere; }
+.analysis-series-row strong { text-align:right; color:#243945; font-variant-numeric:tabular-nums; }
+.analysis-series-row .analysis-bar { height:8px; }
+.series-student .analysis-bar i { background:#186c9b; }
+.series-class .analysis-bar i { background:#a84c1c; }
+.series-general .analysis-bar i { background:#357b65; }
+.analysis-band .analysis-bar { height:6px; margin-bottom:7px; }
+.analysis-band .analysis-bar i { background:var(--band); }
+.analysis-band strong { font-size:17px; }
+.subject-matrix { table-layout:fixed; }
+.subject-matrix td, .subject-matrix th, .trial-ranking-table td { overflow-wrap:anywhere; }
+.subject-matrix small { display:block; margin-top:2px; color:#526472; font-size:11px; }
+.subject-matrix td strong { display:inline-block; border-radius:4px; padding:1px 5px; font-variant-numeric:tabular-nums; }
+.subject-matrix .status-low { color:#933b38; background:#fae5e2; }
+.subject-matrix .status-high { color:#216444; background:#ddf2e6; }
+.trial-ranking-report .table-wrap { margin-top:14px; }
+.trial-ranking-table { min-width:470px; font-variant-numeric:tabular-nums; }
+.trial-ranking-table tbody tr:nth-child(even) { background:#f6f9fa; }
+.trial-ranking-table td:first-child { color:#12685f; }
+.learning-feedback { margin-top:24px; padding-top:12px; border-top:1px solid #cddce0; color:#243945; }
+.learning-feedback .report-section-title { margin:0 0 12px; color:#173f48; }
+.learning-feedback p { margin:5px 0; font-size:13px; line-height:1.55; font-weight:400; overflow-wrap:anywhere; }
+.learning-feedback-item { padding:11px 0; border-top:1px solid #e2e9ed; }
+.learning-feedback-item:first-of-type { border-top:0; padding-top:0; }
+.learning-feedback-item h4 { margin:0 0 5px; color:#254f5b; font-size:14px; }
+.learning-summary,.learning-goals { padding:14px 16px; border:0; border-left:3px solid #287968; border-radius:5px; background:#eef6f2; }
+.learning-goals { border-left-color:#a96b28; background:#fcf5e9; }
+.learning-goals .learning-feedback-item { border-color:#dfd4bf; }
+.learning-feedback .learning-trigger { color:#785225; font-size:12px; }
+.learning-feedback .learning-target { font-weight:500; }
+#reportTopicBtn[hidden] { display:none; }
+.report-topic-dialog { width:min(640px, calc(100vw - 28px)); }
+.report-topic-dialog form { display:flex; flex-direction:column; max-height:calc(100dvh - 30px); }
+.report-topic-dialog .modal-body { min-height:0; max-height:none; }
+.report-topic-dialog .modal-foot { justify-content:flex-end; }
+.report-topic-dialog .modal-body > p { margin:0 0 12px; font-size:13px; }
+.report-topic-dialog #reportTopicTotals { margin-top:12px; }
+.report-topic-dialog #reportTopicError { margin:8px 0 0; color:#9a3528; }
+.report-topic-row { display:grid; grid-template-columns:minmax(115px,2fr) repeat(3,minmax(48px,1fr)) 38px; align-items:end; gap:7px; margin-bottom:10px; }
+.report-topic-row label { display:grid; gap:4px; margin:0; font-size:12px; }
+.report-topic-row input { min-width:0; width:100%; padding-inline:7px; }
 #reportsView .report-options { padding:14px 0; border-block:1px solid #dbe4e8; background:transparent; border-radius:0; }
 #reportsView .report-stage { margin-top:20px; background:#e7edf1; padding:24px; border-radius:8px; }
 #reportsView .report-card { border-radius:4px; box-shadow:0 4px 16px #243c4410; }
@@ -49,6 +105,10 @@
 .import-edit-grid { max-height:460px; overflow:auto; border:1px solid #dce5e9; border-radius:6px; }
 .import-edit-grid input { width:100%; min-width:62px; padding:8px; border:1px solid #cad7df; border-radius:4px; background:#fff; }
 .import-edit-grid input[type=checkbox] { width:20px; min-width:20px; }
+.import-source,.import-verified { display:block; margin-top:6px; max-width:220px; font-size:11px; overflow-wrap:anywhere; }
+.import-source summary { cursor:pointer; color:#286678; }
+.import-source code { white-space:pre-wrap; }
+.import-verified input[type=checkbox] { vertical-align:middle; min-height:20px; }
 .import-edit-grid .identity-input { min-width:110px; }
 .import-counts { display:flex; gap:4px; }
 .import-edit-grid td { vertical-align:top; }
@@ -61,16 +121,23 @@
 .exam-upload-workspace { padding:22px 0; }
 .exam-mapping { margin-top:20px; border-top:1px solid #dbe4e8; padding-top:18px; }
 .exam-mapping[hidden] { display:none; }
-.mapping-subject-row { display:grid; grid-template-columns:1.2fr 1fr 1fr 1fr 44px; gap:10px; align-items:end; margin:14px 0; }
+.mapping-subject-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) 44px; gap:10px; align-items:end; margin:14px 0; border-top:1px solid var(--line); padding-top:12px; }
 .mapping-subject-row label { display:flex; flex-direction:column; gap:7px; font-size:13px; }
+.mapping-subject-row label[hidden] { display:none; }
 .mapping-subject-row select { min-width:0; width:100%; }
-.mapping-subject-row button { height:44px; padding:0; }
+.mapping-subject-row button { grid-column:4; grid-row:1; height:44px; padding:0; }
 #reportsView .report-card.class-analysis-report { background:#fff; color:#243945; }
 #reportsView .report-card.class-analysis-report .report-header p { color:#637581; }
 #reportsView .report-card.class-analysis-report .report-table th { background:#eaf2f3; color:#355762; }
 #reportsView .report-card.class-analysis-report .report-table td { color:#243945; }
 #importReviewBody .review-grid { max-height:200px; overflow:auto; }
-#importReviewDialog { width:min(1200px,96vw); }
+#importReviewDialog { width:min(1200px,96vw); max-height:calc(100dvh - 24px); }
+#importReviewDialog[open] { display:flex; flex-direction:column; overflow:auto; }
+#importReviewDialog .modal-body { min-height:0; max-height:none; overscroll-behavior:contain; }
+#importReviewDialog :is(.modal-head,.modal-foot) { flex:none; }
+#importReviewDialog .modal-foot { flex-wrap:wrap; }
+#importReviewDialog .modal-foot .actions { gap:8px; }
+#importReviewBody .note-item p { margin:4px 0; font-size:13px; line-height:1.45; }
 #importReviewDialog .import-edit-grid table { min-width:740px; }
 .analysis-metric small,.analysis-subject strong { overflow-wrap:anywhere; }
 #importSummary:empty { display:none; }
@@ -80,11 +147,28 @@
   .analysis-metric strong { font-size:23px; }
   .analysis-distribution { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .analysis-subject { grid-template-columns:1fr 1fr 55px; gap:9px; }
+  .analysis-subject-chart { grid-template-columns:1fr; gap:9px; }
+  .analysis-series-row { grid-template-columns:minmax(76px,1fr) minmax(28px,1.1fr) 45px; gap:5px; font-size:11px; }
+  .analysis-chart-scroll .comparison-trend-chart { margin-top:4px; }
+  .subject-matrix { min-width:540px; }
+  [data-comparison-section] .report-table { min-width:600px; }
+  .trial-ranking-report .report-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .trial-ranking-report .report-kpi { padding:9px; }
+  .trial-ranking-report .report-kpi b { font-size:19px; }
+  .trial-ranking-table { min-width:0; table-layout:fixed; font-size:12px; }
+  .trial-ranking-table :is(th,td) { padding:6px 4px; overflow-wrap:anywhere; }
+  .trial-ranking-table th { font-size:11px; overflow-wrap:normal; }
+  .trial-ranking-table th:nth-child(1) { width:11%; }
+  .trial-ranking-table th:nth-child(2) { width:25%; }
+  .trial-ranking-table th:nth-child(3) { width:13%; }
+  .trial-ranking-table th:nth-child(4) { width:16%; }
+  .trial-ranking-table th:nth-child(5) { width:17%; }
   #reportsView .report-stage { padding:8px; }
   .report-mode-tabs { width:100%; }
   .report-mode-tabs button { flex:1; font-size:12px; padding:10px 8px; }
-  .mapping-subject-row { grid-template-columns:repeat(3,minmax(0,1fr)) 40px; }
-  .mapping-subject-row label:first-child { grid-column:1/-1; }
+  .mapping-subject-row { grid-template-columns:repeat(2,minmax(0,1fr)) 40px; }
+  .mapping-subject-row label:first-child { grid-column:1/3; }
+  .mapping-subject-row button { grid-column:3; }
   .exam-upload-header h3 { font-size:20px; }
   .class-analysis-report .report-header { grid-template-columns:1fr; }
   .analysis-report-score { align-items:flex-start; }
@@ -94,10 +178,28 @@
   #importReviewDialog .import-edit-grid tr { display:table-row; }
   #importReviewDialog .import-edit-grid td, #importReviewDialog .import-edit-grid th { display:table-cell; width:auto; padding:10px; border:1px solid #e1e8ec; }
   #importReviewDialog .import-edit-grid td:before { display:none; }
+  #importReviewDialog .modal-foot { display:grid; gap:8px; padding-block:10px; }
+  #importReviewDialog .modal-foot .actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #remapExamImportBtn { grid-column:1/-1; }
+  #importReviewDialog .modal-foot button { padding:8px 10px; }
+  #importReviewDialog .modal-foot input[type=checkbox] { min-height:20px; }
+  #importReviewDialog .import-edit-grid .identity-input { width:112px; }
+  #importReviewDialog .import-edit-grid [data-import-field="schoolNo"] { width:76px; min-width:76px; }
+}
+@media(max-width:480px) {
+  .report-topic-row { grid-template-columns:repeat(3,minmax(0,1fr)) 38px; }
+  .report-topic-row label:first-child { grid-column:1/-1; }
+  .learning-summary,.learning-goals { padding:11px 12px; }
 }
 @media print {
   .analysis-heading,.analysis-overview,.report-mode-tabs,.analysis-settings { display:none!important; }
   .analysis-chart-scroll { overflow:visible; }
   .analysis-chart-scroll svg { min-width:0; }
   #reportsView .report-stage { padding:0; background:#fff; }
+  .trial-ranking-table tr, .analysis-subject-group { break-inside:avoid; }
+  .trial-ranking-table, .subject-matrix { min-width:0; }
+  [data-comparison-section] .report-table { min-width:0; }
+  .analysis-subject-chart, .trial-ranking-report, .subject-matrix { print-color-adjust:exact; }
+  .learning-feedback-item,.learning-summary { break-inside:avoid; }
+  .learning-summary,.learning-goals { print-color-adjust:exact; }
 }

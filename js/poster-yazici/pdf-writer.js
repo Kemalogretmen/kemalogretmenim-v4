@@ -259,6 +259,27 @@
     return canvas;
   }
 
+  function registrationTicks(tile, layout) {
+    const { margin, printW, printH, overlap } = layout;
+    if (overlap <= 0 || margin < 3) return [];
+
+    const x0 = margin, x1 = margin + printW;
+    const y0 = margin, y1 = margin + printH;
+    const gap = Math.min(1.5, margin * 0.25);
+    const end = Math.min(gap + 4.5, margin - 0.5);
+    const ticks = [];
+    const vertical = x => ticks.push([x, y0 - gap, x, y0 - end], [x, y1 + gap, x, y1 + end]);
+    const horizontal = y => ticks.push([x0 - gap, y, x0 - end, y], [x1 + gap, y, x1 + end, y]);
+
+    // Both neighboring pages mark the same midpoint in the shared strip.
+    const midpoint = overlap / 2;
+    if (tile.hasOverlapLeft) vertical(x0 + midpoint);
+    if (tile.hasOverlapRight) vertical(x1 - midpoint);
+    if (tile.hasOverlapTop) horizontal(y0 + midpoint);
+    if (tile.hasOverlapBottom) horizontal(y1 - midpoint);
+    return ticks;
+  }
+
   /**
    * Build PDF vector operator stream for cut marks, registration ticks, and overlap alignment guides.
    */
@@ -295,29 +316,11 @@
           cmds.push(`${px(c.cx)} ${py(c.cy + c.dy * gap)} m ${px(c.cx)} ${py(c.cy + c.dy * (gap + markLen))} l S`);
         }
 
-        // Overlap alignment ticks in the white margin (so edges align to 0.1 mm!)
-        if (overlap > 0) {
-          cmds.push('0.55 w 0.85 0.46 0.02 RG'); // amber-orange alignment ticks
-          const tickLen = Math.min(4.5, Math.max(2, margin - gap - 0.5));
-          if (tile.hasOverlapRight) {
-            const ox = x1 - overlap;
-            cmds.push(`${px(ox)} ${py(y0 - gap)} m ${px(ox)} ${py(y0 - gap - tickLen)} l S`);
-            cmds.push(`${px(ox)} ${py(y1 + gap)} m ${px(ox)} ${py(y1 + gap + tickLen)} l S`);
-          }
-          if (tile.hasOverlapLeft) {
-            const ox = x0 + overlap;
-            cmds.push(`${px(ox)} ${py(y0 - gap)} m ${px(ox)} ${py(y0 - gap - tickLen)} l S`);
-            cmds.push(`${px(ox)} ${py(y1 + gap)} m ${px(ox)} ${py(y1 + gap + tickLen)} l S`);
-          }
-          if (tile.hasOverlapBottom) {
-            const oy = y1 - overlap;
-            cmds.push(`${px(x0 - gap)} ${py(oy)} m ${px(x0 - gap - tickLen)} ${py(oy)} l S`);
-            cmds.push(`${px(x1 + gap)} ${py(oy)} m ${px(x1 + gap + tickLen)} ${py(oy)} l S`);
-          }
-          if (tile.hasOverlapTop) {
-            const oy = y0 + overlap;
-            cmds.push(`${px(x0 - gap)} ${py(oy)} m ${px(x0 - gap - tickLen)} ${py(oy)} l S`);
-            cmds.push(`${px(x1 + gap)} ${py(oy)} m ${px(x1 + gap + tickLen)} ${py(oy)} l S`);
+        const ticks = registrationTicks(tile, layout);
+        if (ticks.length) {
+          cmds.push('0.55 w 0.85 0.46 0.02 RG');
+          for (const [ax, ay, bx, by] of ticks) {
+            cmds.push(`${px(ax)} ${py(ay)} m ${px(bx)} ${py(by)} l S`);
           }
         }
       } else {
@@ -500,32 +503,14 @@
         }
         ctx.stroke();
 
-        // Overlap alignment margin ticks
-        if (overlap > 0) {
-          const ov = overlap * scale;
-          const tLen = Math.min(4.5, Math.max(2, margin - 2)) * scale;
+        const ticks = registrationTicks(tile, layout);
+        if (ticks.length) {
           ctx.strokeStyle = '#D97706';
           ctx.lineWidth = Math.max(1.2, 0.25 * scale);
           ctx.beginPath();
-          if (tile.hasOverlapRight) {
-            const ox = x0 + wP - ov;
-            ctx.moveTo(ox, y0 - gap); ctx.lineTo(ox, y0 - gap - tLen);
-            ctx.moveTo(ox, y0 + hP + gap); ctx.lineTo(ox, y0 + hP + gap + tLen);
-          }
-          if (tile.hasOverlapLeft) {
-            const ox = x0 + ov;
-            ctx.moveTo(ox, y0 - gap); ctx.lineTo(ox, y0 - gap - tLen);
-            ctx.moveTo(ox, y0 + hP + gap); ctx.lineTo(ox, y0 + hP + gap + tLen);
-          }
-          if (tile.hasOverlapBottom) {
-            const oy = y0 + hP - ov;
-            ctx.moveTo(x0 - gap, oy); ctx.lineTo(x0 - gap - tLen, oy);
-            ctx.moveTo(x0 + wP + gap, oy); ctx.lineTo(x0 + wP + gap + tLen, oy);
-          }
-          if (tile.hasOverlapTop) {
-            const oy = y0 + ov;
-            ctx.moveTo(x0 - gap, oy); ctx.lineTo(x0 - gap - tLen, oy);
-            ctx.moveTo(x0 + wP + gap, oy); ctx.lineTo(x0 + wP + gap + tLen, oy);
+          for (const [ax, ay, bx, by] of ticks) {
+            ctx.moveTo(ax * scale, ay * scale);
+            ctx.lineTo(bx * scale, by * scale);
           }
           ctx.stroke();
         }
@@ -799,10 +784,12 @@
     const steps = [
       `1. Sayfaları sıra numarasıyla yazdırın (Bu kapak sayfasından sonra ${layout.includedCount} poster sayfası yer alır).`,
       layout.overlap > 0
-        ? `2. Her sayfanın kenar beyazlığını köşelerdeki kesim işaretlerinden kesin. Sağ/alt kenardaki ${layout.overlap} mm bindirme payını yapıştırma kulakçığı olarak bırakın.`
-        : '2. Her sayfanın beyaz kenar boşluklarını köşelerdeki kesim işaretlerinden düzgünce kesin.',
+        ? '2. Beyaz yazıcı kenarlarını kesin. Sağ ve alt kenarlardaki basılı bindirme payını bırakın.'
+        : '2. Beyaz yazıcı kenarlarını kesin.',
       layout.overlap > 0
-        ? '3. Komşu sayfanın kesilmiş kenarını kesikli hizalama çizgisine tam oturtup arka taraftan bantlayın veya yapıştırın.'
+        ? options.overlapGuides
+          ? '3. Sağdaki parçanın solunu ve alttaki parçanın üstünü kesikli çizgilere hizalayın. Sonra bantlayın.'
+          : '3. Komşu sayfalardaki tekrarlanan görsel şeritleri üst üste hizalayın. Sonra bantlayın.'
         : '3. Sayfaları yukarıdaki harita sırasına göre yan yana hizalayıp arka yüzünden kağıt bant ile birleştirin.'
     ];
 

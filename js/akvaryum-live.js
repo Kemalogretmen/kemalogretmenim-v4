@@ -5,6 +5,7 @@
  'use strict';
  function create({client,ownerId,onRevision=()=>{},onPicker=()=>{},onStatus=()=>{},now=Date.now,timeoutMs=12000}){
   let channel=null,connected=false,stopped=true,epoch=0,checking=null,lastCheck=0,revision=0;
+  let nextCheck=0,retryDelay=6000,socketConnected=false;
   const seen=new Map(),requests=new Map();
   const validPick=row=>Number.isSafeInteger(Number(row.sequence))&&Number(row.sequence)>0&&typeof row.pick_id==='string'&&typeof row.student_id==='string'&&
    /^\d{4}-\d{2}-\d{2}$/.test(row.pick_date)&&Number.isFinite(Date.parse(row.picked_at))&&Array.isArray(row.round_ids)&&row.round_ids.length<=60&&row.round_ids.every(id=>typeof id==='string');
@@ -22,14 +23,17 @@
    onPicker({...row,remaining:Math.max(0,Math.min(2400,2400-age)),expiresAt:now()+Math.max(0,15000-age)});
   }
   async function check(force=false){
-   if(stopped||checking||(!force&&connected&&now()-lastCheck<30000))return checking;
+   if(stopped||checking||now()<nextCheck||(!force&&connected&&now()-lastCheck<30000))return checking;
    const token=epoch;lastCheck=now();
    const work=(async()=>{
     try{const {data,error}=await request(client.rpc('aquarium_live_snapshot'));
      if(token!==epoch||stopped)return;if(error)throw Error('Anlık bağlantı kurulamadı · Otomatik kayıt kontrolü sürüyor.');
      const serverNow=Date.parse(data?.server_now);if(!Number.isFinite(serverNow)||!Array.isArray(data?.rows))throw Error('Invalid live snapshot');
      for(const row of data.rows)accept(row,serverNow);
-    }catch(e){if(token===epoch&&!stopped){connected=false;onStatus('Anlık bağlantı yok · Otomatik kayıt kontrolü sürüyor.',false);}}
+     const recovered=!connected&&socketConnected;connected=socketConnected;
+     retryDelay=6000;nextCheck=now()+(connected?30000:3000);
+     if(recovered)onStatus('Anlık bağlantı açık',true);
+    }catch(e){if(token===epoch&&!stopped){nextCheck=now()+retryDelay;retryDelay=Math.min(60000,retryDelay*2);connected=false;onStatus('Anlık bağlantı yok · Otomatik kayıt kontrolü sürüyor.',false);}}
    })();checking=work;try{await work;}finally{if(checking===work)checking=null;}
   }
   function start(){
@@ -38,11 +42,11 @@
    onStatus('Anlık bağlantı kuruluyor…',false);
    try{channel=client.channel('aquarium-owner-'+ownerId).on('postgres_changes',{event:'INSERT',schema:'public',table:'aquarium_live_state',filter:'owner_id=eq.'+ownerId},event=>{if(token===epoch&&!stopped)accept(event.new);})
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'aquarium_live_state',filter:'owner_id=eq.'+ownerId},event=>{if(token===epoch&&!stopped)accept(event.new);})
-    .subscribe(status=>{if(token!==epoch||stopped)return;connected=status==='SUBSCRIBED';onStatus(connected?'Anlık bağlantı açık':'Anlık bağlantı yok · Otomatik kayıt kontrolü sürüyor.',connected);if(connected)check(true);});
+    .subscribe(status=>{if(token!==epoch||stopped)return;const wasConnected=socketConnected;socketConnected=connected=status==='SUBSCRIBED';onStatus(connected?'Anlık bağlantı açık':'Anlık bağlantı yok · Otomatik kayıt kontrolü sürüyor.',connected);if(connected&&!wasConnected){nextCheck=0;retryDelay=6000;check(true);}});
    }catch(e){connected=false;onStatus('Anlık bağlantı yok · Otomatik kayıt kontrolü sürüyor.',false);}
    check(true);
   }
-  function stop(){stopped=true;epoch++;connected=false;const previous=channel;channel=null;checking=null;if(previous){try{Promise.resolve(client.removeChannel?client.removeChannel(previous):previous.unsubscribe()).catch(()=>{});}catch(_){}}}
+  function stop(){stopped=true;epoch++;connected=socketConnected=false;const previous=channel;channel=null;checking=null;if(previous){try{Promise.resolve(client.removeChannel?client.removeChannel(previous):previous.unsubscribe()).catch(()=>{});}catch(_){}}}
   async function draw(classId,requestId){
    if(stopped)throw Error('Anlık sınıf bağlantısı hazır değil.');
    const token=epoch;

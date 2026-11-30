@@ -4,7 +4,8 @@ const path = require('node:path');
 const os = require('node:os');
 const vm = require('node:vm');
 const { chromium, webkit } = require('playwright');
-const origin = process.env.AGENDA_ORIGIN || 'http://127.0.0.1:8776';
+const origin = process.env.AGENDA_ORIGIN || 'http://agenda.test';
+const root = path.resolve(__dirname, '../..');
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'agenda-exam-browser-'));
 let samples;
 if (process.env.AGENDA_EXAM_SAMPLE_DIR) {
@@ -15,8 +16,17 @@ if (process.env.AGENDA_EXAM_SAMPLE_DIR) {
   const context = vm.createContext({});
   vm.runInContext(fs.readFileSync('ogretmen-ajandasi/vendor/xlsx.full.min.js', 'utf8'), context);
   context.rows = [['Ad Soyad', 'Türkçe D', 'Türkçe Y', 'Türkçe B', 'Matematik D', 'Matematik Y', 'Matematik B'], ...Array.from({length:24}, (_,i) => [`Örnek Öğrenci ${String.fromCharCode(65+i)}`,8,1,1,5,0,0])];
-  const bytes = vm.runInContext(`(()=>{const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'Sonuç');return XLSX.write(wb,{type:'array',bookType:'xlsx'});})()`,context);
-  const file = path.join(folder, 'sinav.xlsx'); fs.writeFileSync(file, Buffer.from(bytes)); samples = [file];
+  const writeSample = name => {
+    const bytes = vm.runInContext(`(()=>{const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'Sonuç');return XLSX.write(wb,{type:'array',bookType:'xlsx'});})()`,context);
+    const file = path.join(folder, name);
+    fs.writeFileSync(file, Buffer.from(bytes));
+    return file;
+  };
+  samples = [writeSample('sinav.xlsx')];
+  const data = context.rows.slice(1);
+  context.rows = [['S.N.', 'Grp', 'Öğrenci', 'Ana Ders Listesi (15) LGS', 'Ana Ders Listesi (10) Tür.', 'Ana Ders Listesi (5) Mat'], ['', '', 'Ortalama'],
+    ...data.map(([name], index) => [index + 1, '2/B', (index + 101) + ' - ' + name, '13\n13 1', index === 0 ? '8\n8 O' : '8\n8 1', '5\n5 0'])];
+  samples.push(writeSample('yayinevi.xlsx'));
 }
 
 (async () => {
@@ -34,7 +44,10 @@ if (process.env.AGENDA_EXAM_SAMPLE_DIR) {
           const url = new URL(route.request().url());
           if (url.origin !== origin) return route.abort();
           if (/\/js\/(site|site-data|user-auth)\.js/.test(url.pathname)) return route.fulfill({body:'',contentType:'application/javascript'});
-          return route.continue();
+          if (process.env.AGENDA_ORIGIN) return route.continue();
+          const local = path.resolve(root, '.' + url.pathname + (url.pathname.endsWith('/') ? 'index.html' : ''));
+          return local.startsWith(root + path.sep) && fs.statSync(local, { throwIfNoEntry:false })?.isFile()
+            ? route.fulfill({path:local}) : route.fulfill({status:404});
         });
         await page.goto(origin + '/ogretmen-ajandasi/', {waitUntil:'load'});
         await page.locator('.nav [data-view="examsView"]').click();
@@ -47,10 +60,25 @@ if (process.env.AGENDA_EXAM_SAMPLE_DIR) {
         assert.equal(await page.evaluate(() => state.exams.length), 0);
         assert.match(await page.locator('#importReviewBody').textContent(), /500 puan üzerinden/);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth+1));
+        const modalBox = await page.locator('#importReviewDialog').boundingBox();
+        const confirmBox = await page.locator('#confirmImportReviewBtn').boundingBox();
+        assert.ok(confirmBox.y + confirmBox.height <= modalBox.y + modalBox.height + 1, 'approval stays visible in the footer');
         if (width === 390 && index === 0) await page.screenshot({path:path.join(folder, `review-${name}.png`)});
         await page.locator('#cancelImportReviewBtn').click();
         assert.equal(await page.evaluate(() => state.exams.length), 0);
         await page.locator('#importExamBtn').click();
+        await page.locator('#importReviewDialog[open]').waitFor();
+        if (path.basename(file) === 'yayinevi.xlsx') {
+          assert.equal(await page.locator('#confirmImportReviewBtn').isDisabled(), true);
+          await page.locator('[data-edit-import-row="0"] .import-source summary').click();
+          assert.match(await page.locator('[data-edit-import-row="0"] .import-source').innerText(), /8 O/);
+          for (const [field,value] of Object.entries({d:'8',y:'1',b:'1'})) {
+            await page.locator(`[data-edit-import-row="0"] [data-import-subject="TÜRKÇE"][data-import-field="${field}"]`).fill(value);
+          }
+          await page.locator('[data-recheck-import]').click();
+        }
+        assert.equal(await page.locator('#allowNewStudents').isChecked(), false);
+        await page.locator('#allowNewStudents').check();
         await page.locator('#confirmImportReviewBtn').click();
         assert.equal(await page.evaluate(() => state.students.length), 24);
         assert.equal(await page.evaluate(() => Object.keys(state.exams[0].results).length), 24);
