@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <script src="/js/site-theme.js?v=20261029" data-site-theme-bootstrap></script>
+  <script src="/js/platform-icons.js?v=20261030" data-platform-icons-script></script>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Saati Öğreniyorum · Kemal Öğretmenim</title>
+  <meta name="description" content="Akrep ve yelkovanı sürükleyin; saatleri, dakikaları ve öğleden önce/sonra ilişkisini birlikte keşfedin.">
+  <link rel="icon" href="/gorseller/logo.png">
+  <link rel="stylesheet" href="/css/style.css?v=20260926-dock-size-buttons">
+  <link rel="stylesheet" href="/css/site-theme.css?v=20261030-glass" data-site-theme-styles>
+  <link rel="stylesheet" href="/css/theme-control.css?v=20261029">
+  <link rel="stylesheet" href="/css/platform-icons.css?v=20261030" data-platform-icons-styles>
+  <link rel="stylesheet" href="/css/teacher-workspace.css?v=20261202">
+  <link rel="stylesheet" href="/css/teaching-clock.css?v=20261202">
+</head>
+<body class="teacher-workspace teaching-clock-page">
+  <main class="tools-page">
+    <header class="workspace-intro"><div><a class="clock-back" href="/ogretmen-araclari.html">← Öğretmen Araçları</a><span class="workspace-eyebrow">ZAMANI BİRLİKTE KEŞFEDİN</span><h1>Saati Öğreniyorum</h1><p>Akrep ve yelkovanı hareket ettirin. Zamanın nasıl ilerlediğini birlikte görün.</p></div></header>
+    <section id="teachingWorkspace" class="teaching-workspace" aria-label="Etkileşimli saat">
+      <div class="teaching-toolbar"><span class="hand-key"><b class="hour-key">Akrep · Saat</b><b class="minute-key">Yelkovan · Dakika</b></span><button type="button" id="clockFullscreen">Tam ekran</button></div>
+      <div class="teaching-layout">
+        <div class="clock-scene" id="clockScene" data-clock-theme="classic">
+          <svg class="clock-mascot" viewBox="0 0 440 440" aria-hidden="true">
+            <g class="owl-art"><path d="M45 175 Q10 30 140 65 M395 175 Q430 30 300 65" fill="#c9956f"/><ellipse cx="88" cy="314" rx="50" ry="85" fill="#c9956f"/><ellipse cx="352" cy="314" rx="50" ry="85" fill="#c9956f"/><path d="M197 368 L220 392 L243 368" fill="#e9ad4b"/></g>
+            <g class="space-art" fill="#e8c975"><path d="M45 58l6 14 16 2-12 10 3 16-13-8-14 8 4-16-12-10 16-2z"/><circle cx="390" cy="73" r="15"/><path d="M370 375l7 14 16 2-12 10 3 16-14-8-14 8 4-16-12-10 16-2z"/></g>
+          </svg>
+          <svg id="teachingClock" class="teaching-clock" viewBox="0 0 440 440" role="group" aria-label="Etkileşimli saat">
+            <defs><radialGradient id="teachFace"><stop stop-color="#fff"/><stop offset="1" stop-color="#f7f8fc"/></radialGradient></defs>
+            <circle class="clock-rim" cx="220" cy="220" r="185"/><circle class="clock-face" cx="220" cy="220" r="181"/>
+            <g id="clockTicks"></g><g id="clockNumbers"></g><g id="minuteHints"></g>
+            <g class="sun-art" aria-hidden="true"><circle cx="220" cy="220" r="86"/><path d="M188 237 Q220 265 252 237" fill="none"/></g>
+            <g id="hourHand" class="teaching-hand hour-hand" tabindex="0" role="slider" aria-label="Akrep: sağ ve sol oklarla saati değiştirin" aria-valuemin="0" aria-valuemax="11"><path d="M220 235 L220 122" class="hand-visible"/><path d="M220 237 L220 118" class="hand-hit"/></g>
+            <g id="minuteHand" class="teaching-hand minute-hand" tabindex="0" role="slider" aria-label="Yelkovan: sağ ve sol oklarla dakikayı değiştirin" aria-valuemin="0" aria-valuemax="59"><path d="M220 241 L220 66" class="hand-visible"/><path d="M220 243 L220 62" class="hand-hit"/></g>
+            <circle class="clock-center" cx="220" cy="220" r="10"/>
+          </svg>
+        </div>
+        <aside class="teaching-controls" aria-label="Saat ayarları">
+          <div class="teaching-readout"><span id="clockPeriodName">Öğleden önce</span><output id="clockDigital" aria-label="Dijital saat">09:00</output></div>
+          <label>Günün bölümü<select id="clockPeriod"><option value="am">Öğleden önce · 00–11</option><option value="pm">Öğleden sonra · 12–23</option></select></label>
+          <div class="clock-step-row"><button data-clock-step="-60" type="button">−1 saat</button><button data-clock-step="60" type="button">+1 saat</button><button data-clock-step="-5" type="button">−5 dk</button><button data-clock-step="5" type="button">+5 dk</button><button data-clock-step="-1" type="button">−1 dk</button><button data-clock-step="1" type="button">+1 dk</button></div>
+          <div class="clock-play-row"><button type="button" class="clock-primary" id="clockAdvance" aria-pressed="false">Zamanı ilerlet</button><button type="button" id="clockReset">09:00'a dön</button></div>
+          <small>İlerletme hızı: 1 saniyede 1 dakika.</small>
+          <label>Kadran işaretleri<select id="clockNumerals"><option value="numbers">Normal sayılar</option><option value="roman">Romen rakamları</option><option value="ticks">Yalnızca çizgiler</option><option value="dots">Noktalar</option></select></label>
+          <label>Saat tarzı<select id="clockTheme"><option value="classic">Klasik · sade</option><option value="sunshine">Güneşli gün</option><option value="owl">Bilge baykuş</option><option value="space">Uzay yolculuğu</option></select></label>
+          <label class="clock-check"><input type="checkbox" id="showMinuteHints" checked> Dakika ipuçları · 05, 10, 15…</label>
+          <label class="clock-check"><input type="checkbox" id="showClockDigital" checked> Dijital saati göster</label>
+        </aside>
+      </div>
+    </section>
+  </main>
+  <script src="/js/site-data.js"></script><script src="/js/site.js?v=20261030-icons"></script>
+  <script src="/js/teaching-clock.js?v=20261202"></script>
+</body>
+</html>

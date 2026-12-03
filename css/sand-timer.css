@@ -1,0 +1,16 @@
+.sand-timer-view{display:grid;justify-items:center;gap:10px;width:100%;--sand-color:#dda948}
+.sand-timer-model{position:relative;width:min(100%,340px);filter:drop-shadow(0 16px 18px #1e33421a)}
+.sand-glass{width:100%;height:auto;display:block}
+.sand-grain-canvas,.sand-glass-front{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.sand-grain-canvas{display:none}
+[data-sand-renderer="particles"] .sand-grain-canvas{display:block}
+[data-sand-renderer="particles"] :is(#sandUpper,#sandLower,#sandUpperGrain,#sandLowerGrain,#sandStream,#sandParticles){visibility:hidden}
+.sand-timer-readout{font:800 25px var(--font-display);color:var(--desk-ink);font-variant-numeric:tabular-nums}
+.timer-projection:not([data-view="sand"]) .sand-timer-view{display:none}
+.timer-projection[data-view="sand"] :is(.analog-clock,.analog-readout,.flip-display){display:none}
+[data-sand-style="brass"]{--sand-frame:#9e7537;--sand-frame-light:#edd79a}
+[data-sand-style="modern"]{--sand-frame:#52647b;--sand-frame-light:#b6c7d8}
+[data-sand-style="modern"] .sand-frame rect{rx:3px}
+.time-studio #timerStage:is(:fullscreen,.is-presenting) .sand-timer-model{width:min(100%,40dvh,420px)}
+.sand-mode-hint{margin:0;color:var(--desk-muted);font-size:12px;text-align:center}
+@media(max-width:600px){.sand-timer-model{width:min(100%,260px)}}

@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-function harness() {
+function harness(sampleLoad) {
  const html=fs.readFileSync('ogretmen/kronometre.html','utf8');
  const source=html.slice(html.indexOf('    function getActx()'),html.indexOf('    /* ── SEKMELER / TAM EKRAN'));
  let now=1000,frameId=0,rendered=0;const nodes=[],frames=new Map(),banner=new Set();
@@ -11,11 +11,14 @@ function harness() {
   resume(){return this.pending || Promise.resolve();}
   createOscillator(){const n={frequency:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){},disconnect(){},start(at){this.startAt=at;},stop(at){if(at===undefined)this.cancelled=true;else this.stopAt=at;}};nodes.push(n);return n;}
   createGain(){return {gain:{setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){},disconnect(){}};}
+  createBufferSource(){const n={connect(){},disconnect(){},start(at){this.startAt=at;},stop(at){if(at===undefined)this.cancelled=true;else this.stopAt=at;}};nodes.push(n);return n;}
  }
  const S={mode:'countdown',running:false,alarmOn:true,alarmVoice:'bell',cdTarget:10000,dispMs:10000,pausedAt:0,startedAt:0,frame:null,alarmIds:[],alarmNodes:[],alarmGeneration:0,alarmScheduled:false,alarmPreviewGeneration:0,alarmPreviewNodes:[]};
  const E={alarmBanner:{classList:{add:c=>banner.add(c),remove:c=>banner.delete(c)}},modeTabs:[]};
- const document={hidden:false};
- const ctx={S,E,document,window:{AudioContext},Date:{now:()=>now},Math,Promise,
+ const document={hidden:false,getElementById:()=>({textContent:''})};
+ const samples=require('../js/timer-alarm-samples');
+ const TimerAlarmSamples=sampleLoad?{has:samples.has,create:context=>Object.assign(samples.create(context),{load:sampleLoad})}:undefined;
+ const ctx={S,E,document,window:{AudioContext,TimerAlarmSamples},Date:{now:()=>now},Math,Promise,
   getInputMs:()=>10000,render:()=>rendered++,syncSteppers(){},clearTimeout(){},
   requestAnimationFrame:fn=>{frames.set(++frameId,fn);return frameId;},cancelAnimationFrame:id=>frames.delete(id)};
  vm.createContext(ctx);vm.runInContext(source,ctx);
@@ -61,4 +64,33 @@ test('switching to the siren reschedules the same deadline and stop silences it 
  h.advance(10000);h.updateTimerState();h.stopTimer();
  assert.ok(h.nodes.every(n=>n.cancelled));
  assert.equal(h.banner.has('show'),false);
+});
+for(const [voice,count,wave] of [['mechanical',96,'sine'],['alarm',12,'square']]) {
+ test(voice+' alarm starts at the deadline and stops on cancellation',async()=>{
+  const h=harness();h.S.alarmVoice=voice;h.startTimer();await Promise.resolve();
+  assert.equal(h.nodes.length,count);assert.equal(h.nodes[0].startAt,20);assert.equal(h.nodes[0].type,wave);
+  h.advance(10000);h.updateTimerState();assert.ok(h.banner.has('show'));
+  assert.equal(h.nodes.length,count);h.stopTimer();assert.ok(h.nodes.every(n=>n.cancelled));
+ });
+}
+const flush=async()=>{for(let i=0;i<8;i++)await Promise.resolve();};
+for(const voice of ['sample-clock','sample-bedside','sample-classic']){
+ test(voice+' schedules the actual recording once and stops it on reset',async()=>{
+  const buffer={duration:6},h=harness(async selected=>{assert.equal(selected,voice);return buffer;});
+  h.S.alarmVoice=voice;h.startTimer();await flush();
+  assert.equal(h.nodes.length,1);assert.equal(h.nodes[0].buffer,buffer);assert.equal(h.nodes[0].startAt,20);assert.equal(h.nodes[0].loop,true);
+  h.advance(10000);h.updateTimerState();await flush();assert.equal(h.nodes.length,1);
+  h.resetTimer();assert.equal(h.nodes[0].cancelled,true);
+ });
+}
+test('a recording decoded after pausing cannot start an old alarm',async()=>{
+ let resolve;const pending=new Promise(r=>resolve=r),h=harness(()=>pending);h.S.alarmVoice='sample-clock';
+ h.startTimer();await flush();h.pauseTimer();resolve({duration:6});await flush();assert.equal(h.nodes.length,0);
+});
+test('completion while a recording is loading queues only one alarm and starts it without a second deadline',async()=>{
+ let resolve,loads=0;const pending=new Promise(r=>resolve=r),h=harness(()=>{loads++;return pending;});h.S.alarmVoice='sample-clock';
+ h.startTimer();await flush();h.advance(12000);h.updateTimerState();await flush();
+ assert.equal(loads,1);assert.ok(h.banner.has('show'));resolve({duration:6});await flush();
+ assert.equal(h.nodes.length,1);assert.equal(h.nodes[0].startAt,10);
+ h.stopTimer();assert.equal(h.nodes[0].cancelled,true);
 });

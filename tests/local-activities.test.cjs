@@ -9,6 +9,7 @@ const pages = [
   'oyun/ritmik-yilan-3d.html',
   'ogretmen/poster-yazici.html',
   'ogretmen/kelime-avi.html',
+  'oyun/kum-atolyesi.html',
 ];
 
 test('Yerel etkinlikler ortak site görünümünü yükler ve bulut istemcisi başlatmaz', () => {

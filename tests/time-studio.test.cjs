@@ -12,7 +12,8 @@ function studioHarness(blockStorage=false, AudioContext, preferences) {
     Object.defineProperty(select,'value',{writable:true,value:select.querySelector('option').value});
   }
   window.AquariumSounds=require('../js/akvaryum-sounds.js');
-  if(AudioContext) window.AudioContext=AudioContext;
+  window.SandTimer=require('../js/sand-timer.js');
+  window.AudioContext=AudioContext;
   let now=Date.UTC(2026,10,4,9,15,30);
   class TestDate extends Date { constructor(...args){super(...(args.length?args:[now]));} static now(){return now;} }
   const data=new Map();
@@ -139,4 +140,42 @@ test('legacy dark default follows site theme, while a deliberate projection choi
   assert.equal(JSON.parse(h.data.get('kemal_time_studio_v1')).projectionBackground,'light');
   h.window.dispatchEvent(new h.window.Event('kemal:themechange'));
   assert.equal(stage.dataset.timerBackground,'light');
+});
+test('sand timer follows the countdown, freezes on pause, and empties at completion',()=>{
+  const h=studioHarness();
+  h.click('[data-timer-view="sand"]');
+  const model=h.q('#sandTimerModel');
+  assert.equal(model.dataset.remaining,'1.0000');
+  h.click('#startPauseBtn');h.advance(150000);h.tick();
+  assert.equal(model.dataset.remaining,'0.5000');
+  h.click('#startPauseBtn');
+  const frozen=h.q('#sandUpper').getAttribute('d');
+  h.advance(60000);h.tick();assert.equal(h.q('#sandUpper').getAttribute('d'),frozen);
+  h.click('#startPauseBtn');h.advance(150000);h.tick();
+  assert.equal(model.dataset.remaining,'0.0000');
+  assert.equal(h.q('#sandUpper').getAttribute('d'),'');
+  assert.notEqual(h.q('#sandLower').getAttribute('d'),'');
+  h.click('#resetBtn');assert.equal(model.dataset.remaining,'1.0000');
+  h.click('[data-mode="clock"]');assert.equal(h.q('#timerProjection').dataset.view,'digital');
+});
+test('sand color and frame style persist without changing the countdown',()=>{
+  const h=studioHarness();h.click('[data-timer-view="sand"]');h.click('#startPauseBtn');h.advance(2000);
+  for(const [selector,value] of [['#sandColor','#5aaccb'],['#sandStyle','brass'],['#sandPalette','rainbow']]){
+    const input=h.q(selector);input.value=value;input.dispatchEvent(new h.window.Event('input'));
+  }
+  h.click('#startPauseBtn');assert.equal(h.q('#bigDigitsMain').textContent,'04:58');
+  const saved=JSON.parse(h.data.get('kemal_time_studio_v1'));
+  assert.equal(saved.sandColor,'#5aaccb');assert.equal(saved.sandStyle,'brass');
+  assert.equal(saved.sandPalette,'rainbow');
+  const restored=studioHarness(false,undefined,saved);
+  assert.equal(restored.q('#sandTimerModel').dataset.sandStyle,'brass');
+  assert.equal(restored.q('#sandTimerView').style.getPropertyValue('--sand-color'),'#5aaccb');
+  assert.equal(restored.q('#sandAppearance').hidden,false);
+  assert.equal(restored.q('#sandTimerModel').dataset.sandPalette,'rainbow');
+});
+test('old synthesized alarm preferences migrate to supplied recordings',()=>{
+  for(const [old,voice] of [['mechanical','sample-clock'],['alarm','sample-classic']]){
+    const h=studioHarness(false,undefined,{alarmVoice:old});assert.equal(h.q('#timerAlarmVoice').value,voice);
+  }
+  assert.equal(studioHarness().q('#timerAlarmVoice').value,'sample-clock');
 });

@@ -1594,6 +1594,8 @@
       { uid: 'static:class-resources', title: 'Sınıf Kaynakları', href: '/sinif-kaynaklari.html', icon: '📚', gradeLabel: '1-8. Sınıf', subjectLabel: 'Doküman ve Çalışma', contentTypeLabel: 'Merkez' },
       { uid: 'static:smart-board', title: 'Akıllı Tahta', href: '/ogretmen/beyaztahta.html', icon: '🖊️', gradeLabel: 'Öğretmen', subjectLabel: 'Akıllı Tahta', contentTypeLabel: 'Araç' },
       { uid: 'static:tools', title: 'Öğretmen Araçları', href: '/ogretmen-araclari.html', icon: '⏱️', gradeLabel: 'Öğretmen', subjectLabel: 'Araçlar', contentTypeLabel: 'Sayfa' },
+      { uid: 'static:science-lab', title: 'Fen Laboratuvarı', href: '/ogretmen/fen-laboratuvari.html', icon: '🧪', gradeLabel: 'Genel', subjectLabel: 'Fen Bilimleri', contentTypeLabel: 'Merkez' },
+      { uid: 'static:digestion', title: 'Sindirim Sistemi Simülasyonu', href: '/ogretmen/sindirim-sistemi-3d.html', icon: '🧬', grades: ['7'], gradeLabel: '7. Sınıf', subjectLabel: 'Fen Bilimleri, İnsan Vücudu', contentTypeLabel: 'Simülasyon' },
       { uid: 'static:focus-strip', title: 'Odak Şeridi', href: '/ogretmen/odak-seridi.html', icon: '🎯', gradeLabel: 'Öğretmen', subjectLabel: 'Okuma Takibi', contentTypeLabel: 'Araç' },
       { uid: 'static:word-search', title: 'Kelime Avı Atölyesi', href: '/ogretmen/kelime-avi.html', icon: '🔎', gradeLabel: 'Öğretmen', subjectLabel: 'Bulmaca', contentTypeLabel: 'Araç' },
       { uid: 'static:poster-printer', title: 'Poster Yazıcı', href: '/ogretmen/poster-yazici.html', icon: '🖨️', gradeLabel: 'Öğretmen', subjectLabel: 'PDF ve Baskı', contentTypeLabel: 'Araç' },
@@ -2005,6 +2007,7 @@
     }).join('');
     const tools = [
       ['/ogretmen-araclari.html', 'Tüm öğretmen araçları'],
+      ['/ogretmen/fen-laboratuvari.html', 'Fen Laboratuvarı'],
       ['/ogretmen/akvaryum.html', 'Sınıf Akvaryumu'],
       ['/ogretmen/beyaztahta.html', 'Akıllı Tahta'],
       ['/ogretmen/matematik.html', 'Matematik Araçları'],

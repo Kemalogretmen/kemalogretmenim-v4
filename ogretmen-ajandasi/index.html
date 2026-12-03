@@ -2652,7 +2652,7 @@
 <link rel="stylesheet" href="/css/site-theme.css?v=20261030-glass" data-site-theme-styles>
 <link rel="stylesheet" href="/css/theme-control.css?v=20261029">
 <link rel="stylesheet" href="/css/platform-icons.css?v=20261030" data-platform-icons-styles>
-<link rel="stylesheet" href="analiz.css?v=20261126-feedback">
+<link rel="stylesheet" href="analiz.css?v=20261202-optik">
 <link rel="stylesheet" href="ajanda-gorunum.css">
 <link rel="stylesheet" href="ajanda-tema.css?v=20261111">
 <link rel="stylesheet" href="ajanda-masa.css?v=3">
@@ -2875,6 +2875,11 @@
       </section>
 
       <section id="examsView" class="content-view">
+        <div class="exam-entry-bar">
+          <button class="primary-btn" id="newOpticalExamBtn" type="button">Optik Sınav Oluştur</button>
+          <button class="ghost-btn" id="openManualExamBtn" type="button">Doğru / Yanlış / Boş Girişi</button>
+          <a class="exam-list-link" href="#savedExamsHeading">Kayıtlı Sınavlar</a>
+        </div>
         <div class="exam-upload-workspace">
           <div class="exam-upload-header"><h3>Sınav Sonuçlarını İçe Aktar</h3><span class="badge blue">XLSX · XLS · CSV</span></div>
           <div class="form-grid">
@@ -2886,6 +2891,7 @@
               <label for="examImportType">Sınav türü</label>
               <input id="examImportType" list="manualExamTypes" value="Deneme">
             </div>
+            <div class="field"><label for="examImportCategory">Kategori</label><select id="examImportCategory"></select></div>
             <div class="field">
               <label for="updateExamSelect">Kayıt biçimi</label>
               <select id="updateExamSelect">
@@ -2954,15 +2960,20 @@
           </div>
         </div>
 
-        <div class="panel" style="margin-top:16px">
-          <h3>Elle Deneme / Test / Sınav Ekle</h3>
+        <div class="panel manual-exam-panel" style="margin-top:16px">
+          <h3 id="manualExamHeading" tabindex="-1">Elle Sınav Girişi</h3>
           <div id="manualExamStatus" class="badge blue" role="status">Yeni sınav</div>
+          <div id="manualOpticalSteps" class="manual-optical-steps" role="group" aria-label="Optik sınav adımları" hidden>
+            <button id="manualOpticalKeyBtn" class="ghost-btn" type="button" aria-pressed="true">1. Sınav ve Cevap Anahtarı</button>
+            <button id="manualOpticalStudentsBtn" class="ghost-btn" type="button" aria-pressed="false" disabled>2. Öğrenci Optiği</button>
+          </div>
+          <div id="manualExamSettings">
           <div class="form-grid">
             <div class="field">
               <label for="manualClass">Sınıf</label>
               <select id="manualClass"></select>
             </div>
-            <div class="field">
+            <div class="field" id="manualStudentField">
               <label for="manualStudent">Öğrenci</label>
               <select id="manualStudent"></select>
             </div>
@@ -2975,6 +2986,8 @@
               <input id="manualExamType" list="manualExamTypes" value="Deneme">
               <datalist id="manualExamTypes"><option value="Deneme"><option value="Test"><option value="Yazılı"><option value="Kazanım değerlendirme"></datalist>
             </div>
+            <div class="field"><label for="manualExamCategory">Kategori</label><select id="manualExamCategory"></select></div>
+            <div class="field"><label for="manualEntryMode">Giriş biçimi</label><select id="manualEntryMode"><option value="counts">Doğru / Yanlış / Boş</option><option value="answers">Optik Form (Cevap anahtarı ve öğrenci şıkları)</option></select></div>
             <div class="field">
               <label for="manualExamDate">Tarih</label>
               <input id="manualExamDate" type="date">
@@ -2993,12 +3006,14 @@
               <label class="check-chip"><input id="manualShowRankings" type="checkbox" checked> Sıralama ve puanı göster</label>
             </div>
             <div class="field">
-              <label>Net hesabı</label>
-              <label class="check-chip"><input id="manualWrongPenalty" type="checkbox"> 3 yanlış 1 doğruyu götürsün</label>
+              <label for="manualPenaltyRule">Net hesabı</label>
+              <select id="manualPenaltyRule"><option value="0">Kesinti yok</option><option value="3">3 yanlış 1 doğruyu götürür</option><option value="4">4 yanlış 1 doğruyu götürür</option></select>
+              <input id="manualWrongPenalty" type="checkbox" hidden>
             </div>
             <div class="field full">
               <label for="manualSubjects">Dersler</label>
               <input id="manualSubjects" placeholder="Türkçe, Matematik, Hayat Bilgisi">
+              <div class="manual-subject-tools"><select id="manualSubjectPreset" aria-label="Hazır ders"><option>Türkçe</option><option>Matematik</option><option>Hayat Bilgisi</option><option>Fen Bilimleri</option><option>Sosyal Bilgiler</option><option>Din Kültürü ve Ahlak Bilgisi</option><option>İngilizce</option><option>BİLSEM / Genel Yetenek</option></select><button class="ghost-btn" id="addManualSubject" type="button">Ders ekle</button></div>
             </div>
             <div class="field full">
               <label for="manualSubjectPoints">Ders puanları (opsiyonel)</label>
@@ -3014,11 +3029,13 @@
             <button class="primary-btn" id="saveManualExamBtn">Sınavı Kaydet</button>
             <button class="ghost-btn" id="cancelManualExamBtn">Yeni Sınav / Vazgeç</button>
           </div>
+          </div>
           <div id="manualExamEntry" style="margin-top:12px"></div>
+          <div id="manualAnswerEntry" hidden></div>
         </div>
 
         <div class="panel" style="margin-top:16px">
-          <h3>Kayıtlı Sınavlar</h3>
+          <div class="exam-list-heading"><h3 id="savedExamsHeading">Kayıtlı Sınavlar</h3><label>Kategori<select id="examCategoryFilter"></select></label></div>
           <div id="examList"></div>
         </div>
       </section>
@@ -3796,6 +3813,6 @@
   <script src="../js/user-auth.js"></script>
   <script src="resmi-tatiller-veri.js"></script>
   <script src="resmi-tatiller.js"></script>
-  <script src="app.js?v=20261127-excel"></script>
+  <script src="app.js?v=20261202-optik"></script>
 </body>
 </html>

@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Sindirim Sistemi Simülasyonu · Kemal Öğretmenim</title>
+  <meta name="description" content="Sindirim sistemini etkileşimli 3B insan modeli ve 2B şema ile keşfet. Besinin yolunu izle, emilimi incele, etkinlik ve testleri çöz." />
+  <link rel="canonical" href="https://kemalogretmenim.com.tr/ogretmen/sindirim-sistemi-3d.html" />
+  <link rel="icon" href="/gorseller/logo.png" />
+  <script src="/js/site-theme.js?v=20261029" data-site-theme-bootstrap></script>
+  <script src="/js/platform-icons.js?v=20261030" data-platform-icons-script></script>
+  <link rel="stylesheet" href="/css/style.css?v=20260926-dock-size-buttons" />
+  <link rel="stylesheet" href="/css/site-theme.css?v=20261030-glass" data-site-theme-styles />
+  <link rel="stylesheet" href="/css/theme-control.css?v=20261029" />
+  <link rel="stylesheet" href="/css/platform-icons.css?v=20261030" data-platform-icons-styles />
+  <link rel="stylesheet" href="/css/sindirim-sistemi-3d.css?v=20261201" />
+</head>
+<body class="digestion-page" data-kemal-local="true">
+  <div id="kemalNavMount"></div>
+  <main id="main-content" class="digestion-workspace">
+  <a class="lab-return" href="/ogretmen/fen-laboratuvari.html">← Fen Laboratuvarı</a>
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">🧬</div>
+      <div>
+        <div class="brand-kicker">7. SINIF FEN BİLİMLERİ</div>
+        <h1 class="brand-title">Sindirim Sistemi Simülasyonu</h1>
+      </div>
+    </div>
+
+    <nav class="main-nav" role="tablist" aria-label="Bölümler">
+      <button class="nav-tab active" id="nav-sim" data-tab="sim" role="tab" aria-controls="tab-sim" aria-selected="true">
+        <span class="nav-ico" aria-hidden="true">🧊</span> Simülasyon
+      </button>
+      <button class="nav-tab" id="nav-lesson" data-tab="lesson" role="tab" aria-controls="tab-lesson" aria-selected="false" tabindex="-1">
+        <span class="nav-ico">📖</span> Konu Anlatımı
+      </button>
+      <button class="nav-tab" id="nav-activities" data-tab="activities" role="tab" aria-controls="tab-activities" aria-selected="false" tabindex="-1">
+        <span class="nav-ico">🧪</span> Etkinlikler <span class="nav-badge" id="navActBadge">0/6</span>
+      </button>
+      <button class="nav-tab" id="nav-tests" data-tab="tests" role="tab" aria-controls="tab-tests" aria-selected="false" tabindex="-1">
+        <span class="nav-ico">📝</span> Kavrama Testleri <span class="nav-badge" id="navTestBadge">0/5</span>
+      </button>
+    </nav>
+
+    <div class="header-actions">
+      <div class="progress-chip" title="Genel Öğrenme İlerlemesi">
+        <span class="progress-dot"></span>
+        <span id="overallProgressText">%0 Tamamlandı</span>
+      </div>
+      <button id="btnMute" class="icon-pill" title="Sesi Aç / Kapat" aria-label="Sessiz mod" aria-pressed="false">🔊</button>
+    </div>
+  </header>
+
+  <!-- ==================== TAB 1: 3D SİMÜLASYON ==================== -->
+  <section id="tab-sim" class="tab-panel active" role="tabpanel" aria-labelledby="nav-sim">
+    <div class="sim-layout">
+      <!-- LEFT: INTERACTIVE 3D WEBGL2 STAGE -->
+      <section class="stage-wrap" id="stageContainer">
+        <div class="stage-toolbar">
+        <div class="stage-top-left">
+          <div class="layer-mode-bar" id="layerModeBar" role="group" aria-label="Anatomik Görünüm Katmanları">
+            <button class="layer-btn active" data-view-mode="human" title="Gerçekçi tam insan görünümü ve yemek masası">
+              🧍 Tam İnsan Görünümü
+            </button>
+            <button class="layer-btn" data-view-mode="organs" title="Dış vücudu yarı şeffaf yaparak iç sindirim organlarını net göster">
+              🫁 Sindirim Organlarını Göster
+            </button>
+            <button class="layer-btn" data-view-mode="cutaway" title="Sindirim kanalını boyuna kesit ile açarak organ içini ve enzimleri izle">
+              🔪 Sindirim Organlarının İçini Göster
+            </button>
+          </div>
+          <div class="scene-mode-bar" role="group" aria-label="İnceleme konusu">
+            <button class="mode-btn active" data-scene="organism" aria-pressed="true">Sindirim Yolu</button>
+            <button class="mode-btn" data-scene="villus" aria-pressed="false">Villus ve Emilim</button>
+            <button class="mode-btn" data-scene="compare" aria-pressed="false">Fiziksel ve Kimyasal</button>
+          </div>
+          <div class="stage-hint" id="stageHint">
+            🍽️ Masadan bir besin seç ve "Besini Ye" düğmesine tıkla • 🖱️ Sürükle: 360° Döndür
+          </div>
+        </div>
+
+        <!-- Top-Right: Viewport Quick Controls -->
+        <div class="stage-top-right">
+          <div class="render-switch" role="group" aria-label="Model görünümü">
+            <button class="hud-btn" type="button" id="btnModel3D" aria-pressed="false">3B Model</button>
+            <button class="hud-btn active" type="button" id="btnModel2D" aria-pressed="true">2B Şema</button>
+          </div>
+          <button class="hud-btn active" id="btnToggleLabels" title="Model etiketlerini göster veya gizle" aria-pressed="true">🏷️ Etiketler</button>
+          <button class="hud-btn" id="btnToggleFollow" title="Kamera besinin hareketini izlesin" aria-pressed="false">🎥 Takip</button>
+          <button class="hud-btn" id="btnResetCam" title="Kamerayı Sıfırla">↺ Sıfırla</button>
+          <button class="hud-btn" id="btnFullscreen" title="Akıllı Tahta / Tam Ekran">⛶ Tam Ekran</button>
+        </div>
+        <p id="renderStatus" class="render-status" role="status" hidden></p>
+        </div>
+
+        <div class="stage-viewport">
+          <canvas id="glCanvas" tabindex="0" aria-label="Üç boyutlu sindirim sistemi. Ok tuşlarıyla döndür, artı ve eksiyle yakınlaştır." hidden></canvas>
+          <div id="digestionSchematic" class="digestion-schematic"></div>
+          <div id="labelsLayer" class="labels-layer" hidden></div>
+          <div id="foodLabelsLayer" class="labels-layer" hidden></div>
+          <div id="processCallout" class="process-callout hidden"></div>
+        </div>
+
+        <!-- Bottom Overlay 1: INTERACTIVE FOOD TABLE & DIGESTION DOCK -->
+        <div class="stage-bottom-dock" id="dockOrganism">
+          <!-- Food Type Selector Row + Eat Trigger -->
+          <div class="food-selector-row">
+            <span class="dock-label">🍽️ Masadan Besin Seç:</span>
+            <div class="food-pills" id="foodPills">
+              <button class="food-pill active" data-food="karbonhidrat">🍞 Karbonhidrat (Ekmek)</button>
+              <button class="food-pill" data-food="protein">🥩 Protein (Et &amp; Yumurta)</button>
+              <button class="food-pill" data-food="yag">🥑 Yağ (Tereyağı &amp; Avokado)</button>
+              <button class="food-pill" data-food="karma">🍽️ Karma Öğün</button>
+              <button class="food-pill" data-food="su_mineral">💧 Su &amp; Mineral</button>
+            </div>
+            <button class="eat-cta-btn" id="btnEatFood" title="Seçili besini tabaktan alıp yeme, çiğneme ve sindirim animasyonunu başlat">
+              🍴 Besini Ye
+            </button>
+          </div>
+
+          <!-- Timeline + Playback Controls -->
+          <div class="playback-row">
+            <div class="play-controls">
+              <button class="play-btn" id="btnPrevStop" title="Önceki Organ">⏮</button>
+              <button class="play-btn primary" id="btnPlayPause" title="Duraklat / Devam Et">▶ Devam / Oynat</button>
+              <button class="play-btn" id="btnNextStop" title="Sonraki Organ">⏭</button>
+              <button class="speed-btn" id="btnSpeed" title="Animasyon Hızı">1.0x</button>
+            </div>
+
+            <div class="timeline-wrap">
+              <div class="timeline-head">
+                <span id="liveCanalBadge" class="live-canal-badge" aria-live="polite">Besin seç ve yolculuğu başlat.</span>
+                <span id="liveEventSummary" class="live-event-summary">🍞 Karbonhidrat (Ekmek) seçili</span>
+              </div>
+              <input type="range" id="journeySlider" min="0" max="1000" value="0" class="journey-slider" aria-label="Besin yolculuğu zaman çizelgesi" />
+              <div class="timeline-stops">
+                <button data-jump="agiz">Ağız</button>
+                <button data-jump="yutak">Yutak</button>
+                <button data-jump="yemek_borusu">Yemek Borusu</button>
+                <button data-jump="mide">Mide</button>
+                <button data-jump="ince_bagirsak">İnce Bağırsak</button>
+                <button data-jump="kalin_bagirsak">Kalın Bağırsak</button>
+                <button data-jump="anus">Anüs</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Compact Enzyme Color Legend -->
+          <div class="enzyme-legend-row">
+            <span class="enz-chip cyan"><i></i> Tükürük / Pankreas Amilazı (Karbonhidrat)</span>
+            <span class="enz-chip violet"><i></i> Mide Pepsini / Tripsin (Protein)</span>
+            <span class="enz-chip emerald"><i></i> Safra (Yağ Fiziksel)</span>
+            <span class="enz-chip amber"><i></i> Pankreas Lipazı (Yağ Kimyasal)</span>
+          </div>
+        </div>
+
+        <!-- Bottom Overlay 2: VILLUS MICROSCOPE DOCK -->
+        <div class="stage-bottom-dock hidden" id="dockVillus">
+          <div class="micro-dock-inner">
+            <div>
+              <div class="micro-title">🔬 İnce Bağırsağın İç Yüzeyi</div>
+              <p class="micro-desc" id="villusLiveDesc">
+                <strong>Villuslar</strong> emilim yüzeyini artırır. Örneğin glikoz ve amino asitler kan kılcallarına, uzun zincirli yağların sindirim ürünlerinin çoğu ise önce lenf damarına geçer.
+              </p>
+              <div class="enzyme-legend-row absorption-legend" aria-label="3B modelde emilim yolları">
+                <span class="enz-chip cyan"><i></i> Mavi parçacıklar · Glikoz ve amino asitler → Kan</span>
+                <span class="enz-chip amber"><i></i> Sarı parçacıklar · Uzun zincirli yağların sindirim ürünleri → Lenf</span>
+              </div>
+            </div>
+            <div class="villus-toggle-group">
+              <button class="villus-mode-btn active" id="btnVillusNormal" aria-pressed="true">Villuslu Yüzey</button>
+              <button class="villus-mode-btn" id="btnVillusFlat" aria-pressed="false">Düz Yüzey</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Overlay 3: FİZİKSEL VS KİMYASAL 3D DOCK -->
+        <div class="stage-bottom-dock hidden" id="dockCompare">
+          <div class="compare-dock-grid">
+            <div class="compare-pill phys">
+              <strong>⚙️ SOL TARAF: FİZİKSEL (MEKANİK) SİNDİRİM</strong>
+              <span>Diş, kas hareketleri veya safra ile besin daha küçük parçalara ayrılır; <strong>temas yüzeyi artar</strong> ancak kimyasal yapısı değişmez!</span>
+            </div>
+            <div class="compare-pill chem">
+              <strong>⚗️ SAĞ TARAF: KİMYASAL SİNDİRİM</strong>
+              <span>Enzimler ve suyla bazı kimyasal bağlar kırılır. Büyük moleküllerden emilebilen daha küçük yapı taşları oluşur.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: GUIDED TOUR & ORGAN INSPECTOR PANEL -->
+      <aside class="inspector-panel">
+        <!-- Guided Tour Header -->
+        <div class="tour-header">
+          <div class="tour-top">
+            <span class="tour-kicker">🧭 REHBERLİ KONU TURU</span>
+            <span class="tour-counter" id="tourCounter">Adım 1 / 9</span>
+          </div>
+          <div class="tour-pills" id="tourPills"></div>
+          <div class="tour-nav-row">
+            <button class="tour-step-btn" id="btnTourPrev">◀ Önceki Organ</button>
+            <button class="tour-step-btn primary" id="btnTourNext">Sonraki Organ ▶</button>
+          </div>
+        </div>
+
+        <!-- Dynamic Organ Detail Content -->
+        <div class="inspector-body" id="inspectorBody"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: KONU ANLATIMI ==================== -->
+  <section id="tab-lesson" class="tab-panel" role="tabpanel" aria-labelledby="nav-lesson" hidden>
+    <div class="page-container">
+      <div class="hero-banner">
+        <div>
+          <span class="hero-tag">7. SINIF FEN BİLİMLERİ</span>
+          <h2>Sindirim Sistemi ve Sindirim Çeşitleri</h2>
+          <p>Besinlerin nasıl parçalandığını, organların görevini ve emilimi öğren. Organ kartından seçtiğin yapıyı modelde inceleyebilirsin.</p>
+        </div>
+        <button class="btn-cta" id="btnLessonJump3D">Besin Yolculuğunu İzle</button>
+      </div>
+
+      <!-- Bölüm 1: Sindirim ve Çeşitleri -->
+      <article class="lesson-section">
+        <div class="section-head">
+          <h3><span>1</span> Sindirim Nedir? Fiziksel ve Kimyasal Sindirim</h3>
+          <button class="btn-mini-3d" data-jump-scene="compare">Karşılaştırmayı Aç</button>
+        </div>
+        <div class="key-points-strip">
+          <div class="kp-card"><strong>Sindirim</strong>, besinlerin fiziksel olarak parçalanması ve büyük moleküllerin emilebilen yapı taşlarına ayrılmasıdır.</div>
+          <div class="kp-card"><strong>🔹 Enzim:</strong> Besinleri kimyasal olarak daha küçük yapı taşlarına ayıran özel salgılardır.</div>
+          <div class="kp-card"><strong>🔹 İki Çeşit:</strong> Sindirim; <strong>Fiziksel (Mekanik)</strong> ve <strong>Kimyasal</strong> olmak üzere iki şekilde gerçekleşir.</div>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="type-card physical">
+            <div class="type-head">
+              <span class="type-badge">⚙️ FİZİKSEL (MEKANİK) SİNDİRİM</span>
+            </div>
+            <div class="type-visual">
+              <div class="bread-whole">🥖</div>
+              <div class="arrow-label"><span>Çiğneme / Kas / Safra</span>→</div>
+              <div class="bread-slices">🍞🍞🍞</div>
+            </div>
+            <p>Besinlerin <strong>çiğneme, kas hareketleri ve safra sıvısı</strong> ile küçük parçalara ayrılması olayıdır. Enzim kullanılmaz, besinin kimyasal yapısı değişmez.</p>
+            <div class="highlight-note"><strong>🎯 Temel Amaç:</strong> Besinlerin temas yüzeyini artırarak <strong>kimyasal sindirimin daha kolay ve hızlı</strong> gerçekleşmesini sağlamaktır.</div>
+          </div>
+
+          <div class="type-card chemical">
+            <div class="type-head">
+              <span class="type-badge">⚗️ KİMYASAL SİNDİRİM</span>
+            </div>
+            <div class="type-visual">
+              <div class="bread-slices">🍞</div>
+              <div class="arrow-label"><span>Enzim + Su</span>→</div>
+              <div class="monomer-hexes">⬡ ⬡ ⬡ ⬡ ⬡</div>
+            </div>
+            <p>Enzimler ve su yardımıyla büyük besin molekülleri emilebilen küçük yapı taşlarına ayrılır.</p>
+            <div class="highlight-note"><strong>📍 Nerede Gerçekleşir?</strong> Yalnızca <strong>Ağız, Mide ve İnce Bağırsakta</strong> kimyasal sindirim olur!</div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Bölüm 2: Sindirim Kanalı Sıralaması ve 9 Organ Atlası -->
+      <article class="lesson-section">
+        <div class="section-head">
+          <h3><span>2</span> Besinin İzlediği Yol: Sindirim Kanalı ve Organlar</h3>
+        </div>
+        <div class="canal-chain" id="lessonCanalChain"></div>
+        <div class="organs-atlas-grid" id="lessonOrgansGrid"></div>
+      </article>
+
+      <!-- Bölüm 3: Yardımcı Organlar & Kimyasal Sindirim Tablosu -->
+      <article class="lesson-section">
+        <div class="section-head">
+          <h3><span>3</span> Sindirime Yardımcı Organlar ve Besinlerin Sindirim Yerleri</h3>
+        </div>
+        <div class="two-col-grid">
+          <div class="helper-box liver-box">
+            <div class="helper-title">
+              <span>🫁 Karaciğer &amp; Safra Kesesi</span>
+              <button class="btn-mini-3d" data-jump-organ="karaciger">Modelde Gör</button>
+            </div>
+            <ul>
+              <li><strong>Karaciğer</strong> tarafından üretilen <strong>safra salgısı</strong>, <strong>safra kesesinde</strong> depolanır.</li>
+              <li>Safra <strong>ince bağırsağa</strong> ulaşınca yağları küçük damlacıklara ayırır. Bu işlem yağların enzimlerle temas yüzeyini artırır.</li>
+              <li>Safra <strong>sindirim enzimi içermez</strong>. Yağ damlalarını küçülterek lipazın çalışmasını kolaylaştırır.</li>
+            </ul>
+          </div>
+
+          <div class="helper-box pancreas-box">
+            <div class="helper-title">
+              <span>🧪 Pankreas</span>
+              <button class="btn-mini-3d" data-jump-organ="pankreas">Modelde Gör</button>
+            </div>
+            <ul>
+              <li><strong>Pankreas</strong>, ürettiği <strong>pankreas öz suyunu</strong> bir kanalla <strong>ince bağırsağın ilk bölümüne</strong> gönderir.</li>
+              <li>Pankreas öz suyundaki enzimler <strong>karbonhidrat, protein ve yağların</strong> kimyasal sindirimine katılır.</li>
+              <li>Besinler sindirim kanalını izler. Karaciğer ve pankreas, ince bağırsağa salgı gönderen yardımcı organlardır.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <h4 class="sub-heading">📊 Besin İçeriklerine Göre Kimyasal Sindirimin Gerçekleştiği Organlar</h4>
+          <table class="curriculum-table">
+            <thead>
+              <tr>
+                <th>Besin İçeriği</th>
+                <th>Molekül Yapısı</th>
+                <th>Kimyasal Sindirim Başlar</th>
+                <th>Kimyasal Sindirim Tamamlanır</th>
+                <th>Görevli Salgılar</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>🍞 Nişasta</strong></td>
+                <td>Büyük moleküllü</td>
+                <td><span class="pill-org">Ağız</span></td>
+                <td><span class="pill-org purple">İnce bağırsak</span></td>
+                <td>Tükürük sıvısı, Pankreas öz suyu, Bağırsak öz suyu</td>
+              </tr>
+              <tr>
+                <td><strong>🥩 Protein</strong></td>
+                <td>Büyük moleküllü</td>
+                <td><span class="pill-org amber">Mide</span></td>
+                <td><span class="pill-org purple">İnce bağırsak</span></td>
+                <td>Mide öz suyu, Pankreas öz suyu, Bağırsak öz suyu</td>
+              </tr>
+              <tr>
+                <td><strong>🫒 Yağ</strong></td>
+                <td>Büyük moleküllü</td>
+                <td>Midede sınırlı sindirim</td>
+                <td><span class="pill-org purple">İnce bağırsak</span></td>
+                <td>Büyük bölümü ince bağırsakta pankreas lipazıyla gerçekleşir. Safra, yağları küçük damlacıklara ayırır.</td>
+              </tr>
+              <tr class="row-alert">
+                <td><strong>💧 Su, Vitamin &amp; Mineral</strong></td>
+                <td><strong>Küçük moleküllü</strong></td>
+                <td colspan="2"><span class="pill-org teal">SİNDİRİME UĞRAMAZ!</span></td>
+                <td>Çoğu ince bağırsaktan emilir. Kalın bağırsak da su ve bazı tuzları geri emer.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="caution-banner">
+          <div class="caution-ico">⚠️</div>
+          <div>
+            <strong>Su, vitamin ve mineraller</strong> önceden sindirilmeden emilebilir. Nişasta, protein ve yağların çoğu ise emilim öncesinde sindirilir.
+          </div>
+        </div>
+      </article>
+
+      <!-- Bölüm 4: Villuslar ve Emilim -->
+      <article class="lesson-section">
+        <div class="section-head">
+          <h3><span>4</span> İnce Bağırsakta Villuslar ve Emilim</h3>
+          <button class="btn-mini-3d" data-jump-scene="villus">Villus Modelini Aç</button>
+        </div>
+        <div class="villus-lesson-card">
+          <div class="villus-steps">
+            <div class="v-step"><span>1</span><strong>İnce Bağırsak</strong><small>Sindirim sisteminin en uzun organı</small></div>
+            <div class="v-arrow">→</div>
+            <div class="v-step"><span>2</span><strong>İç Kıvrımlar</strong><small>İç duvarı girintili çıkıntılıdır</small></div>
+            <div class="v-arrow">→</div>
+            <div class="v-step"><span>3</span><strong>Villuslar</strong><small>Çok sayıda parmaksı çıkıntı</small></div>
+            <div class="v-arrow">→</div>
+            <div class="v-step"><span>4</span><strong>Kan ve Lenf</strong><small>Farklı yapı taşları farklı yollar izler</small></div>
+          </div>
+          <p><strong>Villuslar</strong>, ince bağırsağın iç yüzeyindeki parmaksı çıkıntılardır. Emilim yüzeyini genişletirler. Glikoz ve amino asitler kan kılcallarına, uzun zincirli yağların sindirim ürünlerinin çoğu önce lenf damarlarına geçer.</p>
+        </div>
+      </article>
+      <p class="lesson-source">Modelde organ boyutları ve yolculuk süreleri anlatım için sadeleştirilmiştir. <a href="https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works">Kaynak: NIDDK sindirim sistemi rehberi</a></p>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: KONU SONU ETKİNLİKLERİ ==================== -->
+  <section id="tab-activities" class="tab-panel" role="tabpanel" aria-labelledby="nav-activities" hidden>
+    <div class="page-container">
+      <div class="section-intro">
+        <div>
+          <span class="hero-tag">PEKİŞTİRME ATÖLYESİ • 6 İNTERAKTİF ETKİNLİK</span>
+          <h2>Konu Sonu Etkinlikleri ve Sanal Laboratuvar</h2>
+          <p>Kitap etkinliklerini etkileşimli olarak çöz, anında bilimsel dönüt al ve sanal deney düzenekleriyle kendi gözlemlerini yap!</p>
+        </div>
+        <div class="act-score-pill" id="actMasterPill">Tamamlanan: 0 / 6</div>
+      </div>
+
+      <div class="activity-tabs" id="activityTabs">
+        <button class="act-tab active" data-act="1">1. Fiziksel (F) / Kimyasal (K)</button>
+        <button class="act-tab" data-act="2">2. Sindirim Kanalı Sıralama</button>
+        <button class="act-tab" data-act="3">3. Numaralı Model &amp; 10 Soru</button>
+        <button class="act-tab" data-act="4">4. Gruplandırma &amp; Besin Tablosu</button>
+        <button class="act-tab" data-act="5">5. Fabrika &amp; Villus Yarışı</button>
+        <button class="act-tab" data-act="6">6. Sanal Deney Laboratuvarı</button>
+      </div>
+
+      <div id="activityWorkspace" class="activity-workspace"></div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: KAVRAMA TESTLERİ (5 TEST × 10 SORU) ==================== -->
+  <section id="tab-tests" class="tab-panel" role="tabpanel" aria-labelledby="nav-tests" hidden>
+    <div class="page-container">
+      <!-- Test Dashboard View -->
+      <div id="testsDashboard">
+        <div class="section-intro">
+          <div>
+            <span class="hero-tag">KOLAYDAN ZORA 5 AŞAMA • TOPLAM 50 SORU</span>
+            <h2>Sindirim Sistemi Kavrama ve Beceri Temelli Testler</h2>
+            <p>Her biri <strong>10 sorudan</strong> oluşan 5 aşamalı testlerle temel kavramlardan deney analizi ve yeni nesil LGS tarzı sorulara adım adım ustalaş!</p>
+          </div>
+          <div class="act-score-pill" id="testsMasterPill">Tamamlanan Test: 0 / 5</div>
+        </div>
+
+        <div class="tests-grid" id="testsGrid"></div>
+      </div>
+
+      <!-- Active Quiz Runner View -->
+      <div id="quizRunner" class="quiz-runner hidden"></div>
+    </div>
+  </section>
+
+  </main>
+  <script defer src="/js/site.js?v=20261124-local"></script>
+  <script defer src="/js/sindirim-sistemi-3d/math3d.js?v=20261201"></script>
+  <script defer src="/js/sindirim-sistemi-3d/audio.js?v=20261201"></script>
+  <script defer src="/js/sindirim-sistemi-3d/anatomy3d.js?v=20261201"></script>
+  <script defer src="/js/sindirim-sistemi-3d/engine3d.js?v=20261201"></script>
+  <script defer src="/js/sindirim-sistemi-3d/data-content.js?v=20261201"></script>
+  <script defer src="/js/sindirim-sistemi-3d/data-activities.js?v=20261201"></script>
+  <script defer src="/js/sindirim-sistemi-3d/data-tests.js?v=20261201"></script>
+  <script defer src="/js/sindirim-sistemi-3d/schematic.js?v=20261201"></script>
+  <script defer src="/js/sindirim-sistemi-3d/app.js?v=20261201"></script>
+</body>
+</html>

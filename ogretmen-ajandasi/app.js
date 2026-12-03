@@ -8,6 +8,7 @@
     const CLOUD_BACKUP_STORE = "snapshots";
     const SYSTEM_LOGO_SRC = "assets/kemal-kocar-logo-2025.png";
     const AVERAGE_RANKING = "__trial_average__";
+    const examCategories = { general: "Genel deneme", individual: "Bireysel deneme", bilsem: "BİLSEM denemesi", subject: "Ders bazlı değerlendirme", other: "Diğer sınavlar" };
     const taskTypes = { prep: "Ders hazırlığı", homework: "Ödev", meeting: "Veli görüşmesi", admin: "Okul işleri", other: "Diğer" };
     const attendanceStatuses = { present: "Geldi", absent: "Gelmedi", excused: "İzinli", sick: "Hasta", late: "Geç" };
     const attendanceLayouts = ["photos", "cards", "list"];
@@ -54,6 +55,8 @@
     let manualDraft = {};
     let manualDraftClassId = null;
     let manualDraftDirty = false;
+    let manualAnswerDraft = null;
+    let manualOpticalStage = 'key';
     let calendarDraftId = null;
     let taskDraft = null;
     let trackingTab = "tasks";
@@ -115,6 +118,11 @@
     function bindElements() {
       ['newCalendarNoteBtn','calendarComposer','selectedDayTitle','calendarSelectedCount'].forEach(id=>{els[id]=document.getElementById(id);});
       ['mappingClass', 'mappingSchool', 'mappingProvince'].forEach(id => { els[id] = document.getElementById(id); });
+      ['manualExamCategory','examImportCategory','examCategoryFilter','manualEntryMode','manualPenaltyRule','manualAnswerEntry','manualSubjectPreset','addManualSubject']
+        .forEach(id => { els[id] = document.getElementById(id); });
+      ['newOpticalExamBtn','openManualExamBtn','manualExamHeading','manualOpticalSteps','manualOpticalKeyBtn','manualOpticalStudentsBtn','manualExamSettings','manualStudentField']
+        .forEach(id => { els[id] = document.getElementById(id); });
+      renderExamCategoryOptions();
       ["reportTopicBtn", "reportTopicDialog", "reportTopicForm", "closeReportTopics", "reportTopicStudent",
         "reportTopicExam", "reportTopicSubject", "reportTopicTotals", "reportTopicRows", "addReportTopic", "reportTopicError"
       ].forEach(id => { els[id] = document.getElementById(id); });
@@ -274,9 +282,13 @@
       els.confirmImportReviewBtn.addEventListener("click", commitPendingImport);
       els.prepareManualExamBtn.addEventListener("click", renderManualExamEntry);
       els.saveManualExamBtn.addEventListener("click", saveManualExam);
+      els.newOpticalExamBtn.addEventListener('click', () => startManualExam('answers'));
+      els.openManualExamBtn.addEventListener('click', () => startManualExam('counts'));
+      els.manualOpticalKeyBtn.addEventListener('click', () => setManualOpticalStage('key'));
+      els.manualOpticalStudentsBtn.addEventListener('click', openManualOpticalStudents);
       els.cancelManualExamBtn.addEventListener("click", () => {
         if (!canDiscardManualExam()) return;
-        resetManualExam(); renderManualExamSelectors();
+        resetManualExam(); renderManualExamSelectors(); renderManualExamEntry();
       });
       els.manualClass.addEventListener("change", () => {
         if (!finishClassEditing()) { els.manualClass.value = state.activeClassId; return; }
@@ -288,8 +300,18 @@
         renderManualExamEntry();
       });
       els.manualStudent.addEventListener("change", renderManualExamEntry);
-      [els.manualSubjects, els.manualSubjectPoints, els.manualMaxScore, els.manualWrongPenalty].forEach(input => {
-        input.addEventListener("change", renderManualExamEntry);
+      els.examCategoryFilter.addEventListener('change', renderExams);
+      els.manualExamCategory.addEventListener('change', changeManualExamCategory);
+      els.manualEntryMode.addEventListener('change', changeManualEntryMode);
+      els.addManualSubject.addEventListener('click', addManualSubject);
+      els.manualPenaltyRule.addEventListener('change', () => {
+        els.manualWrongPenalty.checked = els.manualPenaltyRule.value === '3';
+        refreshManualScores();
+        queueManualExamSave();
+      });
+      els.manualSubjects.addEventListener("input", renderManualExamEntry);
+      [els.manualSubjectPoints, els.manualMaxScore, els.manualWrongPenalty].forEach(input => {
+        input.addEventListener("input", refreshManualScores);
       });
       [els.manualSubjects, els.manualSubjectPoints, els.manualMaxScore, els.manualWrongPenalty,
         els.manualExamName, els.manualExamType, els.manualExamDate, els.manualExamScope, els.manualShowRankings].forEach(input => {
@@ -298,7 +320,7 @@
       });
       window.addEventListener('beforeunload', event => {
         flushFormSaves();
-        if (!pendingFormSaves.size && !localSaveError && !failedPlannerBackup) return;
+        if (!pendingFormSaves.size && !manualDraftDirty && !localSaveError && !failedPlannerBackup) return;
         event.preventDefault();
         event.returnValue = '';
       });
@@ -788,7 +810,7 @@
       }
       if (cloudSync.loading || cloudSync.saving || cloudSync.applyingRemote) return false;
       flushFormSaves();
-      if (pendingFormSaves.size || localSaveError || failedPlannerBackup) {
+      if (pendingFormSaves.size || manualDraftDirty || localSaveError || failedPlannerBackup) {
         if (options.manual) toast("Tamamlanmamış veya kaydedilememiş değişiklikler var. Önce onları tamamlayın ya da yedek alın.");
         return false;
       }
@@ -900,7 +922,7 @@
         throw new Error("Buluttaki ajanda kaydı geçerli görünmüyor.");
       }
       if (cloudSync.applyingRemote) return false;
-      if (pendingFormSaves.size || localSaveError || failedPlannerBackup) {
+      if (pendingFormSaves.size || manualDraftDirty || localSaveError || failedPlannerBackup) {
         throw new Error("Kaydedilmemiş değişiklikler nedeniyle bulut sürümü yüklenmedi. Cihazdaki kayıt korunuyor.");
       }
       const userId = cloudSync.userId;
@@ -917,7 +939,7 @@
           await writeCloudRecovery(backupOwner, snapshot, backupOwner === userId ? row : null);
         }
         if (userId !== cloudSync.userId || client !== cloudSync.client) return false;
-        if (pendingFormSaves.size || localSaveError || failedPlannerBackup || localStorage.getItem(ownerKey) !== owner ||
+        if (pendingFormSaves.size || manualDraftDirty || localSaveError || failedPlannerBackup || localStorage.getItem(ownerKey) !== owner ||
             localStorage.getItem(STORE_KEY) !== storedAgenda ||
             localStorage.getItem(LESSON_PLANNER_STORE_KEY) !== storedPlanner ||
             JSON.stringify(snapshot) !== JSON.stringify(buildCloudSnapshot())) {
@@ -1847,6 +1869,8 @@
       state.exams.forEach((exam) => {
         ids.forEach((id) => {
           if (exam.results) delete exam.results[id];
+          if (exam.answerSheet?.answers) delete exam.answerSheet.answers[id];
+          if (exam.targetStudentId === id) delete exam.targetStudentId;
           if (exam.topicEvidence) delete exam.topicEvidence[id];
         });
         if (Array.isArray(exam.participants)) {
@@ -2540,16 +2564,22 @@
         if (version !== examImportVersion || classId !== state.activeClassId) return;
         if (!parsed.students.length) throw new Error("Öğrenci satırı bulunamadı.");
 
-        const existing = selectedExam || state.exams.find((exam) => exam.classId === state.activeClassId && exam.name === examName);
+        const category = els.examImportCategory.value || 'general';
+        const existing = selectedExam || activeExams().find(exam => exam.name === examName && examCategory(exam) === category);
+        if (existing && (existing.answerSheet || examCategory(existing) === 'individual')) throw new Error('Bu sınavı kayıtlı sınavlardan Düzenle ile güncelleyin.');
         const maxScore = toNumberOrNull(els.examMaxScore.value);
         if (!isFiniteNumber(maxScore) || maxScore <= 0) throw new Error('Toplam puan sıfırdan büyük bir sayı olmalı.');
         const scoring = scoringOptionsFromInputs(parsed.subjects, els.examSubjectPoints.value, els.examWrongPenalty.checked, maxScore);
+        if (selectedExam && normalizeScoringOptions(selectedExam.scoring).penaltyDivisor === 4 && els.examWrongPenalty.checked) {
+          scoring.penaltyDivisor = 4;
+        }
         if (els.examSubjectPoints.value.trim() && Object.keys(scoring.subjectPoints).length !== parsed.subjects.length) throw new Error('Ders puanları yazıyorsanız her derse puan girin. Yalnız toplam puanı belirtmek için Toplam puan alanını kullanıp ders puanlarını boş bırakın.');
         if (existing && !confirm("Bu isimde bir sınav zaten var. Tamam derseniz mevcut sınav güncellenir ve yeni Excel verileri aynı sınava işlenir.")) return;
 
         pendingImport = buildImportPlan(parsed, {
           name: examName,
           type: (!selectedExam && existing?.type) || cleanName(els.examImportType?.value) || "Deneme",
+          category,
           date: els.examDate.value || today(),
           sourceFile: file.name,
           scope: els.examScope.value,
@@ -2766,7 +2796,7 @@
             <span class="badge red">${plan.missingStudents.length} Excel'de yok</span>
             <span class="badge gold">${scored} sonuçlu kayıt</span>
             <span class="badge blue">${scopeLabel(plan.meta.scope)} kıyas havuzu: ${plan.participants.length}</span>
-            ${plan.meta.scoring?.wrongPenalty ? `<span class="badge red">3 yanlış 1 doğru</span>` : ""}
+            ${plan.meta.scoring?.penaltyDivisor ? `<span class="badge red">${plan.meta.scoring.penaltyDivisor} yanlış 1 doğru</span>` : ""}
             ${plan.meta.scoring?.pointTotal ? `<span class="badge gold">Puanlı: ${formatNumber(plan.meta.scoring.pointTotal)} puan</span>` : `<span class="badge gold">${formatNumber(plan.meta.scoring?.maxScore || 100)} puan üzerinden değerlendirme</span>`}
           </div>
         </div>
@@ -2857,6 +2887,7 @@
         classId: state.activeClassId,
         name: pendingImport.meta.name,
         type: pendingImport.meta.type,
+        category: pendingImport.meta.category,
         date: pendingImport.meta.date,
         sourceFile: pendingImport.meta.sourceFile,
         scope: pendingImport.meta.scope,
@@ -2880,6 +2911,7 @@
       els.excelFile.value = "";
       els.examName.value = "";
       if (els.examImportType) els.examImportType.value = "Deneme";
+      els.examImportCategory.value = "general";
       els.updateExamSelect.value = "";
       pendingImport = null;
       els.importReviewDialog.close();
@@ -2895,6 +2927,7 @@
       }
       exam.date = payload.date || exam.date;
       exam.type = payload.type || exam.type;
+      exam.category = payload.category || exam.category;
       exam.scope = payload.scope || exam.scope || "class";
       exam.showRankings = payload.showRankings;
       exam.scoring = normalizeScoringOptions(payload.scoring || exam.scoring);
@@ -3852,8 +3885,10 @@
         }
       });
       const pointTotal = Object.values(subjectPoints).reduce((sum, item) => sum + item, 0);
+      const penaltyDivisor = scoring.penaltyDivisor === 4 ? 4 : scoring.penaltyDivisor === 3 || (scoring.penaltyDivisor === undefined && scoring.wrongPenalty) ? 3 : 0;
       return {
-        wrongPenalty: !!scoring.wrongPenalty,
+        wrongPenalty: penaltyDivisor > 0,
+        penaltyDivisor,
         subjectPoints,
         pointTotal,
         maxScore: Number.isFinite(Number(scoring.maxScore)) && Number(scoring.maxScore) > 0 ? Number(scoring.maxScore) : 100,
@@ -3910,7 +3945,7 @@
         const y = Number(item.y) || 0;
         const b = Number(item.b) || 0;
         const questionCount = d + y + b;
-        const rawNet = options.wrongPenalty ? d - (y / 3) : d;
+        const rawNet = options.penaltyDivisor ? d - (y / options.penaltyDivisor) : d;
         const net = Math.max(0, rawNet);
         const percent = questionCount ? (net * 100) / questionCount : null;
         const rawPercent = questionCount ? (d * 100) / questionCount : null;
@@ -4013,9 +4048,112 @@
     function examScoringSummary(exam) {
       const scoring = normalizeScoringOptions(exam.scoring);
       const parts = [];
-      if (scoring.wrongPenalty) parts.push("3Y=1D");
+      if (scoring.penaltyDivisor) parts.push(`${scoring.penaltyDivisor}Y=1D`);
       parts.push(`${formatNumber(scoring.pointTotal || scoring.maxScore)} puanlık`);
       return parts.length ? ` · ${parts.join(" · ")}` : "";
+    }
+
+    function examCategory(exam) {
+      if (Object.hasOwn(examCategories, exam?.category)) return exam.category;
+      const label = normalize(exam?.type || '');
+      if (/\bBILSEM\b/.test(label)) return 'bilsem';
+      if (/\bBIREYSEL\b/.test(label)) return 'individual';
+      if (/\b(DERS BAZLI|KAZANIM)\b/.test(label)) return 'subject';
+      return !label || /\bDENEME\b/.test(label) ? 'general' : 'other';
+    }
+
+    function renderExamCategoryOptions() {
+      const options = Object.entries(examCategories).map(([key, value]) => `<option value="${key}">${value}</option>`).join('');
+      els.manualExamCategory.innerHTML = options;
+      els.examImportCategory.innerHTML = Object.entries(examCategories).filter(([key]) => key !== 'individual')
+        .map(([key, value]) => `<option value="${key}">${value}</option>`).join('');
+      els.examCategoryFilter.innerHTML = '<option value="">Tüm kategoriler</option>' + options;
+    }
+
+    function manualIndividual() {
+      return els.manualExamCategory.value === 'individual';
+    }
+
+    function manualOptical() {
+      return els.manualEntryMode.value === 'answers';
+    }
+
+    function focusManualExam() {
+      els.manualExamHeading.focus({ preventScroll: true });
+      els.manualExamHeading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function startManualExam(mode) {
+      if (!canDiscardManualExam()) return;
+      resetManualExam();
+      els.manualEntryMode.value = mode;
+      renderManualExamSelectors();
+      renderManualExamEntry();
+      focusManualExam();
+    }
+
+    function renderManualOpticalSteps() {
+      const optical = manualOptical();
+      const marking = optical && manualOpticalStage === 'students';
+      els.manualExamSettings.hidden = marking;
+      els.manualOpticalSteps.hidden = !optical;
+      els.manualStudentField.hidden = optical && !manualIndividual();
+      els.prepareManualExamBtn.hidden = optical;
+      els.saveManualExamBtn.hidden = optical;
+      els.manualExamHeading.textContent = optical ? 'Optik Sınav Girişi' : 'Elle Sınav Girişi';
+      els.manualOpticalKeyBtn.setAttribute('aria-pressed', String(!marking));
+      els.manualOpticalStudentsBtn.setAttribute('aria-pressed', String(marking));
+      els.manualOpticalStudentsBtn.disabled = !editingManualExamId;
+    }
+
+    function setManualOpticalStage(stage) {
+      manualOpticalStage = stage;
+      if (stage === 'students' && !els.manualStudent.value) els.manualStudent.value = activeStudents()[0]?.id || '';
+      renderManualExamEntry();
+      focusManualExam();
+    }
+
+    function openManualOpticalStudents() {
+      if (manualOpticalStage === 'students') return;
+      if (saveManualExam({ keepOpen: true, keyOnly: true })) setManualOpticalStage('students');
+    }
+
+    function refreshManualScores() {
+      if (manualOptical()) {
+        if (els.manualAnswerEntry.querySelector('.manual-results-summary')) updateManualAnswerStatus();
+      } else if (els.manualExamEntry.querySelector('.manual-results-summary')) updateManualExamTotals();
+    }
+
+    function addManualSubject() {
+      const subject = canonicalExamSubject(els.manualSubjectPreset.value || els.manualSubjectPreset.selectedOptions?.[0]?.textContent);
+      const subjects = parseSubjectList(els.manualSubjects.value);
+      if (!subject || subjects.some(item => normalize(item) === normalize(subject))) return;
+      els.manualSubjects.value = [...subjects, subject].join(', ');
+      renderManualExamEntry();
+      queueManualExamSave();
+    }
+
+    function changeManualExamCategory() {
+      collectManualExamDraft();
+      if (!editingManualExamId && els.manualExamCategory.value === 'bilsem' &&
+        !Object.values(manualAnswerDraft?.keys || {}).some(key => /[^_]/.test(key)) &&
+        !Object.values(manualDraft).some(row => Object.values(row).some(item => Object.values(item).some(value => value !== ''))) &&
+        /^(?:Türkçe, Matematik, Hayat Bilgisi)?$/.test(els.manualSubjects.value.trim())) {
+        els.manualSubjects.value = 'BİLSEM / Genel Yetenek';
+      }
+      renderManualExamSelectors();
+      if (manualIndividual()) els.manualShowRankings.checked = false;
+      renderManualExamEntry();
+      queueManualExamSave();
+    }
+
+    function changeManualEntryMode() {
+      collectManualExamDraft();
+      manualOpticalStage = 'key';
+      els.manualExamEntry.innerHTML = '';
+      renderManualExamSelectors();
+      renderManualExamEntry();
+      queueManualExamSave();
     }
 
     function resetManualExam() {
@@ -4024,7 +4162,16 @@
       editingManualExamId = null;
       manualDraft = {};
       manualDraftClassId = null;
+      manualAnswerDraft = null;
+      manualOpticalStage = 'key';
       els.manualExamEntry.innerHTML = "";
+      els.manualAnswerEntry.replaceChildren();
+      els.manualAnswerEntry.hidden = true;
+      els.manualExamEntry.hidden = false;
+      els.manualExamCategory.value = 'general';
+      els.manualEntryMode.value = 'counts';
+      els.manualEntryMode.disabled = false;
+      els.manualPenaltyRule.value = '0';
       els.manualExamName.value = "";
       els.manualExamType.value = "Deneme";
       els.manualExamDate.value = today();
@@ -4037,6 +4184,7 @@
       els.saveManualExamBtn.textContent = "Sınavı Kaydet";
       els.saveManualExamBtn.disabled = false;
       els.manualExamStatus.textContent = "Yeni sınav";
+      renderManualOpticalSteps();
     }
 
     function canDiscardManualExam() {
@@ -4046,6 +4194,11 @@
 
     function queueManualExamSave() {
       manualDraftDirty = true;
+      if (manualOptical()) {
+        clearFormSave('exam');
+        els.manualExamStatus.textContent = 'Kaydedilmemiş değişiklikler';
+        return;
+      }
       queueFormSave("exam", () => saveManualExam({ automatic: true }));
     }
 
@@ -4054,9 +4207,15 @@
       const current = els.manualStudent.value;
       els.manualClass.innerHTML = state.classes.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(classLabel(item))}</option>`).join("");
       els.manualClass.value = state.activeClassId;
-      els.manualStudent.innerHTML = `<option value="__all__">Tüm sınıf</option>` + activeStudents().map(student =>
+      const single = manualIndividual() || manualOptical();
+      const target = manualIndividual() && manualOptical() ? activeExams().find(exam => exam.id === editingManualExamId)?.targetStudentId : '';
+      const roster = activeStudents().filter(student => !target || student.id === target);
+      els.manualStudent.innerHTML = (single ? '<option value="">Öğrenci seçin</option>' : '<option value="__all__">Tüm sınıf</option>') + roster.map(student =>
         `<option value="${escapeHtml(student.id)}">${escapeHtml(fullName(student))}</option>`).join("");
-      if (activeStudents().some(student => student.id === current)) els.manualStudent.value = current;
+      if (roster.some(student => student.id === (target || current))) els.manualStudent.value = target || current;
+      els.manualStudent.disabled = !!target;
+      els.manualExamScope.disabled = manualIndividual();
+      els.manualShowRankings.disabled = manualIndividual();
     }
 
     function collectManualExamDraft() {
@@ -4078,7 +4237,8 @@
       }
       const maxScore = Number(els.manualMaxScore.value || 500);
       if (!hasPoints && (!Number.isFinite(maxScore) || maxScore <= 0)) throw new Error("Toplam puan sıfırdan büyük olmalı.");
-      return scoringOptionsFromInputs(subjects, els.manualSubjectPoints.value, els.manualWrongPenalty.checked, maxScore);
+      return normalizeScoringOptions({ subjectPoints: points, maxScore,
+        penaltyDivisor: Number(els.manualPenaltyRule.value) || (els.manualWrongPenalty.checked ? 3 : 0) });
     }
 
     function manualExamResults(subjects, scoring) {
@@ -4101,37 +4261,325 @@
       return results;
     }
 
+    function syncManualAnswerDraft(subjects) {
+      manualAnswerDraft ||= { choices: 4, keys: {}, answers: {} };
+      for (const subject of subjects) {
+        if (!Object.hasOwn(manualAnswerDraft.keys, subject)) manualAnswerDraft.keys[subject] = '_'.repeat(subject.includes('BİLSEM') ? 20 : 10);
+      }
+      return manualAnswerDraft;
+    }
+
+    function evaluateManualAnswers(subjects, scoring, draft = syncManualAnswerDraft(subjects)) {
+      if (subjects.length > 20) throw new Error('En fazla 20 ders ekleyin.');
+      const choices = draft.choices === 3 ? 'ABC' : draft.choices === 5 ? 'ABCDE' : 'ABCD';
+      const keys = Object.fromEntries(subjects.map(subject => {
+        const key = draft.keys[subject];
+        if (typeof key !== 'string' || !key.length || key.length > 100 || ![...key].every(letter => choices.includes(letter))) {
+          throw new Error(subject + ': Cevap anahtarındaki tüm soruları işaretleyin.');
+        }
+        return [subject, key];
+      }));
+      const results = {};
+      const answers = {};
+      for (const student of activeStudents()) {
+        const row = draft.answers[student.id] || {};
+        const counts = {};
+        const marked = {};
+        for (const subject of subjects) {
+          const value = row[subject];
+          if (!value || /^_+$/.test(value)) continue;
+          if (typeof value !== 'string' || value.length !== keys[subject].length || ![...value].every(letter => letter === '-' || choices.includes(letter))) {
+            throw new Error(fullName(student) + ' / ' + subject + ': İşaretlenmemiş soruları tamamlayın veya boş olarak işaretleyin.');
+          }
+          const tally = { d: 0, y: 0, b: 0 };
+          [...value].forEach((letter, index) => tally[letter === '-' ? 'b' : letter === keys[subject][index] ? 'd' : 'y']++);
+          counts[subject] = tally;
+          marked[subject] = value;
+        }
+        if (Object.keys(counts).length) {
+          results[student.id] = makeResult(counts, scoring);
+          answers[student.id] = marked;
+        }
+      }
+      return { results, answerSheet: { choices: choices.length, keys, answers } };
+    }
+
+    function opticalStudentProgress(subjects, row, keys, choices) {
+      const allowed = 'ABCDE'.slice(0, choices) + '-';
+      return subjects.map(subject => {
+        const total = keys[subject].length;
+        const marked = [...(row?.[subject] || '')].slice(0, total).filter(letter => allowed.includes(letter)).length;
+        return { subject, total, marked };
+      });
+    }
+
+    function manualOpticalRoster() {
+      return activeStudents().filter(student => !manualIndividual() || student.id === els.manualStudent.value);
+    }
+
+    function opticalStudentHasChanges(id, persisted) {
+      const previous = persisted?.[id] || {};
+      const next = manualAnswerDraft.answers[id] || {};
+      return [...new Set([...Object.keys(previous), ...Object.keys(next)])].some(subject =>
+        (previous[subject] || '').replace(/_+$/, '') !== (next[subject] || '').replace(/_+$/, ''));
+    }
+
+    function renderManualAnswerEntry() {
+      const subjects = parseSubjectList(els.manualSubjects.value).slice(0, 20);
+      const draft = syncManualAnswerDraft(subjects);
+      const student = activeStudents().find(item => item.id === els.manualStudent.value);
+      const subject = subjects.includes(draft.activeSubject) ? draft.activeSubject : subjects[0];
+      draft.activeSubject = subject;
+      const wrap = els.manualAnswerEntry;
+      if (!subject) {
+        wrap.innerHTML = '<div class="empty">Cevap anahtarı için en az bir ders ekleyin.</div>';
+        els.saveManualExamBtn.disabled = true;
+        return;
+      }
+      const key = draft.keys[subject];
+      const answer = student && draft.answers[student.id]?.[subject] || '_'.repeat(key.length);
+      const marking = manualOpticalStage === 'students';
+      const controls = `<div class="manual-answer-controls">
+        <label>Ders<select data-manual-answer-subject>${subjects.map(name => `<option value="${escapeHtml(name)}" ${name === subject ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('')}</select></label>
+        <label>Soru sayısı<input data-manual-answer-count type="number" min="1" max="100" step="1" value="${key.length}"></label>
+        <label>Şık sayısı<select data-manual-choice-count>${[3,4,5].map(count => `<option value="${count}" ${draft.choices === count ? 'selected' : ''}>${count}</option>`).join('')}</select></label>
+      </div>`;
+      const roster = manualOpticalRoster();
+      const index = roster.indexOf(student);
+      const exam = state.exams.find(item => item.id === editingManualExamId);
+      const status = '<p class="manual-results-summary" role="status"></p>';
+      if (!marking) {
+        wrap.innerHTML = `<div class="optical-key-heading"><h4>Cevap Anahtarı</h4><span data-optical-key-progress></span></div>
+          ${controls}${manualQuestionGrid('key', key, draft.choices, subject)}
+          ${status}<button class="primary-btn" type="button" data-save-optical-key>Cevap Anahtarını Kaydet ve Optiği Aç</button>`;
+      } else {
+        const saved = exam?.answerSheet?.answers || {};
+        const savedCount = roster.filter(item => Object.hasOwn(saved, item.id)).length;
+        const progress = opticalStudentProgress(subjects, draft.answers[student?.id], draft.keys, draft.choices);
+        wrap.innerHTML = `<div class="optical-workspace"><div class="optical-roster">
+          <div class="optical-roster-head"><h4>Öğrenciler</h4><span>${savedCount} / ${roster.length} kayıtlı</span></div>
+          <div class="optical-roster-list">${roster.map(item => {
+            const savedStatus = opticalStudentHasChanges(item.id, saved) ? 'Taslak' : Object.hasOwn(saved, item.id) ? 'Kaydedildi' : 'Bekliyor';
+            return `<button class="optical-roster-button" type="button" data-optical-student="${escapeHtml(item.id)}" aria-pressed="${student === item}"><span><strong>${escapeHtml(fullName(item))}</strong><small>${item.schoolNo ? 'No: ' + escapeHtml(item.schoolNo) : ''}</small></span><small class="optical-roster-status" data-optical-status="${escapeHtml(item.id)}">${savedStatus}</small></button>`;
+          }).join('') || '<p class="empty">Bu sınıfta henüz öğrenci yok.</p>'}</div></div>
+          <div class="optical-sheet">
+            <div class="manual-answer-student"><h4 tabindex="-1" data-optical-sheet-heading>${student ? escapeHtml(fullName(student)) : 'Öğrenci Optiği'}</h4>
+              ${student ? `<span>${index + 1} / ${roster.length}</span>` : ''}</div>
+            ${student ? `<div class="optical-subject-tabs" role="group" aria-label="Ders seçimi">${progress.map(item => `<button class="ghost-btn" type="button" data-optical-subject="${escapeHtml(item.subject)}" aria-pressed="${item.subject === subject}">${escapeHtml(item.subject)} <small data-optical-subject-progress>${item.marked}/${item.total}</small></button>`).join('')}</div>
+              ${manualQuestionGrid('student', answer, draft.choices, subject)}${status}
+              <div class="actions optical-student-actions">
+                <button class="primary-btn" type="button" data-save-manual-answers>Öğrenci Sonucunu Kaydet</button>
+                ${index >= 0 && index < roster.length - 1 ? '<button class="ghost-btn" type="button" data-save-next-optical>Kaydet ve Sonraki Öğrenci</button>' : ''}
+                ${Object.hasOwn(saved, student.id) ? '<button class="ghost-btn" type="button" data-remove-optical-result>Sonucu kaldır</button>' : ''}
+              </div>` : '<p class="manual-answer-empty">Optiği açmak için bir öğrenci seçin.</p>'}
+          </div></div>`;
+      }
+      wrap.onchange = event => {
+        if (event.target.matches('[data-manual-answer-subject]')) draft.activeSubject = event.target.value;
+        else if (event.target.matches('[data-manual-answer-count], [data-manual-choice-count]')) {
+          const count = Number(wrap.querySelector('[data-manual-answer-count]').value);
+          const choices = Number(wrap.querySelector('[data-manual-choice-count]').value);
+          const hasAnswers = Object.values(draft.answers).some(row => Object.entries(row).some(([name, value]) => (choices !== draft.choices || name === subject) && /[^_]/.test(value)));
+          if (!Number.isInteger(count) || count < 1 || count > 100 || hasAnswers) {
+            event.target.value = event.target.matches('[data-manual-answer-count]') ? key.length : draft.choices;
+            toast(hasAnswers ? 'Soru veya şık sayısını değiştirmeden önce ilgili öğrenci cevaplarını temizleyin.' : 'Soru sayısı 1 ile 100 arasında olmalı.');
+            return;
+          }
+          draft.choices = choices;
+          const allowed = 'ABCDE'.slice(0, choices);
+          for (const name of subjects) draft.keys[name] = [...draft.keys[name]].map(letter => allowed.includes(letter) ? letter : '_').join('');
+          draft.keys[subject] = draft.keys[subject].slice(0, count).padEnd(count, '_');
+          queueManualExamSave();
+        } else return;
+        renderManualAnswerEntry();
+      };
+      wrap.onclick = event => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        if (button.hasAttribute('data-save-optical-key')) {
+          openManualOpticalStudents();
+          return;
+        }
+        if (button.hasAttribute('data-optical-student')) {
+          openManualStudentSheet(button.dataset.opticalStudent);
+          return;
+        }
+        if (button.hasAttribute('data-optical-subject')) {
+          draft.activeSubject = button.dataset.opticalSubject;
+          renderManualAnswerEntry();
+          wrap.querySelector('[data-optical-subject][aria-pressed="true"]')?.focus({ preventScroll: true });
+          return;
+        }
+        if (student && button.matches('[data-save-manual-answers], [data-save-next-optical], [data-remove-optical-result]')) {
+          const remove = button.hasAttribute('data-remove-optical-result');
+          if (remove && !confirm('Bu öğrencinin kayıtlı sonucu kaldırılsın mı?')) return;
+          if (!saveManualExam({ keepOpen: true, studentOnly: student.id, remove })) return;
+          if (button.hasAttribute('data-save-next-optical') && roster[index + 1]) openManualStudentSheet(roster[index + 1].id);
+          else renderManualAnswerEntry();
+          toast(remove ? 'Öğrenci sonucu kaldırıldı.' : 'Öğrenci sonucu kaydedildi.');
+          return;
+        }
+        const group = button.closest('[data-answer-grid]');
+        if (!group) return;
+        const isKey = group.dataset.answerGrid === 'key';
+        if (!isKey && !student) return;
+        const row = isKey ? draft.keys : (draft.answers[student.id] ||= {});
+        if (button.hasAttribute('data-answer-quick')) {
+          const raw = group.querySelector('input').value.toUpperCase().replace(/[\s,;]+/g, '');
+          const allowed = 'ABCDE'.slice(0, draft.choices) + (isKey ? '' : '-');
+          if (raw.length !== key.length || [...raw].some(letter => !allowed.includes(letter))) {
+            toast(`Tam ${key.length} geçerli işaret girin.`);
+            return;
+          }
+          row[subject] = raw;
+        } else if (button.hasAttribute('data-answer-clear')) {
+          if (!isKey && /[^_]/.test(row[subject] || '') && !confirm('Bu dersteki öğrenci cevapları temizlensin mi?')) return;
+          row[subject] = '_'.repeat(key.length);
+        }
+        else if (button.hasAttribute('data-answer-blanks')) row[subject] = (row[subject] || '_'.repeat(key.length)).replaceAll('_', '-');
+        else if (button.hasAttribute('data-answer-choice')) {
+          const line = button.closest('[data-question]');
+          const position = Number(line.dataset.question);
+          const value = button.dataset.answerChoice;
+          const current = (row[subject] || '_'.repeat(key.length)).padEnd(key.length, '_');
+          const selected = current[position] === value ? '_' : value;
+          row[subject] = current.slice(0, position) + selected + current.slice(position + 1);
+          line.querySelectorAll('[data-answer-choice]').forEach(item => item.setAttribute('aria-pressed', String(item.dataset.answerChoice === selected)));
+          queueManualExamSave();
+          updateManualAnswerStatus();
+          return;
+        } else return;
+        queueManualExamSave();
+        renderManualAnswerEntry();
+      };
+      updateManualAnswerStatus();
+    }
+
+    function openManualStudentSheet(id) {
+      if (!manualOpticalRoster().some(student => student.id === id)) return;
+      els.manualStudent.value = id;
+      const subjects = parseSubjectList(els.manualSubjects.value);
+      const draft = syncManualAnswerDraft(subjects);
+      draft.activeSubject = opticalStudentProgress(subjects, draft.answers[id], draft.keys, draft.choices)
+        .find(item => item.marked < item.total)?.subject || subjects[0];
+      renderManualAnswerEntry();
+      const heading = els.manualAnswerEntry.querySelector('[data-optical-sheet-heading]');
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function manualQuestionGrid(kind, value, choiceCount, title) {
+      const isKey = kind === 'key';
+      const choices = [...'ABCDE'.slice(0, choiceCount), ...(isKey ? [] : ['-'])];
+      const count = [...value].filter(letter => letter !== '_').length;
+      return `<section class="manual-question-section" data-answer-grid="${kind}"><h4>${escapeHtml(title)}</h4>
+        <div class="manual-answer-quick"><input maxlength="280" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="${isKey ? 'Cevap anahtarı' : 'Öğrenci cevapları'} hızlı giriş" placeholder="${isKey ? 'Örn. ABCDAB' : 'Örn. AB-DAB (boş: -)'}">
+        <button class="ghost-btn" type="button" data-answer-quick>Uygula</button><button class="ghost-btn" type="button" data-answer-clear>Temizle</button>
+        ${isKey ? '' : '<button class="ghost-btn" type="button" data-answer-blanks>Kalanları boş bırak</button>'}</div>
+        <small data-answer-progress>${count} / ${value.length} işaretli</small>
+        <div class="manual-question-grid">${[...value].map((letter, index) => `<div class="manual-question" style="--bubble-count:${choices.length}" role="group" aria-label="${index + 1}. soru" data-question="${index}">
+          <span>${index + 1}.</span>${choices.map(choice => `<button type="button" data-answer-choice="${choice}" aria-pressed="${letter === choice}"${choice === '-' ? ' aria-label="Boş"' : ''}>${choice === '-' ? '–' : choice}</button>`).join('')}</div>`).join('')}</div>
+        </section>`;
+    }
+
+    function updateManualAnswerStatus() {
+      const wrap = els.manualAnswerEntry;
+      const draft = manualAnswerDraft;
+      const subject = draft.activeSubject;
+      const count = draft.keys[subject].length;
+      const studentId = els.manualStudent.value;
+      const row = draft.answers[studentId] || {};
+      const marking = manualOpticalStage === 'students';
+      const keyButton = wrap.querySelector('[data-save-optical-key]');
+      const summary = wrap.querySelector('.manual-results-summary');
+      const indicator = wrap.querySelector('[data-answer-progress]');
+      if (indicator) indicator.textContent = `${[...(marking ? row[subject] || '' : draft.keys[subject])].filter(letter => letter !== '_').length} / ${count} işaretli`;
+      if (!summary) return;
+      const allSubjects = parseSubjectList(els.manualSubjects.value);
+      const subjects = allSubjects.slice(0, 20);
+      const progress = opticalStudentProgress(subjects, row, draft.keys, draft.choices);
+      if (!marking) {
+        const ready = subjects.filter(name => !draft.keys[name].includes('_')).length;
+        wrap.querySelector('[data-optical-key-progress]').textContent = `${ready} / ${subjects.length} ders hazır`;
+      } else {
+        wrap.querySelectorAll('[data-optical-subject-progress]').forEach((item, index) => {
+          item.textContent = `${progress[index].marked}/${progress[index].total}`;
+        });
+        const persisted = state.exams.find(exam => exam.id === editingManualExamId)?.answerSheet?.answers || {};
+        const activeStatus = wrap.querySelector('[data-optical-student][aria-pressed="true"] [data-optical-status]');
+        if (activeStatus) activeStatus.textContent = opticalStudentHasChanges(studentId, persisted) ? 'Taslak' : Object.hasOwn(persisted, studentId) ? 'Kaydedildi' : 'Bekliyor';
+      }
+      try {
+        if (allSubjects.length > subjects.length) throw new Error('En fazla 20 ders ekleyin.');
+        if (manualIndividual() && !manualOpticalRoster().length) throw new Error('Bireysel deneme için bir öğrenci seçin.');
+        const incomplete = marking && progress.find(item => item.marked !== item.total);
+        if (incomplete) throw new Error(`${incomplete.subject}: ${incomplete.total - incomplete.marked} soru henüz işaretlenmedi.`);
+        const { results } = evaluateManualAnswers(subjects, manualExamScoring(subjects), { ...draft, answers: marking ? { [studentId]: row } : {} });
+        const item = results[studentId]?.total;
+        summary.textContent = item ? `${item.d} doğru · ${item.y} yanlış · ${item.b} boş · ${formatNet(item.net)} net · ${formatPercent(item.percent)} başarı` :
+          'Cevap anahtarı hazır.';
+        els.saveManualExamBtn.disabled = false;
+      } catch (error) {
+        summary.textContent = error.message;
+        els.saveManualExamBtn.disabled = true;
+      }
+      if (keyButton) keyButton.disabled = els.saveManualExamBtn.disabled;
+      wrap.querySelectorAll('[data-save-manual-answers], [data-save-next-optical]').forEach(button => {
+        button.disabled = els.saveManualExamBtn.disabled;
+      });
+    }
+
     function renderManualExamEntry() {
       collectManualExamDraft();
       manualDraftClassId = state.activeClassId;
+      renderManualOpticalSteps();
+      els.manualAnswerEntry.hidden = !manualOptical();
+      els.manualExamEntry.hidden = manualOptical();
+      if (manualOptical()) {
+        els.manualExamEntry.replaceChildren();
+        renderManualAnswerEntry();
+        return;
+      }
       const students = activeStudents().filter(student => els.manualStudent.value === '__all__' || student.id === els.manualStudent.value);
       const subjects = parseSubjectList(els.manualSubjects.value);
       if (!students.length || !subjects.length) {
+        els.saveManualExamBtn.disabled = true;
         els.manualExamEntry.innerHTML = `<div class="empty">Önce sınıf, öğrenci ve en az bir ders seçin.</div>`;
         return;
       }
       const subjectHeaders = subjects.map(subject => `<th colspan="5">${escapeHtml(subject)}</th>`).join('');
       const metricHeaders = subjects.map(() => `<th>Doğru</th><th>Yanlış</th><th>Boş</th><th>Net</th><th>%</th>`).join('');
+      const counts = [['d', 'Doğru'], ['y', 'Yanlış'], ['b', 'Boş']];
+      const countInput = (student, subject, kind, label) => `<input inputmode="numeric" min="0" step="1" type="number" data-subject="${escapeHtml(subject)}" data-kind="${kind}" value="${escapeHtml(String(manualDraft[student.id]?.[subject]?.[kind] ?? ''))}" aria-label="${escapeHtml(fullName(student) + ' ' + subject + ' ' + label)}">`;
       const rows = students.map(student => `
         <tr data-manual-student="${escapeHtml(student.id)}">
           <th scope="row"><strong>${escapeHtml(fullName(student))}</strong><br><small>${escapeHtml(student.schoolNo || '-')}</small></th>
           ${subjects.map(subject => `
-            ${['d', 'y', 'b'].map((kind, index) => `<td><input inputmode="numeric" min="0" step="1" type="number" data-subject="${escapeHtml(subject)}" data-kind="${kind}" value="${escapeHtml(String(manualDraft[student.id]?.[subject]?.[kind] ?? ''))}" aria-label="${escapeHtml(fullName(student))} ${escapeHtml(subject)} ${['doğru', 'yanlış', 'boş'][index]}"></td>`).join('')}
+            ${counts.map(([kind, label]) => `<td>${countInput(student, subject, kind, label)}</td>`).join('')}
             <td data-net="${escapeHtml(subject)}">-</td><td data-percent="${escapeHtml(subject)}">-</td>`).join('')}
           <td data-total="d">-</td><td data-total="y">-</td><td data-total="b">-</td><td data-total="net">-</td><td data-total="percent">-</td><td data-total="score">-</td><td data-total="rank">-</td>
           <td><button type="button" class="danger-btn" data-clear-result="${escapeHtml(student.id)}">Sonucu kaldır</button></td>
         </tr>`).join('');
-      els.manualExamEntry.innerHTML = `<div class="table-wrap manual-results-wrap" tabindex="0" aria-label="Sınav sonuç giriş tablosu"><table class="manual-results-table"><thead>
+      const single = students[0];
+      els.manualExamEntry.innerHTML = (students.length === 1 && els.manualStudent.value !== '__all__' ? `
+        <section class="manual-single-result" data-manual-student="${escapeHtml(single.id)}">
+          <div class="manual-answer-student"><h4>${escapeHtml(fullName(single))}</h4><button type="button" class="ghost-btn" data-clear-result="${escapeHtml(single.id)}">Sonucu kaldır</button></div>
+          <div class="manual-single-subjects">${subjects.map(subject => `<section class="manual-question-section"><h4>${escapeHtml(subject)}</h4>
+            <div class="manual-count-fields">${counts.map(([kind, label]) => `<label>${label}${countInput(single, subject, kind, label)}</label>`).join('')}</div>
+            <p>Net: <strong data-net="${escapeHtml(subject)}">–</strong> · Başarı: <strong data-percent="${escapeHtml(subject)}">–</strong></p>
+          </section>`).join('')}</div>
+          <p>Toplam net: <strong data-total="net">–</strong> · Başarı: <strong data-total="percent">–</strong> · Puan: <strong data-total="score">–</strong></p>
+        </section>` : `<div class="table-wrap manual-results-wrap" tabindex="0" aria-label="Sınav sonuç giriş tablosu"><table class="manual-results-table"><thead>
         <tr><th rowspan="2">Öğrenci</th>${subjectHeaders}<th colspan="7">Toplam</th><th rowspan="2">İşlem</th></tr>
         <tr>${metricHeaders}<th>Doğru</th><th>Yanlış</th><th>Boş</th><th>Net</th><th>%</th><th>Puan</th><th>Sınıf sırası</th></tr>
-        </thead><tbody>${rows}</tbody></table></div><div class="manual-results-summary" role="status"></div>`;
+        </thead><tbody>${rows}</tbody></table></div>`) + '<div class="manual-results-summary" role="status"></div>';
       els.manualExamEntry.querySelectorAll('input').forEach(input => input.addEventListener('input', () => {
         queueManualExamSave();
         updateManualExamTotals();
       }));
       els.manualExamEntry.querySelectorAll('[data-clear-result]').forEach(button => button.addEventListener('click', () => {
         if (!confirm('Bu öğrencinin sınav sonucu kaldırılsın mı?')) return;
-        button.closest('tr').querySelectorAll('input').forEach(input => { input.value = ''; });
+        button.closest('[data-manual-student]').querySelectorAll('input').forEach(input => { input.value = ''; });
         queueManualExamSave();
         updateManualExamTotals();
       }));
@@ -4154,13 +4602,15 @@
           });
           ['d', 'y', 'b', 'net', 'percent', 'score', 'rank'].forEach(kind => {
             const value = result?.total[kind];
-            row.querySelector(`[data-total="${kind}"]`).textContent = kind === 'rank'
+            const cell = row.querySelector(`[data-total="${kind}"]`);
+            if (!cell) return;
+            cell.textContent = kind === 'rank'
               ? (result ? `${rankInScores(scores.map(score => ({score})), result.total.score)} / ${scores.length}` : '-')
               : kind === 'score' ? (result ? formatScore(value, result.total.maxScore) : '-')
                 : kind === 'percent' ? formatPercent(value) : kind === 'net' ? formatNet(value) : formatNumber(value);
           });
         });
-        if (summary) summary.textContent = `${Object.keys(results).length} öğrenci · ${formatNumber(scoring.pointTotal || scoring.maxScore)} puan üzerinden · ${scoring.wrongPenalty ? '3 yanlış 1 doğruyu götürür' : 'Kesinti yok'}`;
+        if (summary) summary.textContent = `${Object.keys(results).length} öğrenci · ${formatNumber(scoring.pointTotal || scoring.maxScore)} puan üzerinden · ${scoring.penaltyDivisor ? scoring.penaltyDivisor + ' yanlış 1 doğruyu götürür' : 'Kesinti yok'}`;
         els.saveManualExamBtn.disabled = false;
       } catch (error) {
         if (summary) summary.textContent = error.message;
@@ -4169,7 +4619,7 @@
       }
     }
 
-    function editManualExam(examId) {
+    function editManualExam(examId, stage = 'key') {
       const exam = activeExams().find(item => item.id === examId && item.sourceFile === 'Elle giriş');
       if (!exam) return;
       if (!canDiscardManualExam()) return;
@@ -4181,18 +4631,27 @@
       });
       els.manualExamName.value = exam.name;
       els.manualExamType.value = exam.type || 'Deneme';
+      els.manualExamCategory.value = examCategory(exam);
+      els.manualEntryMode.value = exam.answerSheet ? 'answers' : 'counts';
+      els.manualEntryMode.disabled = true;
+      manualAnswerDraft = exam.answerSheet ? JSON.parse(JSON.stringify(exam.answerSheet)) : null;
+      if (manualAnswerDraft) manualOpticalStage = stage;
       els.manualExamDate.value = exam.date || today();
       els.manualSubjects.value = exam.subjects.join(', ');
       els.manualSubjectPoints.value = subjectPointText(exam.scoring);
       els.manualMaxScore.value = normalizeScoringOptions(exam.scoring).maxScore;
-      els.manualWrongPenalty.checked = !!exam.scoring?.wrongPenalty;
+      const divisor = normalizeScoringOptions(exam.scoring).penaltyDivisor;
+      els.manualPenaltyRule.value = String(divisor);
+      els.manualWrongPenalty.checked = divisor === 3;
       els.manualShowRankings.checked = !!exam.showRankings;
       els.manualExamScope.value = exam.scope || 'class';
-      els.manualStudent.value = '__all__';
+      renderManualExamSelectors();
+      els.manualStudent.value = manualIndividual() ? (exam.targetStudentId || Object.keys(exam.results || {})[0] || '') :
+        manualOptical() ? (activeStudents().find(student => !exam.answerSheet.answers?.[student.id]) || activeStudents()[0])?.id || '' : '__all__';
       els.saveManualExamBtn.textContent = 'Değişiklikleri Kaydet';
       els.manualExamStatus.textContent = `${exam.name} düzenleniyor`;
       renderManualExamEntry();
-      els.manualExamName.scrollIntoView({behavior: 'smooth', block: 'center'});
+      focusManualExam();
     }
 
     function saveManualExam(options = {}) {
@@ -4206,32 +4665,64 @@
         if (!options.automatic) toast("En az bir ders adı yazın.");
         return false;
       }
-      if (!els.manualExamEntry.querySelector("[data-manual-student]")) renderManualExamEntry();
+      if (!manualOptical() && !els.manualExamEntry.querySelector("[data-manual-student]")) renderManualExamEntry();
 
       collectManualExamDraft();
-      let scoring, results;
+      const existing = activeExams().find(exam => exam.id === editingManualExamId);
+      let scoring, results, answerSheet;
       try {
         scoring = manualExamScoring(subjects);
-        results = manualExamResults(subjects, scoring);
+        if (manualOptical()) {
+          const draft = syncManualAnswerDraft(subjects);
+          let answers = draft.answers;
+          if (options.keyOnly || options.studentOnly) {
+            answers = { ...existing?.answerSheet?.answers };
+            if (options.studentOnly) {
+              const id = options.studentOnly;
+              if (!existing?.answerSheet || !manualOpticalRoster().some(student => student.id === id)) throw new Error('Öğrenci veya kayıtlı cevap anahtarı bulunamadı.');
+              if (options.remove) delete answers[id];
+              else {
+                const row = draft.answers[id];
+                const incomplete = opticalStudentProgress(subjects, row, draft.keys, draft.choices).find(item => item.marked !== item.total);
+                if (incomplete) throw new Error(incomplete.subject + ': İşaretlenmemiş soruları tamamlayın veya boş olarak işaretleyin.');
+                answers[id] = row;
+              }
+            }
+          }
+          ({ results, answerSheet } = evaluateManualAnswers(subjects, scoring, { ...draft, answers }));
+        }
+        else results = manualExamResults(subjects, scoring);
+        if (manualIndividual()) {
+          const target = els.manualStudent.value;
+          if (!activeStudents().some(student => student.id === target)) throw new Error('Bireysel deneme için bir öğrenci seçin.');
+          if (Object.keys(results).some(id => id !== target)) throw new Error('Bireysel denemede yalnız seçili öğrencinin sonucu olabilir. Diğer sonuçları kaldırın veya yeni sınav açın.');
+        }
       } catch (error) { if (!options.automatic) toast(error.message); return false; }
-      if (!Object.keys(results).length) { if (!options.automatic) toast('En az bir öğrenci için sonuç girin.'); return false; }
+      if (!answerSheet && !Object.keys(results).length) { if (!options.automatic) toast('En az bir öğrenci için sonuç girin.'); return false; }
 
-      const missingStudents = activeStudents().filter((student) => !results[student.id]);
-      if (!options.automatic && missingStudents.length && manualDraftDirty &&
+      const missingStudents = manualIndividual() ? [] : activeStudents().filter((student) => !results[student.id]);
+      if (!options.automatic && !options.keepOpen && Object.keys(results).length && missingStudents.length && manualDraftDirty &&
           !confirm(`${missingStudents.length} öğrencinin sonucu boş. Sınav tamamlanmış olarak kapatılsın mı?`)) return false;
 
-      const existing = activeExams().find(exam => exam.id === editingManualExamId);
+      if (existing?.answerSheet && Object.keys(existing.answerSheet.keys || {}).some(subject =>
+        !subjects.includes(subject) && Object.values(manualAnswerDraft.answers).some(row => /[^_]/.test(row[subject] || '')))) {
+        toast('Cevap girilmiş bir dersi kaldırmadan önce öğrenci cevaplarını temizleyin.');
+        return false;
+      }
       const exam = {
         ...existing,
         id: existing?.id || uid("exam"),
         classId: state.activeClassId,
         name,
         type: els.manualExamType.value.trim() || 'Deneme',
+        category: els.manualExamCategory.value || 'general',
+        targetStudentId: manualIndividual() ? els.manualStudent.value : undefined,
+        answerSheet,
         entryMode: 'manual',
         date: els.manualExamDate.value || today(),
         sourceFile: "Elle giriş",
-        scope: els.manualExamScope.value,
-        showRankings: els.manualShowRankings.checked,
+        scope: manualIndividual() ? 'class' : els.manualExamScope.value,
+        showRankings: !manualIndividual() && els.manualShowRankings.checked,
         scoring,
         subjects,
         results,
@@ -4249,10 +4740,14 @@
       if (existing) state.exams[state.exams.indexOf(existing)] = exam;
       else state.exams.push(exam);
       if (!saveState()) { state.exams = previousExams; return false; }
-      if (options.automatic) {
+      if (options.automatic || options.keepOpen) {
         editingManualExamId = exam.id;
-        manualDraftDirty = false;
-        els.manualExamStatus.textContent = `Cihaza kaydedildi · ${Object.keys(results).length} öğrenci`;
+        els.manualEntryMode.disabled = true;
+        if (options.remove) delete manualAnswerDraft.answers[options.studentOnly];
+        if (options.keyOnly) renderManualExamSelectors();
+        manualDraftDirty = !!answerSheet && manualOpticalRoster().some(student => opticalStudentHasChanges(student.id, answerSheet.answers));
+        els.manualExamStatus.textContent = answerSheet ? `${exam.name} · ${Object.keys(results).length} sonuç kayıtlı${manualDraftDirty ? ' · Kaydedilmemiş optik var' : ''}` :
+          `Cihaza kaydedildi · ${Object.keys(results).length} öğrenci`;
         els.saveManualExamBtn.textContent = "Sınavı Bitir";
         renderExams();
         renderDashboard();
@@ -4346,7 +4841,8 @@
     }
 
     function renderExams() {
-      const exams = activeExams();
+      const category = els.examCategoryFilter.value;
+      const exams = activeExams().filter(exam => !category || examCategory(exam) === category);
       els.examList.innerHTML = exams.map((exam) => {
         const resultCount = Object.keys(exam.results || {}).length;
         const missingCount = exam.importWarnings?.missingStudentIds?.length || 0;
@@ -4356,23 +4852,27 @@
           <div class="exam-row">
             <div>
               <h4>${escapeHtml(exam.name)}</h4>
-              <p>${formatDate(exam.date)}${exam.type ? ` · ${escapeHtml(exam.type)}` : ''} · ${scopeLabel(exam.scope)} · ${resultCount} öğrenci · kıyas havuzu ${getExamParticipants(exam).length} · ${exam.subjects.map(escapeHtml).join(", ")} · sınıf ort. ${formatPercent(totalClassAverage(exam))}${scoringText}${warningText}</p>
+              <p><span class="badge blue">${examCategories[examCategory(exam)]}</span> ${formatDate(exam.date)}${exam.answerSheet ? ' · Cevap anahtarı' : ''} · ${resultCount} öğrenci · ${exam.subjects.map(escapeHtml).join(", ")}${scoringText}${warningText}</p>
             </div>
             <div class="actions">
               <button class="ghost-btn" data-exam-report="${escapeHtml(exam.id)}">Karne</button>
-              ${exam.sourceFile === 'Elle giriş' ? `<button class="ghost-btn" data-exam-edit="${escapeHtml(exam.id)}">Düzenle</button>` : ''}
-              <button class="ghost-btn" data-exam-ranking="${escapeHtml(exam.id)}">Sınıf Sıralaması</button>
+              ${exam.answerSheet ? `<button class="primary-btn" data-exam-optical="${escapeHtml(exam.id)}">Optik İşaretle</button>` : ''}
+              ${exam.sourceFile === 'Elle giriş' ? `<button class="ghost-btn" data-exam-edit="${escapeHtml(exam.id)}">${exam.answerSheet ? 'Cevap Anahtarını Düzenle' : 'Düzenle'}</button>` : ''}
+              ${examCategory(exam) !== 'individual' ? `<button class="ghost-btn" data-exam-ranking="${escapeHtml(exam.id)}">Sınıf Sıralaması</button>` : ''}
               <button class="danger-btn" data-exam-delete="${escapeHtml(exam.id)}">Sil</button>
             </div>
           </div>
         `;
-      }).join("") || `<div class="empty">Henüz sınav yok. Excel dosyası yüklediğinizde burada listelenecek.</div>`;
+      }).join("") || `<div class="empty">${category ? 'Bu kategoride sınav yok.' : 'Henüz sınav yok.'}</div>`;
 
       els.examList.querySelectorAll("[data-exam-delete]").forEach((button) => {
         button.addEventListener("click", () => deleteExam(button.dataset.examDelete));
       });
       els.examList.querySelectorAll('[data-exam-edit]').forEach(button => {
         button.addEventListener('click', () => editManualExam(button.dataset.examEdit));
+      });
+      els.examList.querySelectorAll('[data-exam-optical]').forEach(button => {
+        button.addEventListener('click', () => editManualExam(button.dataset.examOptical, 'students'));
       });
       els.examList.querySelectorAll('[data-exam-ranking]').forEach(button => {
         button.addEventListener('click', () => {
@@ -4388,8 +4888,10 @@
       els.examList.querySelectorAll("[data-exam-report]").forEach((button) => {
         button.addEventListener("click", () => {
           showView("reportsView");
+          const exam = activeExams().find(item => item.id === button.dataset.examReport);
           els.reportType.value = 'academic';
           els.reportExam.value = button.dataset.examReport;
+          if (examCategory(exam) === 'individual' && activeStudents().some(student => student.id === exam.targetStudentId)) els.reportStudent.value = exam.targetStudentId;
           renderReportOptions();
           updateSubjectPicker();
           buildReport();
@@ -4399,7 +4901,7 @@
 
     function renderUpdateExamSelect() {
       const currentValue = els.updateExamSelect.value;
-      els.updateExamSelect.innerHTML = `<option value="">Yeni sınav olarak ekle</option>` + activeExams().map((exam) => (
+      els.updateExamSelect.innerHTML = `<option value="">Yeni sınav olarak ekle</option>` + activeExams().filter(exam => !exam.answerSheet && examCategory(exam) !== 'individual').map((exam) => (
         `<option value="${escapeHtml(exam.id)}">${escapeHtml(exam.name)} · ${formatDate(exam.date)} · ${scopeLabel(exam.scope)}</option>`
       )).join("");
       if (currentValue && state.exams.some((exam) => exam.id === currentValue)) els.updateExamSelect.value = currentValue;
@@ -4409,12 +4911,14 @@
       const exam = state.exams.find((item) => item.id === els.updateExamSelect.value);
       if (!exam) {
         if (els.examImportType) els.examImportType.value = "Deneme";
+        els.examImportCategory.value = "general";
         els.examWrongPenalty.checked = false;
         els.examSubjectPoints.value = "";
         return;
       }
       els.examName.value = exam.name;
       if (els.examImportType) els.examImportType.value = exam.type || "Deneme";
+      els.examImportCategory.value = examCategory(exam);
       els.examDate.value = exam.date || today();
       els.examScope.value = exam.scope || "class";
       els.showRankings.checked = !!exam.showRankings;
@@ -5709,17 +6213,20 @@
 
       const exams = activeExams();
       const currentRankingExam = els.rankingExam?.value || "";
-      els.reportExam.innerHTML = `<option value="__all__">Tüm sınavlar</option><option value="__trials__">Tüm denemeler</option><option value="__selected__">Seçtiğim sınavlar</option>` + exams.map((exam) => (
-        `<option value="${escapeHtml(exam.id)}">${escapeHtml(exam.name)} · ${formatDate(exam.date)}</option>`
+      els.reportExam.innerHTML = `<option value="__all__">Tüm sınavlar</option><option value="__trials__">Genel denemeler</option><option value="__selected__">Seçtiğim sınavlar</option>` +
+        Object.entries(examCategories).filter(([key]) => key !== 'general' && exams.some(exam => examCategory(exam) === key))
+          .map(([key, label]) => `<option value="category:${key}">${label}</option>`).join('') + exams.map((exam) => (
+        `<option value="${escapeHtml(exam.id)}">${escapeHtml(exam.name)} · ${formatDate(exam.date)} · ${examCategories[examCategory(exam)]}</option>`
       )).join("");
-      if (['__all__', '__trials__', '__selected__'].includes(currentExam) || exams.some(exam => exam.id === currentExam)) els.reportExam.value = currentExam;
+      if (Array.from(els.reportExam.options).some(option => option.value === currentExam)) els.reportExam.value = currentExam;
       els.reportExamPicker.innerHTML = exams.map(exam => `<label class="check-chip"><input type="checkbox" value="${escapeHtml(exam.id)}" ${chosenExams.has(exam.id) ? 'checked' : ''}>${escapeHtml(exam.name)} · ${formatDate(exam.date)}</label>`).join('') || '<span>Sınav yok</span>';
       els.reportExamPicker.querySelectorAll('input').forEach(input => input.addEventListener('change', () => { updateSubjectPicker(); buildReport(); }));
-      els.rankingExam.innerHTML = exams.map((exam) => (
+      const rankedExams = exams.filter(exam => examCategory(exam) !== 'individual');
+      els.rankingExam.innerHTML = rankedExams.map((exam) => (
         `<option value="${escapeHtml(exam.id)}">${escapeHtml(exam.name)} · ${formatDate(exam.date)}</option>`
       )).join("") || `<option value="">Sınav yok</option>`;
-      els.rankingExam.insertAdjacentHTML('beforeend', `<option value="${AVERAGE_RANKING}">Tüm denemelerin ortalaması</option>`);
-      if (currentRankingExam === AVERAGE_RANKING || exams.some(exam => exam.id === currentRankingExam)) els.rankingExam.value = currentRankingExam;
+      els.rankingExam.insertAdjacentHTML('beforeend', `<option value="${AVERAGE_RANKING}">Genel denemelerin ortalaması</option>`);
+      if (currentRankingExam === AVERAGE_RANKING || rankedExams.some(exam => exam.id === currentRankingExam)) els.rankingExam.value = currentRankingExam;
       renderSummaryPickers();
       renderMeetingPicker();
       renderRankingFilters();
@@ -5729,6 +6236,7 @@
       const value = els.reportExam.value;
       if (value === "__all__") return activeExams();
       if (value === "__trials__") return activeTrialExams();
+      if (value.startsWith('category:')) return activeExams().filter(exam => examCategory(exam) === value.slice(9));
       if (value === '__selected__') {
         const chosen = new Set(Array.from(els.reportExamPicker.querySelectorAll('input:checked')).map(input => input.value));
         return activeExams().filter(exam => chosen.has(exam.id));
@@ -5780,7 +6288,7 @@
 
     function selectedRankingExam() {
       if (isTrialAverageRanking()) return null;
-      const exams = activeExams();
+      const exams = activeExams().filter(exam => examCategory(exam) !== 'individual');
       return exams.find(exam => exam.id === els.rankingExam?.value) || exams[0] || null;
     }
 
@@ -5972,7 +6480,7 @@
 
     function activeTrialExams() {
       // Imports made before the exam type field was added were not labelled.
-      return activeExams().filter(exam => !normalize(exam.type || "") || /\bDENEME\b/.test(normalize(exam.type)));
+      return activeExams().filter(exam => examCategory(exam) === 'general');
     }
 
     function trialAverageRankingData() {
@@ -7036,7 +7544,7 @@
     }
 
     function buildRankingSummary(studentId, exams) {
-      if (exams.length !== 1 || !exams[0].showRankings) return { allowed: false };
+      if (exams.length !== 1 || !exams[0].showRankings || examCategory(exams[0]) === 'individual') return { allowed: false };
       const exam = exams[0];
       const ownResult = exam.results?.[studentId];
       const ownScore = scoreForRanking(ownResult);
@@ -7093,7 +7601,7 @@
       const weights = [...samples].sort(([a], [b]) => a.localeCompare(b)).map(([key, sample]) =>
         [key, options.pointTotal ? subjectPointFor(options, sample.name) || 0 : sample.count]);
       const total = weights.reduce((sum, entry) => sum + entry[1], 0);
-      return JSON.stringify([options.wrongPenalty, weights.map(([key, weight]) => [key, total ? (weight / total).toFixed(5) : ''])]);
+      return JSON.stringify([options.penaltyDivisor, weights.map(([key, weight]) => [key, total ? (weight / total).toFixed(5) : ''])]);
     }
 
     function feedbackClassMean(exam, selected, signature, studentId, subjectKey = '') {
@@ -7189,7 +7697,7 @@
       const result = projectReportResult(exam, exam.results?.[student.id], selected);
       if (!result) return null;
       const current = feedbackSubjectSamples(result);
-      const past = history.filter(other => other.classId === exam.classId && other.id !== exam.id &&
+      const past = history.filter(other => other.classId === exam.classId && other.id !== exam.id && examCategory(other) === examCategory(exam) &&
         isDateKey(exam.date) && isDateKey(other.date) && other.date < exam.date)
         .slice().sort(compareFeedbackExams).map(other => {
           const outcome = projectReportResult(other, other.results?.[student.id], selected);
@@ -7202,11 +7710,11 @@
         .map(item => ({ exam: item.exam, percent: item.result.total.percent }));
       const trajectory = feedbackTrajectory([...comparable, { exam, percent }]);
       const classMean = feedbackClassMean(exam, selected, signature, student.id);
-      const penalty = normalizeScoringOptions(exam.scoring).wrongPenalty;
+      const penalty = normalizeScoringOptions(exam.scoring).penaltyDivisor;
       const subjects = !detailed ? [] : [...current].map(([key, sample]) => {
         const { name, item, count, percent } = sample;
         const subject = canonicalExamSubject(name);
-        const previous = past.filter(entry => normalizeScoringOptions(entry.exam.scoring).wrongPenalty === penalty && entry.samples.has(key))
+        const previous = past.filter(entry => normalizeScoringOptions(entry.exam.scoring).penaltyDivisor === penalty && examCategory(entry.exam) === examCategory(exam) && entry.samples.has(key))
           .map(entry => ({ exam: entry.exam, percent: entry.samples.get(key).percent }));
         const change = feedbackTrajectory([...previous, { exam, percent }]);
         const classAverage = feedbackClassMean(exam, [], '', student.id, key);

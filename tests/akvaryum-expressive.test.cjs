@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const E=require('../js/akvaryum-expressive.js'),R=require('../js/akvaryum-rewards.js');
 const faces={eel:[.86,.52],angler:[.83,.55],mantis:[.7,.27],crab:[.65,.37],lina:[.85,.44],spongebob:[.5,.36],patrick:[.51,.34],mrkrabs:[.49,.4],hammerhead:[.82,.47],axolotl:[.80,.52],
- catfish:[.77,.44],megalodon:[.85,.41],seal:[.88,.37],penguin:[.81,.27],plankton:[.503,.40],gary:[.42,.45],squidward:[.50,.28],sandy:[.49,.32]};
+ catfish:[.77,.44],megalodon:[.85,.41],seal:[.88,.37],penguin:[.81,.27],plankton:[.503,.40],gary:[.42,.45],squidward:[.50,.28],sandy:[.49,.32],mermaid:[.70,.23],piriltop:[.74,.43]};
 test('every new creature keeps a pinned face, bounded whole silhouette and non-folding shared mesh edges',()=>{
  for(const id of E.species)for(const lite of [false,true])for(let t=0;t<6.3;t+=.18)for(const boost of [0,.5,1]){
   const [x,y]=faces[id];assert.deepEqual(E.point(id,x,y,t,{boost}),{x,y},id+' face');
@@ -12,7 +12,7 @@ test('every new creature keeps a pinned face, bounded whole silhouette and non-f
 });
 test('the raised hand, claws, feelers and veil have visible local motion without detached parts',()=>{
  const tips={eel:[.16,.55],angler:[.885,.24],mantis:[.88,.29],crab:[.4,.63],lina:[.21,.68],spongebob:[.755,.32],patrick:[.71,.38],mrkrabs:[.3,.34],hammerhead:[.16,.55],axolotl:[.62,.79],
-  catfish:[.08,.42],megalodon:[.09,.31],seal:[.59,.65],penguin:[.80,.72],plankton:[.418,.14],gary:[.56,.37],squidward:[.395,.615],sandy:[.662,.548]};
+  catfish:[.08,.42],megalodon:[.09,.31],seal:[.59,.65],penguin:[.80,.72],plankton:[.418,.14],gary:[.56,.37],squidward:[.395,.615],sandy:[.662,.548],mermaid:[.18,.84],piriltop:[.18,.58]};
  for(const id of E.species){const [x,y]=tips[id],frames=Array.from({length:40},(_,i)=>E.point(id,x,y,i/40*Math.PI*2,{boost:1}));
   const span=Math.hypot(Math.max(...frames.map(p=>p.x))-Math.min(...frames.map(p=>p.x)),Math.max(...frames.map(p=>p.y))-Math.min(...frames.map(p=>p.y)));
   assert.ok(span>.018,id+' appendage should visibly move');
@@ -38,6 +38,41 @@ function renderer(){
  const doc={createElement(){stats.created++;return {ownerDocument:doc,width:0,height:0,getContext(){return {clearRect(){},save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},clip(){},transform(...args){assert.ok(args.every(Number.isFinite));stats.transforms++;},drawImage(image){stats.draws++;stats.images.push(image);},fillRect(){},fill(){},bezierCurveTo(){stats.mouths++;},createLinearGradient(){return {addColorStop(){}};},stroke(){stats.strokes++;},createRadialGradient(){stats.glows++;return {addColorStop(){}};}};}};}};
  return {doc,canvas:doc.createElement('canvas'),image:{src:'fixture-'+Math.random(),complete:true,naturalWidth:640,naturalHeight:426},stats};
 }
+test('mermaid greeting turns to the viewer, waves, blows one kiss, then returns smoothly to swimming',()=>{
+ const idle=E.mermaidGesture(NaN);assert.deepEqual(idle,{weights:[1,0,0,0],front:0,wave:0,kiss:0});
+ assert.equal(E.mermaidGesture(1.2).wave,1);assert.equal(E.mermaidGesture(2.8).weights[2],1);
+ assert.equal(E.mermaidGesture(4).weights[3],1);assert.ok(E.mermaidGesture(4).kiss>0);
+ for(let elapsed=0;elapsed<=5.6;elapsed+=.013){
+  const pose=E.mermaidGesture(elapsed),next=E.mermaidGesture(elapsed+.001);
+  assert.ok(Math.abs(pose.weights.reduce((a,b)=>a+b,0)-1)<1e-12);
+  assert.ok(pose.weights.every(w=>w>=0&&w<=1));
+  assert.ok(Math.max(...pose.weights.map((w,i)=>Math.abs(w-next.weights[i])))<.004,'no sudden pose switch');
+ }
+ for(const elapsed of [-1,0,1,2,3,5.6,9,NaN])assert.deepEqual(E.effects('mermaid',1,1,{rewardElapsed:elapsed}),[]);
+ assert.deepEqual(E.mermaidGesture(5.6),idle);
+ const hearts=E.effects('mermaid',1,.8,{rewardElapsed:4});assert.equal(hearts.length,3);
+ assert.equal(E.effects('mermaid',1,.8,{rewardElapsed:4,lite:true}).length,2);
+ assert.ok(hearts.every(h=>h.alpha>0&&h.alpha<=.8&&h.points.every(p=>p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1)));
+ assert.equal(E.effects('piriltop',1,1).length,6);assert.equal(E.effects('piriltop',1,1,{lite:true}).length,3);
+ assert.deepEqual(E.effects('piriltop',1,0),[]);
+});
+test('mermaid atlas poses are shared across pupils, preserve the face and fail safely to the swimming image',()=>{
+ const h=renderer(),atlas={src:'mermaid-test-sheet',complete:true,naturalWidth:1280,naturalHeight:852};
+ const options={moving:true,boost:.8,rewardElapsed:1.3,atlas};
+ assert.equal(E.render(h.canvas,h.image,'mermaid',1,options),true);assert.ok(h.stats.images.includes(atlas));
+ const peer=h.doc.createElement('canvas'),count=h.stats.created,transforms=h.stats.transforms;
+ assert.equal(E.render(peer,h.image,'mermaid',1,options),true);assert.equal(h.stats.created,count);assert.equal(h.stats.transforms,transforms);
+ for(let phase=0;phase<6.3;phase+=.12)for(const lite of [true,false]){
+  const mesh=E.plan('mermaid',phase,{greeting:1,boost:1,lite});
+  assert.deepEqual(E.point('mermaid',.70,.23,phase,{greeting:1,boost:1}),{x:.70,y:.23});
+  for(const ix of mesh.triangles){const [a,b,c]=ix.map(i=>mesh.vertices[i].target);assert.ok((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)>0);}
+ }
+ const fallback=renderer();assert.equal(E.render(fallback.canvas,fallback.image,'mermaid',1,{moving:true,rewardElapsed:1.3}),true);
+ assert.ok(fallback.stats.images.includes(fallback.image));
+ const before=h.stats.images.filter(i=>i===atlas).length;
+ E.render(h.canvas,h.image,'mermaid',2,{moving:false,rewardElapsed:4,atlas});
+ assert.equal(h.stats.images.filter(i=>i===atlas).length,before,'motion off never displays a greeting');
+});
 test('render caches one shared frame across pupils, draws an intact rest image and handles missing canvas/source safely',()=>{
  const h=renderer();assert.equal(E.render(h.canvas,h.image,'spongebob',1,{moving:true,boost:1}),true);assert.ok(h.stats.transforms>0);const count=h.stats.created,transforms=h.stats.transforms;
  const peer=h.doc.createElement('canvas');assert.equal(E.render(peer,h.image,'spongebob',1,{moving:true,boost:1}),true);assert.equal(h.stats.created,count+1);assert.equal(h.stats.transforms,transforms,'pupils share the same warped frame');
@@ -50,7 +85,7 @@ test('lightweight rendering stays bounded and fener light follows the moving lur
  assert.equal(h.canvas.width,112);assert.ok(h.stats.transforms<=60);assert.equal(h.stats.glows,1);
 });
 test('all expressive celebrations are distinct, smoothly return to normal and stay within the existing route offset budget',()=>{
- const signatures=new Set();for(const id of E.species){const profile=R.profile(id);assert.ok(profile.duration<=4.3);assert.notEqual(profile.kind,'greet');
+ const signatures=new Set();for(const id of E.species){const profile=R.profile(id);assert.ok(profile.duration<=(id==='mermaid'?5.6:4.3));assert.notEqual(profile.kind,'greet');
   const frames=Array.from({length:50},(_,i)=>R.pose(id,i*profile.duration/50));signatures.add(JSON.stringify(frames));
   assert.deepEqual(R.pose(id,profile.duration),R.pose(id,NaN));
   for(const pose of frames){assert.ok(Math.abs(pose.x)<=5&&Math.abs(pose.y)<=11&&Math.abs(pose.bank)<=8);assert.ok(pose.scaleX>=.94&&pose.scaleY>=.94);}

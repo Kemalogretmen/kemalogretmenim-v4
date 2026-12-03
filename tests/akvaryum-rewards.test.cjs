@@ -6,7 +6,7 @@ function fixture(){const state=C.initialState(),cls=state.classes[0],date=C.dayK
 test('every species has a bounded, finite gesture that returns exactly to neutral',()=>{
  const signatures=new Set();
  for(const s of C.SPECIES){
-  const p=R.profile(s.id);assert.ok(p.duration>=2.8&&p.duration<=5);
+  const p=R.profile(s.id);assert.ok(p.duration>=2.8&&p.duration<=(s.id==='mermaid'?5.6:5));
   const poses=Array.from({length:30},(_,i)=>R.pose(s.id,i*p.duration/30));
   signatures.add(JSON.stringify(poses));assert.ok(poses.some(p=>p.amount>.8));
   for(const pose of poses){assert.ok(Object.values(pose).every(v=>typeof v==='boolean'||Number.isFinite(v)));assert.ok(Math.abs(pose.x)<=5&&Math.abs(pose.y)<=11&&Math.abs(pose.bank)<=8);assert.ok(pose.scaleX>.9&&pose.scaleY>.9);}

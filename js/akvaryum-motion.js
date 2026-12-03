@@ -34,6 +34,8 @@
     megalodon: { speed:.83,bob:2.4,tilt:.75,depth:.46,pulse:0 },
     seal: { speed:.81,bob:5.5,tilt:1.8,depth:.38,pulse:0 },
     penguin: { speed:1.12,bob:4.5,tilt:2,depth:.36,pulse:0 },
+    mermaid: { speed:.53,bob:3.1,tilt:.65,depth:.48,pulse:0 },
+    piriltop: { speed:.68,bob:4.2,tilt:1.2,depth:.42,pulse:0 },
     spongebob: { speed:.3,bob:3,tilt:.65,depth:.62,pulse:0 },
     patrick: { speed:.27,bob:4,tilt:.8,depth:.64,pulse:0 },
     mrkrabs: { speed:.24,bob:.6,tilt:.4,depth:.64,pulse:0 },

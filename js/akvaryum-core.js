@@ -58,6 +58,8 @@
     { id: 'megalodon', name: 'Megalodon', file: 'megalodon.png', detail: 'Güçlü kuyruğuyla süzülür, sevinince ağzını açar', size: 172.2 },
     { id: 'seal', name: 'Fok', file: 'fok.png', detail: 'Yumuşak kavislerle suyun içinde süzülür', size: 161 },
     { id: 'penguin', name: 'Penguen', file: 'penguen.png', detail: 'Yüzgeçleriyle çevikçe yüzer', size: 148 },
+    { id: 'mermaid', name: 'Deniz kızı', file: 'deniz-kizi.png', detail: 'Masal dostumuz sevinince el sallar ve öpücük gönderir', size: 184 },
+    { id: 'piriltop', name: 'Pırıltop', file: 'piriltop.png', detail: 'Hayalî sedef balığı sevinince renkli parıltılar saçar', size: 138 },
     { id: 'spongebob', name: 'SüngerBob', file: 'sungerbob.png', detail: 'Akvaryumun neşeli sünger dostu', size: 152, unlockAt: 100, category: 'character' },
     { id: 'patrick', name: 'Patrick', file: 'patrick.png', detail: 'Gülümseyen pembe denizyıldızı', size: 148, unlockAt: 100, category: 'character' },
     { id: 'mrkrabs', name: 'Bay Yengeç', file: 'bay-yengec.png', detail: 'Kıskaçlarıyla neşeyle selam verir', size: 150, unlockAt: 100, category: 'character' },
@@ -85,7 +87,7 @@
   const validScore = value => typeof value==='number' && validPoints(Math.abs(value));
   const taskPoints = task => task.points === undefined ? 1 : task.points;
   const MAX_BEHAVIORS = 100;
-  const SPECIES_CATALOG_VERSION = 4;
+  const SPECIES_CATALOG_VERSION = 5;
   const MAX_DAILY_TASKS = 2000;
   function newClass(name = 'Sınıfım') {
     return { id: uid(), name: clean(name), theme: 'reef', seasonStartedOn: dayKey(), seasons: [], customization:Cosmetics.config(), students: [], tasks: ['Kitabımı okudum', 'Ödevimi tamamladım', 'Sorumluluğumu yerine getirdim'].map(title => ({ id: uid(), title, icon: '', points: 1 })) };
@@ -392,7 +394,7 @@
       cls.students = c.students.map(s => {
         if (!s || !clean(s.name) || !s.days || typeof s.days !== 'object' || Array.isArray(s.days) || Object.keys(s.days).length > 4000 || !Array.isArray(s.feeds) || s.feeds.length > 80000) throw new Error('Öğrenci kaydı geçersiz.');
         const student = { id: identifier(s.id), name: clean(s.name), species: species(s.species).id, cosmetics:Cosmetics.normalize(s.cosmetics,s.species), days: {}, feeds: [] };
-        if([2,3,SPECIES_CATALOG_VERSION].includes(s.speciesCatalogVersion))student.speciesCatalogVersion=s.speciesCatalogVersion;
+        if([2,3,4,SPECIES_CATALOG_VERSION].includes(s.speciesCatalogVersion))student.speciesCatalogVersion=s.speciesCatalogVersion;
         if(s.agendaStudentId===null || validAgendaStudentId(s.agendaStudentId))student.agendaStudentId=s.agendaStudentId;
         if(s.birthday != null) {
           if(!validBirthday(s.birthday)) throw new Error('Doğum günü için geçerli bir gün ve ay girin.');
@@ -451,7 +453,7 @@
       if(c.teacher !== undefined) {
         if (!c.teacher || !clean(c.teacher.name) || typeof c.teacher.enabled !== 'boolean') throw new Error('Öğretmen balığı kaydı geçersiz.');
         cls.teacher = {name:clean(c.teacher.name), species:species(c.teacher.species).id, enabled:c.teacher.enabled};
-        if([2,3,SPECIES_CATALOG_VERSION].includes(c.teacher.speciesCatalogVersion))cls.teacher.speciesCatalogVersion=c.teacher.speciesCatalogVersion;
+        if([2,3,4,SPECIES_CATALOG_VERSION].includes(c.teacher.speciesCatalogVersion))cls.teacher.speciesCatalogVersion=c.teacher.speciesCatalogVersion;
       }
       if(c.goal !== undefined) cls.goal = validateGoal(c.goal);
       if(c.reefCollection!==undefined)cls.reefCollection=Reef.validate(c.reefCollection);

@@ -6,12 +6,26 @@
 })(typeof window==='object'?window:this,function(){
   'use strict';
   // These sprites already have a 3:2 frame and each has its own stroke cadence.
-  const framedStrokeRates={catfish:1.65,megalodon:1.2,seal:1.85,penguin:2.4,plankton:1.7,gary:.85,squidward:1.3,sandy:1.6};
+  const framedStrokeRates={catfish:1.65,megalodon:1.2,seal:1.85,penguin:2.4,plankton:1.7,gary:.85,squidward:1.3,sandy:1.6,mermaid:.85,piriltop:1.35};
   const species=Object.freeze(['eel','angler','mantis','crab','lina','spongebob','patrick','mrkrabs','hammerhead','axolotl',...Object.keys(framedStrokeRates)]);
   const supports=id=>species.includes(id),clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
   const region=(x,y,cx,cy,rx,ry)=>Math.max(0,1-((x-cx)/rx)**2-((y-cy)/ry)**2)**2;
-  function point(id,x,y,phase,{moving=true,boost=0,walking=false}={}){
+  // Whole aligned poses keep the crown, face, hair and arm attached. Elapsed
+  // time (rather than reward strength) keeps the greeting in the correct order.
+  function mermaidGesture(elapsed){
+    const weights=[1,0,0,0];let kiss=0;
+    if(Number.isFinite(elapsed)&&elapsed>=0&&elapsed<5.6){
+      let from=0,to=1,mix=smooth(.12,.72,elapsed);
+      if(elapsed>=2.1){from=1;to=2;mix=smooth(2.1,2.55,elapsed);}
+      if(elapsed>=3.2){from=2;to=3;mix=smooth(3.2,3.65,elapsed);}
+      if(elapsed>=4.75){from=3;to=0;mix=smooth(4.75,5.6,elapsed);}
+      weights.fill(0);weights[from]=1-mix;weights[to]=mix;
+      kiss=smooth(3.4,3.7,elapsed)*(1-smooth(4.55,5.25,elapsed));
+    }
+    return {weights,front:1-weights[0],wave:weights[1],kiss};
+  }
+  function point(id,x,y,phase,{moving=true,boost=0,walking=false,greeting=0}={}){
     if(!moving||!supports(id))return {x,y};
     const t=Number.isFinite(phase)?phase:0,b=clamp(Number.isFinite(boost)?boost:0,0,1),w=Math.sin(t),w2=Math.sin(t*2);
     let dx=0,dy=0;
@@ -19,7 +33,21 @@
       const a=angle*weight*Math.PI/180,c=Math.cos(a),s=Math.sin(a),px=x-cx,py=(y-cy)/1.5;
       dx+=px*c-py*s-px;dy+=(px*s+py*c-py)*1.5;
     };
-    if(id==='eel')dy=Math.sin(t-x*5.8)*(.045+b*.055)*(1-smooth(.42,.8,x));
+    if(id==='mermaid'){
+      // The head/torso stay pinned. Hair trails gently; a traveling bend flows
+      // down the tail. The raised palm waves only during the greeting pose.
+      const tail=(1-smooth(.33,.60,x))*smooth(.48,.72,y);
+      dy+=Math.sin(t-x*5.4)*(.035+b*.012)*tail;
+      dx+=Math.sin(t*2)*.009*tail;
+      dy+=Math.sin(t*.65-x*3)*.012*(1-smooth(.45,.65,x))*(1-smooth(.43,.59,y));
+      rotate(.81,.43,Math.sin(t*1.8)*12*clamp(greeting,0,1),region(x,y,.83,.26,.11,.22));
+    }else if(id==='piriltop'){
+      const tail=1-smooth(.27,.56,x);
+      dy+=Math.sin(t-x*4.7)*(.028+b*.035)*tail;
+      dx+=Math.cos(t)*(.005+b*.009)*tail;
+      rotate(.52,.37,w*(4+b*6),region(x,y,.46,.23,.21,.19));
+      rotate(.61,.57,-w*(5+b*9),region(x,y,.60,.71,.16,.18));
+    }else if(id==='eel')dy=Math.sin(t-x*5.8)*(.045+b*.055)*(1-smooth(.42,.8,x));
     else if(id==='angler'){
       rotate(.81,.4,w*(4+b*9),region(x,y,.865,.23,.14,.22));
       dy+=Math.sin(t+.6)*(.012+b*.018)*(1-smooth(.17,.38,x));
@@ -120,10 +148,10 @@
     const maxX=Math.min(.065,Math.min(x,1-x)*.8),maxY=Math.min(.105,Math.min(y,1-y)*.8);
     return {x:x+clamp(dx,-maxX,maxX),y:y+clamp(dy,-maxY,maxY)};
   }
-  function plan(id,phase,{moving=true,boost=0,lite=false,walking=false}={}){
+  function plan(id,phase,{moving=true,boost=0,lite=false,walking=false,greeting=0}={}){
     if(!supports(id))return null;
     const columns=lite?6:10,rows=lite?5:8,vertices=[],triangles=[];
-    for(let y=0;y<=rows;y++)for(let x=0;x<=columns;x++)vertices.push({source:{x:x/columns,y:y/rows},target:point(id,x/columns,y/rows,phase,{moving,boost,walking})});
+    for(let y=0;y<=rows;y++)for(let x=0;x<=columns;x++)vertices.push({source:{x:x/columns,y:y/rows},target:point(id,x/columns,y/rows,phase,{moving,boost,walking,greeting})});
     for(let y=0;y<rows;y++)for(let x=0;x<columns;x++){
       const a=y*(columns+1)+x,b=a+1,c=a+columns+1,d=c+1;
       triangles.push([a,b,d],[a,d,c]);
@@ -132,6 +160,21 @@
   }
   const contexts=new WeakMap(),identities=new WeakMap();let identity=0,pixels=0,cacheLite=null;
   const frames=new Map(),bases=new Map(),MAX_FRAMES=160,MAX_PIXELS=6000000;
+  const mermaidAtlases=new WeakMap();
+  function mermaidAtlas(doc){
+    let atlas=mermaidAtlases.get(doc);
+    if(!atlas){atlas=doc.createElement('img');atlas.decoding='async';atlas.src='/assets/akvaryum/canlilar/pozlar/deniz-kizi.webp';mermaidAtlases.set(doc,atlas);}
+    return atlas.complete&&atlas.naturalWidth>0&&atlas.naturalHeight>0?atlas:null;
+  }
+  function greetingSource(doc,atlas,width,height,weights){
+    const base=doc.createElement('canvas');base.width=width;base.height=height;const ctx=context(base);if(!ctx)return null;
+    const cellWidth=atlas.naturalWidth/2,cellHeight=atlas.naturalHeight/2;
+    // Premultiplied source-over would darken/erode the silhouette during a
+    // dissolve. Add the weighted alpha of aligned poses instead.
+    ctx.globalCompositeOperation='lighter';
+    weights.forEach((weight,i)=>{if(weight>0){ctx.globalAlpha=weight;ctx.drawImage(atlas,(i%2)*cellWidth,Math.floor(i/2)*cellHeight,cellWidth,cellHeight,0,0,width,height);}});
+    ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';return base;
+  }
   function sourceKey(image){const url=image.currentSrc||image.src;if(url)return url;if(!identities.has(image))identities.set(image,++identity);return 'image-'+identities.get(image);}
   function context(canvas){if(!contexts.has(canvas)){let ctx=null;try{ctx=canvas.getContext('2d',{alpha:true});}catch(_){}contexts.set(canvas,ctx);}return contexts.get(canvas);}
   function normalizeSource(doc,image,key,width,height,id){
@@ -201,22 +244,26 @@
     }
     ctx.restore();ctx.restore();
   }
-  function render(canvas,image,id,phase,{moving=false,boost=0,lite=false,width=120,dpr=1,walking=false}={}){
+  function render(canvas,image,id,phase,{moving=false,boost=0,lite=false,width=120,dpr=1,walking=false,rewardElapsed=NaN,atlas=null}={}){
     if(!supports(id)||!image?.complete||!(image.naturalWidth>0&&image.naturalHeight>0))return false;
     const doc=canvas.ownerDocument,ctx=context(canvas);if(!doc?.createElement||!ctx)return false;
     if(cacheLite!==lite){frames.clear();bases.clear();pixels=0;cacheLite=lite;}
     const size=lite?112:width*clamp(dpr||1,1,2)>180?224:160,height=Math.round(size/1.5);
     // At this shark's slow cadence, 12 poses showed only a few tail changes
     // per second. More shared poses keep its stroke smooth without another loop.
-    const steps=id==='megalodon'?(lite?60:90):(lite?12:20),cycle=Math.PI*2;
+    const steps=id==='megalodon'?(lite?60:90):id==='mermaid'?(lite?24:40):(lite?12:20),cycle=Math.PI*2;
     const t=(Number.isFinite(phase)?phase:0)*(framedStrokeRates[id]??1);
     const frame=moving?Math.round((((t%cycle)+cycle)%cycle)/cycle*steps)%steps:0;
     const powerSteps=id==='megalodon'?24:3;
-    const power=moving?Math.round(clamp(boost||0,0,1)*powerSteps)/powerSteps:0,source=sourceKey(image),key=[source,id,size,moving?frame:'rest',power,lite,walking].join('|');
     try{
+      const gesture=mermaidGesture(id==='mermaid'&&moving?rewardElapsed:NaN);
+      const sheet=id==='mermaid'?(atlas||mermaidAtlas(doc)):null;
+      const weights=gesture.weights.map(w=>Math.round(w*16)/16),posed=sheet&&gesture.front>0;
+      const power=moving?Math.round(clamp(boost||0,0,1)*powerSteps)/powerSteps:0,source=sourceKey(image);
+      const key=[source,id,size,moving?frame:'rest',power,lite,walking,posed?sourceKey(sheet)+weights.join(','):'swim'].join('|');
       let rendered=frames.get(key);
       if(!rendered){
-        const base=normalizeSource(doc,image,source,size,height,id);if(!base)return false;
+        const base=posed?greetingSource(doc,sheet,size,height,weights):normalizeSource(doc,image,source,size,height,id);if(!base)return false;
         rendered=doc.createElement('canvas');rendered.width=size;rendered.height=height;const paint=context(rendered);if(!paint)return false;
         const p=frame/steps*cycle;
         if(id==='angler'&&typeof paint.createRadialGradient==='function'){
@@ -224,7 +271,7 @@
           glow.addColorStop(0,'rgba(255,245,165,'+(.3+(moving?(Math.sin(p)+1)*.07:0)+power*.28)+')');glow.addColorStop(1,'rgba(255,223,120,0)');paint.fillStyle=glow;paint.fillRect(pos.x*size-radius,pos.y*height-radius,radius*2,radius*2);
         }
         if(!moving)paint.drawImage(base,0,0);
-        else{const mesh=plan(id,p,{moving,boost:power,lite,walking});for(const indices of mesh.triangles)triangle(paint,base,mesh.vertices,indices,size,height);}
+        else{const mesh=plan(id,p,{moving,boost:power,lite,walking,greeting:posed?weights[1]:0});for(const indices of mesh.triangles)triangle(paint,base,mesh.vertices,indices,size,height);}
         if(id==='spongebob')spongeKiss(paint,size,height,power);
         frames.set(key,rendered);pixels+=size*height;
         while(frames.size>MAX_FRAMES||pixels>MAX_PIXELS){const first=frames.keys().next().value,old=frames.get(first);pixels-=old.width*old.height;frames.delete(first);}
@@ -236,10 +283,27 @@
     }catch(_){return false;}
   }
   // Transient surrounding accents: no particles, timers or pupil data retained.
-  function effects(id,phase,amount,{lite=false}={}){
+  function effects(id,phase,amount,{lite=false,rewardElapsed=NaN}={}){
     const a=clamp(Number.isFinite(amount)?amount:0,0,1),t=Number.isFinite(phase)?phase:0,lines=[];
     if(a===0)return lines;
     const count=lite?6:12;
+    if(id==='mermaid'){
+      const kiss=mermaidGesture(rewardElapsed).kiss;
+      if(kiss>0)for(let i=0;i<(lite?2:3);i++){
+        const age=clamp((rewardElapsed-3.4-i*.17)/1.55,0,1),r=.009+age*.025;
+        const cx=.5+(.72-.5)/1.6+age*(.10+i*.023),cy=.5+(.34-.5)/1.6-age*.17,points=[];
+        for(let j=0;j<=24;j++){
+          const angle=j/24*Math.PI*2;
+          points.push({x:cx+r*Math.sin(angle)**3,y:cy-r*(13*Math.cos(angle)-5*Math.cos(2*angle)-2*Math.cos(3*angle)-Math.cos(4*angle))/16});
+        }
+        lines.push({points,color:i%2?'#ffd7e7':'#ffb8d4',alpha:a*kiss*Math.sin(Math.PI*age)*.8,width:1.4,glow:2});
+      }
+    }
+    if(id==='piriltop')for(let i=0;i<(lite?3:6);i++){
+      const age=((t*.13+i/6)%1+1)%1,cx=.33+age*(i%2?-.16:.15),cy=.48-age*.21+(i%3)*.06,r=.009+age*.012,points=[];
+      for(let j=0;j<=8;j++){const angle=j/8*Math.PI*2,reach=j%2?.3:1;points.push({x:cx+Math.cos(angle)*r*reach,y:cy+Math.sin(angle)*r*1.5*reach});}
+      lines.push({points,color:['#c5f6ed','#e3ceff','#ffe3bb'][i%3],alpha:a*Math.sin(Math.PI*age)*.6,width:1.3,glow:3});
+    }
     if(id==='eel')for(let i=0;i<count;i++){
       // Short branching discharges originate along the body, never on a ring.
       const x=.34+(i%6)/5*.34,side=i%2?1:-1,y=.51+side*.035+Math.sin(t-x*5.8)*.018,points=[];
@@ -298,13 +362,13 @@
     }
     return lines;
   }
-  function renderEffects(canvas,id,phase,amount,{lite=false}={}){
+  function renderEffects(canvas,id,phase,amount,{lite=false,rewardElapsed=NaN}={}){
     const ctx=context(canvas);if(!ctx)return false;
     try{
       const width=lite?160:256,height=Math.round(width/1.5);
       if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
       ctx.clearRect(0,0,width,height);
-      for(const line of effects(id,phase,amount,{lite})){
+      for(const line of effects(id,phase,amount,{lite,rewardElapsed})){
         ctx.beginPath();line.points.forEach((p,i)=>i?ctx.lineTo(p.x*width,p.y*height):ctx.moveTo(p.x*width,p.y*height));
         ctx.strokeStyle=line.color;ctx.globalAlpha=line.alpha;ctx.lineWidth=line.width;ctx.lineCap='round';ctx.lineJoin='round';
         ctx.shadowColor=line.color;ctx.shadowBlur=line.glow?(lite?3:line.glow):0;ctx.stroke();
@@ -312,5 +376,5 @@
       ctx.globalAlpha=1;ctx.shadowBlur=0;return true;
     }catch(_){return false;}
   }
-  return {species,supports,point,plan,render,effects,renderEffects};
+  return {species,supports,point,plan,render,effects,renderEffects,mermaidGesture};
 });

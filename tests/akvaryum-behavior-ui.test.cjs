@@ -1555,16 +1555,20 @@ test('puffer celebration obeys reduced motion and the global motion switch',asyn
 });
 
 test('every species celebrates a bulk award once, with bounded staggering and no reposition or saved animation state',async()=>{
- const h=await harness({ageDays:0,extraNames:C.SPECIES.slice(1).map(s=>s.name),configure:(state,cls)=>cls.students.forEach((s,i)=>s.species=C.SPECIES[i].id)}),d=h.document;
+ // Exercise the complete catalogue while respecting the real 60-pupil limit.
+ for(let offset=0;offset<C.SPECIES.length;offset+=60){
+ const species=C.SPECIES.slice(offset,offset+60);
+ const h=await harness({ageDays:0,extraNames:species.slice(1).map(s=>s.name),configure:(state,cls)=>cls.students.forEach((s,i)=>s.species=species[i].id)}),d=h.document;
  const fish=[...d.querySelectorAll('.fish')],positions=fish.map(f=>f.style.transform);
  h.click('[data-action="activities"]');h.click('[data-action="group-reward"]');d.getElementById('groupTask').querySelector('option').selected=true;d.getElementById('groupTask').dispatchEvent(new h.window.Event('change',{bubbles:true}));h.click('[data-action="group-select"]');h.submit(d.getElementById('groupRewardForm'));
- h.frames.pop()(1200);assert.equal(d.querySelectorAll('.fish.is-rewarding').length,C.SPECIES.length);
+ h.frames.pop()(1200);assert.equal(d.querySelectorAll('.fish.is-rewarding').length,species.length);
  assert.deepEqual(fish.map(f=>f.style.transform),positions,'poses do not reseed or move the swimming routes');
- assert.ok(fish.filter(f=>f.querySelector('.fish-art').style.transform.includes('rotate(')).length===C.SPECIES.length);
- assert.equal(d.querySelectorAll('.feed-particle').length,42,'the existing six-pupil particle budget is preserved');
+ assert.ok(fish.filter(f=>f.querySelector('.fish-art').style.transform.includes('rotate(')).length===species.length);
+ assert.equal(d.querySelectorAll('.feed-particle').length,Math.min(6,species.length)*7,'the existing six-pupil particle budget is preserved');
  assert.doesNotMatch(JSON.stringify(h.saved()),/rewardStarted|goalStarted|puffStarted|is-rewarding/);
- h.frames.pop()(6100);assert.equal(d.querySelectorAll('.fish.is-rewarding').length,0);assert.equal(h.frames.length,1);
- assert.equal(h.saved().classes[0].students.reduce((n,s)=>n+C.earned(s),0),C.SPECIES.length*7);
+ h.frames.pop()(7100);assert.equal(d.querySelectorAll('.fish.is-rewarding').length,0);assert.equal(h.frames.length,1);
+ assert.equal(h.saved().classes[0].students.reduce((n,s)=>n+C.earned(s),0),species.length*7);
+ }
 });
 test('eggs briefly wiggle without hatching or leaving the nest, then release their extra animation work',async()=>{
  const h=await harness({growth:true,ageDays:0,configure:(state,cls)=>{cls.growth.thresholds=Array.from({length:10},(_,i)=>(i+1)*100);state.settings.lightMotion=false;state.settings.waterWaves=false;}}),d=h.document,fish=d.querySelector('.fish');
@@ -1725,7 +1729,7 @@ test('teacher shine can be disabled independently and tail accents follow the an
  assert.equal(h.saved().settings.teacherGlow,false);assert.equal(C.earned(h.saved().classes[0].students[0]),7);
 });
 test('the new swimmers animate intact, celebrate fresh points, obey motion preferences and keep transient poses out of storage',async()=>{
- for(const species of ['hammerhead','axolotl','catfish','megalodon','seal','penguin'])for(const lite of [false,true]){
+ for(const species of ['hammerhead','axolotl','catfish','megalodon','seal','penguin','mermaid','piriltop'])for(const lite of [false,true]){
   const h=await harness({species,ageDays:0,expressiveSurface:true,lite}),d=h.document,fish=d.querySelector('.fish');
   h.frames.pop()(100);assert.ok(fish.classList.contains('has-expressive-surface'));assert.equal(fish.querySelectorAll('.creature-joint').length,0);assert.equal(fish.querySelector('.fish-art').style.getPropertyValue('--body-mask'),'none');
   const paints=h.expressionPaints.transforms;for(let i=0;i<20;i++)h.frames.pop()(150+i*50);assert.ok(h.expressionPaints.transforms>paints);
@@ -1737,13 +1741,13 @@ test('the new swimmers animate intact, celebrate fresh points, obey motion prefe
  }
 });
 test('the new animals hatch as the selected species and their explicit demo remains separate from a teacher document',async()=>{
- for(const species of ['hammerhead','axolotl','catfish','megalodon','seal','penguin']){
+ for(const species of ['hammerhead','axolotl','catfish','megalodon','seal','penguin','mermaid','piriltop']){
   const h=await harness({species,ageDays:0,growth:true,expressiveSurface:true}),d=h.document;assert.ok(d.querySelector('.fish').classList.contains('is-egg'));
   h.click('.fish');h.click('.behavior-choice');assert.equal(d.querySelector('.fish').classList.contains('is-egg'),false);assert.equal(h.saved().classes[0].students[0].species,species);
   assert.ok(d.querySelector('.fish .fish-body-image').getAttribute('src').includes(C.species(species).file.replace('.png','.webp')));
  }
  const h=await harness({search:'?demo=1&yeniler=1',ageDays:0}),d=h.document,before=h.saved();
- assert.deepEqual([...d.querySelectorAll('.fish')].map(f=>f.dataset.species),['hammerhead','axolotl','catfish','megalodon','seal','penguin']);
+ assert.deepEqual([...d.querySelectorAll('.fish')].map(f=>f.dataset.species),['hammerhead','axolotl','catfish','megalodon','seal','penguin','mermaid','piriltop']);
  h.click('.fish');h.click('.behavior-choice');assert.deepEqual(h.saved(),before);assert.equal(h.frames.length,1);
 });
 

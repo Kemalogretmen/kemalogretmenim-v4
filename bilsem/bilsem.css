@@ -1,214 +1,2056 @@
+/* ==========================================================================
+   KEMAL ÖĞRETMENİM — BİLSEM DENEME SİSTEMİ & GERÇEK TABLET SINAVI ARAYÜZÜ
+   ========================================================================== */
+
 .bilsem-page {
-  --bilsem-ink: #19203a;
-  --bilsem-muted: #535c73;
-  --bilsem-line: #dddff0;
-  --bilsem-purple: #552cb4;
-  --bilsem-surface: #fff;
-  --bilsem-soft: #efebfb;
-  --bilsem-action: #552cb4;
-  color: var(--bilsem-ink);
-  background: #f5f5fc;
+  --b-ink: #162033;
+  --b-muted: #516077;
+  --b-line: #dce3ee;
+  --b-surface: #ffffff;
+  --b-soft: #f1f5f9;
+  --b-bg: #f4f7fb;
+  --b-green: #79b82a;
+  --b-green-dark: #5e9619;
+  --b-teal-top: #2b5b6a;
+  --b-teal-mid: #356e7e;
+  --b-teal-bot: #3d7d8c;
+  --b-gold: #ffd426;
+  --b-orange: #f59e0b;
+  --b-orange-deep: #d97706;
+  --b-accent: #1d6f8a;
+  color: var(--b-ink);
+  background: var(--b-bg);
   min-height: 100vh;
-  font-family: "Nunito", system-ui, sans-serif;
+  font-family: "Nunito", system-ui, -apple-system, sans-serif;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.bilsem-page *, .bilsem-page *::before, .bilsem-page *::after {
+  box-sizing: inherit;
 }
 
 html[data-theme="dark"] .bilsem-page {
-  --bilsem-ink: #f2effe;
-  --bilsem-muted: #c3c1d5;
-  --bilsem-line: #494363;
-  --bilsem-purple: #d2bdff;
-  --bilsem-surface: #262239;
-  --bilsem-soft: #3b3057;
-  --bilsem-action: #6943c2;
-  background: #17152a;
+  --b-ink: #f1f5f9;
+  --b-muted: #b6c2d4;
+  --b-line: #334155;
+  --b-surface: #1e293b;
+  --b-soft: #273549;
+  --b-bg: #0f172a;
 }
 
 .bilsem-page [hidden] { display: none !important; }
 .bilsem-page a { text-decoration: none; }
 .bilsem-page button { font: inherit; }
-.bilsem-page :is(a, button, summary):focus-visible { outline: 3px solid #7153dc; outline-offset: 4px; }
-.bilsem-page button:disabled { opacity: .5; cursor: default; }
-.bilsem-shell { width: min(1040px, calc(100% - 32px)); margin: 0 auto; padding: 36px 0 64px; }
-.bilsem-shell h1, .bilsem-shell h2, .bilsem-shell h3 { line-height: 1.16; margin: 0 0 12px; }
-.bilsem-shell p { line-height: 1.6; }
-.bilsem-kicker {
-  margin: 0 0 7px;
-  color: var(--bilsem-purple);
-  font-size: .78rem;
-  font-weight: 850;
-  letter-spacing: .07em;
-  text-transform: uppercase;
+.bilsem-page :is(a, button, input, summary):focus-visible {
+  outline: 3px solid #f59e0b;
+  outline-offset: 3px;
 }
 
-.bilsem-intro {
-  isolation: isolate;
-  position: relative;
-  overflow: hidden;
-  padding: clamp(28px, 6vw, 64px);
-  border-radius: 28px;
-  color: #fff;
-  background: linear-gradient(122deg, #261655, #5030a2);
+.bilsem-shell {
+  width: min(1120px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 28px 0 68px;
 }
-.bilsem-intro > div:first-child { position: relative; z-index: 1; }
-.bilsem-intro h1 { font-size: clamp(2rem, 5.9vw, 4rem); letter-spacing: -.035em; }
-.bilsem-intro .bilsem-kicker { color: #ded1ff; }
-.bilsem-intro p:last-child { margin: 0; max-width: 460px; font-size: clamp(1rem, 2.4vw, 1.2rem); }
-.bilsem-forms { position: absolute; right: 7%; top: 13%; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; transform: rotate(-12deg); }
-.bilsem-forms i { display: block; width: clamp(40px, 7vw, 90px); aspect-ratio: 1; background: #baabff; border-radius: 22%; }
-.bilsem-forms i:nth-child(2) { border-radius: 50%; background: #ffc682; }
-.bilsem-forms i:nth-child(3) { border-radius: 50% 0 0; background: #6ee7cb; }
-.bilsem-forms i:nth-child(4) { background: #fc9ec4; clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%); }
-.bilsem-pick, .bilsem-catalog, .bilsem-topics { margin-top: 30px; }
-.bilsem-catalog { scroll-margin-top: 115px; }
-.bilsem-grades { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.bilsem-grade-card {
+
+.bilsem-kicker {
+  margin: 0 0 6px;
+  color: #5e9619;
+  font-size: 0.8rem;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+html[data-theme="dark"] .bilsem-kicker { color: #a3e635; }
+
+/* ==========================================================================
+   HUB PAGE (index.html)
+   ========================================================================== */
+
+.bilsem-hero {
   display: grid;
-  justify-items: start;
-  min-width: 0;
-  border: 2px solid transparent;
+  grid-template-columns: minmax(0, 1.25fr) minmax(260px, 0.88fr);
+  align-items: center;
+  gap: 28px;
+  padding: clamp(24px, 4.5vw, 48px);
+  border-radius: 28px;
+  color: #ffffff;
+  background: linear-gradient(128deg, #1b4352 0%, #265f6f 54%, #4f861d 100%);
+  box-shadow: 0 18px 42px rgba(20, 48, 60, 0.22);
+  overflow: hidden;
+}
+
+.bilsem-hero-kicker {
+  margin: 0 0 8px;
+  font-size: 0.78rem;
+  font-weight: 850;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #d9f99d;
+}
+
+.bilsem-hero h1 {
+  margin: 0 0 14px;
+  font-size: clamp(1.85rem, 4.2vw, 3.05rem);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+
+.bilsem-hero-lead {
+  margin: 0 0 18px;
+  font-size: clamp(0.98rem, 1.8vw, 1.12rem);
+  line-height: 1.6;
+  color: #e6f4f7;
+}
+
+.bilsem-hero-badges {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bilsem-hero-badges li {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  backdrop-filter: blur(4px);
+}
+
+/* Miniature Stylized MEB BİLSEM Tablet Mockup in Hero */
+.bilsem-tablet-preview {
+  background: #14222b;
+  border-radius: 20px;
+  padding: 10px;
+  box-shadow: 0 18px 34px rgba(0, 0, 0, 0.32), inset 0 0 0 2px rgba(255, 255, 255, 0.14);
+  transform: rotate(1.4deg);
+}
+
+.preview-top {
+  background: #79b82a;
+  border-radius: 12px 12px 0 0;
+  padding: 14px 12px;
+  display: grid;
+  place-items: center;
+}
+
+.preview-stim {
+  width: 82px;
+  height: 52px;
+  background: #ffffff;
+  border: 2px solid #1e293b;
+  color: #111827;
+  display: grid;
+  place-items: center;
+  font-size: 2rem;
+  font-weight: 900;
+  border-radius: 2px;
+}
+
+.preview-arena {
+  background: linear-gradient(180deg, #2d5e6d, #3c7b8a);
+  border-top: 3px solid #1e424e;
+  padding: 16px 10px 12px;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+
+.preview-opts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  width: 100%;
+}
+
+.preview-opts span {
+  background: #ffffff;
+  border: 2px solid #1f2937;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 4px;
+}
+
+.preview-opts span.is-sel {
+  border-color: #ffd426;
+  box-shadow: 0 0 0 3px #ffd426;
+}
+
+.preview-opts i {
+  display: block;
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid #1c2432;
+}
+.preview-opts .sh-c { border-radius: 50%; background: #e53935; }
+.preview-opts .sh-s { background: #fdd835; }
+.preview-opts .sh-t { background: #29b6f6; clip-path: polygon(0 0, 100% 50%, 0 100%); border: 0; }
+
+.preview-btn {
+  background: linear-gradient(180deg, #ffc124, #f39800);
+  border: 2px solid #ffffff;
+  border-radius: 6px;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 900;
+  padding: 4px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.preview-btn span {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid #ffffff;
+  color: #1f2937;
+  font-size: 0.65rem;
+}
+
+.preview-grass {
+  height: 12px;
+  background: #79b82a;
+  border-radius: 0 0 12px 12px;
+}
+
+/* Section Headers */
+.bilsem-pick, .bilsem-catalog, .bilsem-pillars-section {
+  margin-top: 38px;
+}
+
+.section-head h2 {
+  margin: 0 0 6px;
+  font-size: clamp(1.35rem, 2.6vw, 1.85rem);
+}
+
+.section-head p {
+  margin: 0 0 18px;
+  color: var(--b-muted);
+  font-size: 0.98rem;
+}
+
+/* Grade Selection Cards */
+.bilsem-grades {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.bilsem-grade-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 2.5px solid transparent;
   border-radius: 22px;
-  padding: clamp(13px, 3vw, 27px);
-  color: var(--tone);
+  padding: 22px;
   background: var(--wash);
-  transition: border-color .16s ease, transform .16s ease;
+  color: var(--tone);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
-.bilsem-grade-card:hover { transform: translateY(-2px); }
-.bilsem-grade-card[aria-current="true"] { border-color: var(--tone); }
-.grade-1 { --tone: #6825ac; --wash: #efe4ff; }
-.grade-2 { --tone: #0b6855; --wash: #d6f4e9; }
-.grade-3 { --tone: #913e20; --wash: #ffead8; }
-.bilsem-grade-card strong { font-size: clamp(2rem, 5vw, 4rem); line-height: 1; }
-.bilsem-grade-card span { font-size: clamp(1rem, 2vw, 1.4rem); font-weight: 800; }
-.bilsem-grade-card small { margin-top: 8px; font-size: clamp(.73rem, 1.6vw, .95rem); font-weight: 700; }
-.bilsem-exams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.bilsem-exam, .bilsem-panel {
-  border: 1px solid var(--bilsem-line);
-  border-radius: 21px;
-  background: var(--bilsem-surface);
-  padding: clamp(16px, 3.5vw, 30px);
-  box-shadow: 0 9px 26px #251e6009;
+
+.bilsem-grade-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 26px rgba(15, 23, 42, 0.1);
 }
-.bilsem-exam p:not(.bilsem-kicker), .bilsem-topics p { color: var(--bilsem-muted); margin: 0 0 15px; }
-.bilsem-exam .bilsem-best { margin: 10px 0 0 !important; font-size: .9rem; font-weight: 700; }
-.bilsem-topics ul { list-style: none; display: flex; flex-wrap: wrap; padding: 0; margin: 0 0 14px; gap: 8px; }
-.bilsem-topics li { padding: 6px 12px; background: var(--bilsem-soft); border-radius: 99px; font-weight: 700; }
-.bilsem-page .bilsem-primary, .bilsem-page .bilsem-secondary {
+
+.bilsem-grade-card[aria-current="true"] {
+  border-color: var(--tone);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+}
+
+.grade-1 { --tone: #1e6091; --wash: #e6f4fe; }
+.grade-2 { --tone: #166534; --wash: #e5f9ec; }
+.grade-3 { --tone: #9a3412; --wash: #ffefe2; }
+
+html[data-theme="dark"] .grade-1 { --tone: #7dd3fc; --wash: #162e42; }
+html[data-theme="dark"] .grade-2 { --tone: #86efac; --wash: #153425; }
+html[data-theme="dark"] .grade-3 { --tone: #fdba74; --wash: #3b2216; }
+
+.grade-num {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.grade-num strong { font-size: clamp(2.2rem, 4.5vw, 3.2rem); line-height: 1; }
+.grade-num span { font-size: 1.3rem; font-weight: 850; }
+.grade-desc { margin: 0; font-size: 0.9rem; line-height: 1.5; opacity: 0.92; }
+.bilsem-grade-card small { font-size: 0.84rem; font-weight: 800; opacity: 0.85; }
+.grade-cta { margin-top: auto; padding-top: 6px; font-weight: 900; font-size: 0.95rem; }
+
+/* Catalog Section */
+.bilsem-catalog { scroll-margin-top: 138px; }
+
+.catalog-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.catalog-header h2 { margin: 0 0 4px; font-size: clamp(1.35rem, 2.8vw, 1.9rem); }
+.catalog-subtitle { margin: 0; color: var(--b-muted); font-size: 0.95rem; }
+
+.difficulty-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.difficulty-filters button {
+  border: 1.5px solid var(--b-line);
+  background: var(--b-surface);
+  color: var(--b-ink);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.difficulty-filters button.is-active {
+  background: #2b5b6a;
+  border-color: #2b5b6a;
+  color: #ffffff;
+}
+
+/* Grade Progress Strip */
+.hub-progress-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+  padding: 14px 20px;
+  margin-bottom: 18px;
+  border-radius: 18px;
+  background: linear-gradient(90deg, rgba(121, 184, 42, 0.13), rgba(43, 91, 106, 0.12));
+  border: 1.5px solid rgba(121, 184, 42, 0.35);
+}
+
+.hub-prog-item { display: flex; flex-direction: column; }
+.hub-prog-item span { font-size: 0.76rem; font-weight: 800; color: var(--b-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.hub-prog-item strong { font-size: 1.08rem; font-weight: 900; }
+
+.hub-prog-karne {
+  margin-left: auto;
+  background: #2b5b6a;
+  color: #ffffff;
+  font-weight: 850;
+  font-size: 0.88rem;
+  padding: 9px 15px;
+  border-radius: 12px;
+}
+.hub-prog-karne:hover { background: #1e424e; }
+
+/* 8 Progressive Exam Cards */
+.bilsem-exams-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.bilsem-exam-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--b-surface);
+  border: 1.5px solid var(--b-line);
+  border-radius: 20px;
+  padding: 20px 22px;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.bilsem-exam-card:hover {
+  transform: translateY(-2px);
+  border-color: #79b82a;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.09);
+}
+
+.bilsem-exam-card.is-completed {
+  border-color: rgba(101, 163, 13, 0.55);
+}
+
+.exam-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.exam-num-badge {
+  font-size: 0.78rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--b-accent);
+}
+html[data-theme="dark"] .exam-num-badge { color: #7dd3fc; }
+
+.exam-tier-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 850;
+}
+
+.tier-basic { background: #dcfce7; color: #166534; }
+.tier-mid { background: #dbeafe; color: #1d4ed8; }
+.tier-high { background: #fef3c7; color: #b45309; }
+.tier-expert { background: #f3e8ff; color: #7e22ce; }
+
+.bilsem-exam-card h3 {
+  margin: 0;
+  font-size: 1.24rem;
+  line-height: 1.22;
+}
+
+.exam-card-focus {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--b-muted);
+}
+
+.exam-diff-meter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.exam-diff-meter small {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--b-muted);
+  white-space: nowrap;
+}
+
+.diff-pips {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.diff-pips i {
+  display: block;
+  width: 14px;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--b-line);
+}
+
+.diff-pips i.is-on {
+  background: linear-gradient(90deg, #79b82a, #f59e0b);
+}
+
+.exam-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.85rem;
+  font-weight: 750;
+  color: var(--b-muted);
+}
+
+.exam-card-best {
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: #ecfdf5;
+  color: #166534;
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+html[data-theme="dark"] .exam-card-best { background: #143627; color: #86efac; }
+
+.exam-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.bilsem-btn-start {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  padding: 8px 14px;
-  border: 1px solid transparent;
+  min-height: 42px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  font-weight: 850;
+  font-size: 0.92rem;
+  color: #ffffff;
+  background: linear-gradient(135deg, #2b5b6a, #3b7d8e);
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+.bilsem-btn-start:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+.bilsem-btn-karne-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 8px 13px;
   border-radius: 12px;
   font-weight: 800;
-  font-size: .95rem;
-  line-height: 1.3;
+  font-size: 0.88rem;
+  color: var(--b-ink);
+  background: var(--b-soft);
+  border: 1.5px solid var(--b-line);
+}
+.bilsem-btn-karne-mini:hover { border-color: #79b82a; }
+
+/* 4 Cognitive Pillars Showcase */
+.hub-pillar-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.hub-pillar-card {
+  background: var(--b-surface);
+  border: 1.5px solid var(--b-line);
+  border-radius: 20px;
+  padding: 20px;
+}
+
+.hub-pillar-head {
+  border-left: 4px solid var(--pcol);
+  padding-left: 12px;
+  margin-bottom: 14px;
+}
+
+.hub-pillar-head h3 { margin: 0 0 4px; font-size: 1.1rem; }
+.hub-pillar-head p { margin: 0; font-size: 0.88rem; color: var(--b-muted); line-height: 1.48; }
+
+.hub-pillar-card ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hub-pillar-card li {
+  background: var(--b-soft);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.bilsem-disclaimer {
+  margin-top: 20px;
+  font-size: 0.88rem;
+  color: var(--b-muted);
   text-align: center;
+}
+
+/* ==========================================================================
+   EXAM SETUP SCREEN (deneme.html #start-screen)
+   ========================================================================== */
+
+.bilsem-setup-wrap {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px 48px;
+  background: radial-gradient(circle at top right, rgba(121, 184, 42, 0.14), transparent 46%),
+              radial-gradient(circle at bottom left, rgba(43, 91, 106, 0.14), transparent 52%),
+              var(--b-bg);
+}
+
+.bilsem-setup-card {
+  width: min(760px, 100%);
+  background: var(--b-surface);
+  border: 1.5px solid var(--b-line);
+  border-radius: 26px;
+  padding: clamp(20px, 4vw, 36px);
+  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.09);
+}
+
+.bilsem-return {
+  display: inline-block;
+  margin-bottom: 14px;
+  font-weight: 850;
+  font-size: 0.92rem;
+  color: var(--b-accent);
+}
+html[data-theme="dark"] .bilsem-return { color: #7dd3fc; }
+
+.setup-header h1 {
+  margin: 0 0 8px;
+  font-size: clamp(1.75rem, 3.6vw, 2.5rem);
+  line-height: 1.15;
+}
+
+.setup-desc {
+  margin: 0 0 14px;
+  color: var(--b-muted);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.setup-stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-bottom: 22px;
+}
+
+.setup-chip {
+  background: var(--b-soft);
+  border: 1px solid var(--b-line);
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 850;
+}
+
+.setup-body {
+  display: grid;
+  gap: 18px;
+}
+
+.setup-field label {
+  display: block;
+  font-weight: 850;
+  font-size: 0.92rem;
+  margin-bottom: 6px;
+}
+
+.setup-field label small { font-weight: 700; color: var(--b-muted); }
+
+.setup-field input {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--b-line);
+  background: var(--b-surface);
+  color: var(--b-ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.setup-modes {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.setup-modes legend {
+  font-weight: 850;
+  font-size: 0.92rem;
+  margin-bottom: 8px;
+}
+
+.mode-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 15px;
+  border-radius: 14px;
+  border: 2px solid var(--b-line);
+  background: var(--b-soft);
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.mode-option:has(input:checked) {
+  border-color: #79b82a;
+  background: rgba(121, 184, 42, 0.1);
+}
+
+.mode-option input { margin-top: 4px; accent-color: #65a30d; transform: scale(1.15); }
+.mode-option strong { display: block; font-size: 0.96rem; margin-bottom: 2px; }
+.mode-option strong em { font-style: normal; color: #5e9619; font-size: 0.84rem; }
+.mode-option small { display: block; color: var(--b-muted); line-height: 1.45; font-size: 0.86rem; }
+
+.setup-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.toggle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: var(--b-soft);
+  border: 1.5px solid var(--b-line);
+  font-size: 0.88rem;
+  font-weight: 800;
   cursor: pointer;
 }
-.bilsem-page .bilsem-primary { color: #fff; background: var(--bilsem-action); }
-.bilsem-primary:hover:not(:disabled) { background: #43208e; }
-.bilsem-page .bilsem-secondary { color: var(--bilsem-ink); background: var(--bilsem-surface); border-color: var(--bilsem-line); }
-.bilsem-secondary:hover:not(:disabled) { border-color: var(--bilsem-purple); }
+.toggle-chip input { accent-color: #65a30d; }
 
-.bilsem-exam-page { box-sizing: border-box; margin: 0; }
-.bilsem-exam-page *, .bilsem-exam-page *::before, .bilsem-exam-page *::after { box-sizing: inherit; }
-.bilsem-exam-shell { width: min(1140px, calc(100% - 30px)); padding-top: 18px; }
-.bilsem-return { display: inline-block; margin: 0 0 12px; color: var(--bilsem-purple); font-weight: 800; }
-#start-screen { max-width: 660px; margin: 20px auto; }
-#start-screen h1 { font-size: clamp(2rem, 4vw, 3.2rem); }
-.bilsem-instructions { padding-inline-start: 22px; margin-bottom: 22px; line-height: 1.65; }
-.exam-top {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 12px;
-  padding: 11px 14px;
-  border: 1px solid var(--bilsem-line);
-  border-radius: 15px;
-  background: var(--bilsem-surface);
+.setup-rules-box {
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: rgba(43, 91, 106, 0.07);
+  border: 1px solid rgba(43, 91, 106, 0.18);
+  font-size: 0.9rem;
 }
-.exam-top .bilsem-kicker { margin-bottom: 2px; }
-.exam-clock { border-radius: 10px; background: #eaf4f0; color: #14604f; min-width: 78px; padding: 8px; text-align: center; font-size: 1.25rem; font-weight: 900; font-variant-numeric: tabular-nums; }
-.exam-clock.is-low { color: #9e3038; background: #fff0f1; }
-.exam-layout { display: grid; align-items: start; grid-template-columns: minmax(0, 1fr) 235px; gap: 14px; }
-.exam-question { text-align: center; }
-.exam-question h1 { font-size: clamp(1.3rem, 2.7vw, 2rem); scroll-margin-top: 124px; }
-.question-visual { display: grid; justify-items: center; gap: 8px; margin: 16px 0; padding: 7px 0; border-radius: 15px; background: #fafaff; color: #19203a; }
-.question-visual p { margin: 3px 0; padding: 0 10px; }
-.bilsem-panel canvas { display: block; max-width: 100%; height: auto; margin-inline: auto; }
-.memory-clock { color: #552cb4; font-weight: 900; font-variant-numeric: tabular-nums; }
-.exam-answers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin: 15px 0 18px; }
-.exam-option {
+
+.setup-rules-box ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  line-height: 1.6;
+}
+
+.setup-areas-wrap small {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 800;
+  color: var(--b-muted);
+}
+
+.setup-areas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.setup-areas span {
+  background: var(--b-soft);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.setup-footer {
+  margin-top: 24px;
+  display: flex;
+  justify-content: center;
+}
+
+/* Shared Action Buttons */
+.bilsem-btn-orange,
+.bilsem-btn-primary,
+.bilsem-btn-secondary,
+.bilsem-btn-danger,
+.bilsem-btn-print,
+.bilsem-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 10px 20px;
+  border-radius: 12px;
+  font-weight: 900;
+  font-size: 0.96rem;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.bilsem-btn-orange {
+  color: #ffffff;
+  background: linear-gradient(180deg, #ffbd1f 0%, #ef9000 100%);
+  border-color: #fde68a;
+  box-shadow: 0 6px 18px rgba(217, 119, 6, 0.32);
+}
+.bilsem-btn-orange:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.bilsem-btn-lg { min-height: 56px; padding: 12px 30px; font-size: 1.12rem; border-radius: 14px; }
+
+.btn-arrow-circle {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2.5px solid #ffffff;
+  background: rgba(255, 255, 255, 0.18);
+  color: #1e293b;
+  font-size: 1.05rem;
+}
+
+.bilsem-btn-primary {
+  background: #2b5b6a;
+  color: #ffffff;
+}
+.bilsem-btn-primary:hover { background: #1e424e; }
+
+.bilsem-btn-secondary {
+  background: var(--b-surface);
+  color: var(--b-ink);
+  border-color: var(--b-line);
+}
+.bilsem-btn-secondary:hover { border-color: #2b5b6a; }
+
+.bilsem-btn-danger {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.bilsem-btn-print {
+  background: #ffffff;
+  color: #162033;
+  border-color: rgba(255, 255, 255, 0.5);
+  min-height: 40px;
+  padding: 7px 14px;
+  font-size: 0.88rem;
+}
+
+.bilsem-btn-ghost {
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.32);
+  min-height: 40px;
+  padding: 7px 14px;
+  font-size: 0.88rem;
+}
+
+/* ==========================================================================
+   AUTHENTIC MEB BİLSEM TABLET EXAM STAGE (#exam-screen)
+   Faithfully styled after the official MEB BİLSEM Tablet Exam screenshots!
+   ========================================================================== */
+
+body.is-exam-running {
+  background: #2b5b6a;
+  overflow-x: hidden;
+}
+
+/* Keep the site-wide floating theme switcher out of the running exam HUD and Karne top-right buttons */
+body.is-exam-running .theme-control-floating {
+  display: none !important;
+}
+body.bilsem-exam-page .theme-control-floating {
+  top: auto !important;
+  bottom: 14px !important;
+  right: 14px !important;
+}
+
+.bilsem-tablet-stage {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background: linear-gradient(180deg, #2b5b6a 0%, #377180 65%, #3f8191 100%);
+  user-select: none;
+}
+
+/* Slim Non-Distracting Top HUD */
+.bilsem-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 8px 16px;
+  background: #173842;
+  color: #f8fafc;
+  border-bottom: 2px solid #0f272f;
+  z-index: 10;
+}
+
+.hud-left, .hud-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hud-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.hud-exam-name {
+  font-size: 0.86rem;
+  font-weight: 750;
+  color: #bae6fd;
+}
+
+.hud-q-count {
+  font-size: 0.96rem;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.hud-progress-track {
+  width: clamp(80px, 12vw, 170px);
+  height: 8px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+
+.hud-progress-track i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #a3e635, #facc15);
+  transition: width 0.25s ease;
+}
+
+.hud-clock {
+  padding: 5px 12px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ecfccb;
+  font-size: 1.05rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  min-width: 72px;
+  text-align: center;
+}
+
+.hud-clock.is-low {
+  background: #dc2626;
+  color: #ffffff;
+  animation: clockPulse 1s infinite alternate;
+}
+
+@keyframes clockPulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.04); }
+}
+
+.hud-btn {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 9px;
+  padding: 6px 11px;
+  font-size: 0.83rem;
+  font-weight: 800;
+  cursor: pointer;
+  min-height: 34px;
+}
+
+.hud-btn:hover { background: rgba(255, 255, 255, 0.22); }
+.hud-icon-btn { padding: 6px 9px; font-size: 0.95rem; }
+.hud-finish { background: #dc2626; border-color: #f87171; }
+.hud-finish:hover { background: #b91c1c; }
+
+/* TOP LIME-GREEN BAND (Signature MEB BİLSEM Top Panel!) */
+.bilsem-stage-top {
+  background: linear-gradient(180deg, #83c32f 0%, #75b426 100%);
+  padding: clamp(14px, 2.5vh, 24px) 16px clamp(12px, 2vh, 18px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 5px solid #1d4350;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.18);
+}
+
+.bilsem-stimulus-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(560px, 100%);
+}
+
+/* Crisp Pure-White Centered Question Stimulus Box (Matches Images 1, 2, 3!) */
+.bilsem-stimulus-card {
+  width: min(460px, 100%);
+  min-height: clamp(150px, 23vh, 218px);
+  background: #ffffff;
+  border: 2.5px solid #16202c;
+  border-radius: 4px;
+  padding: 10px 14px;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 18px rgba(15, 35, 10, 0.18);
+  transition: transform 0.2s ease;
+}
+
+.bilsem-stimulus-card.is-memory-qmark {
+  width: min(330px, 90%);
+  animation: popIn 0.25s ease;
+}
+
+.bilsem-stimulus-card canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 224px;
+  width: auto !important;
+  height: auto !important;
+  object-fit: contain;
+}
+
+@keyframes popIn {
+  from { transform: scale(0.94); opacity: 0.7; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* Memory Ready & Countdown Controls */
+.memory-ready-inner {
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  color: #162033;
+  padding: 6px;
+}
+.memory-eye { font-size: 2.2rem; line-height: 1; }
+.memory-ready-inner p { margin: 0; font-size: 0.96rem; line-height: 1.45; }
+
+.bilsem-reveal-btn {
+  background: linear-gradient(180deg, #79b82a, #5c9417);
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  box-shadow: 0 4px 12px rgba(92, 148, 23, 0.36);
+  border-radius: 10px;
+  padding: 10px 22px;
+  font-size: 1rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+.bilsem-reveal-btn:hover { filter: brightness(1.07); transform: translateY(-1px); }
+
+.memory-bar-wrap {
+  width: min(420px, 100%);
+  display: grid;
+  gap: 4px;
+  text-align: center;
+}
+
+.memory-countdown-text {
+  color: #ffffff;
+  font-size: 0.92rem;
+  font-weight: 900;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  font-variant-numeric: tabular-nums;
+}
+
+.memory-bar-track {
+  height: 10px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.6);
+}
+
+.memory-bar-track i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #fef08a, #f59e0b);
+  transition: width 0.14s linear;
+}
+
+/* Prompt Bar under Top Stimulus */
+.bilsem-prompt-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  max-width: 900px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(16, 42, 22, 0.24);
+  color: #ffffff;
+}
+
+.prompt-cat-pill {
+  background: rgba(255, 255, 255, 0.22);
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 850;
+  white-space: nowrap;
+}
+
+.prompt-text {
+  margin: 0;
+  font-size: clamp(0.98rem, 1.85vw, 1.2rem);
+  font-weight: 850;
+  line-height: 1.3;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+
+.prompt-speak-btn {
+  background: #ffffff;
+  color: #1e293b;
+  border: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  font-size: 1rem;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  flex-shrink: 0;
+}
+.prompt-speak-btn:hover { transform: scale(1.08); }
+
+/* DEEP SLATE-TEAL ARENA (4 White Option Cards + Orange Sıradaki Soru!) */
+.bilsem-stage-arena {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(18px, 3vh, 30px);
+  padding: clamp(18px, 3.2vh, 34px) clamp(14px, 3vw, 42px) 16px;
+  width: min(1240px, 100%);
+  margin: 0 auto;
+}
+
+.bilsem-options-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(10px, 1.8vw, 20px);
+}
+
+/* Crisp MEB BİLSEM White Framed Option Cards (Matches Images 1, 2, 3!) */
+.bilsem-option-card {
   position: relative;
   display: grid;
   place-items: center;
-  min-width: 0;
-  min-height: 92px;
-  padding: 25px 3px 3px;
-  color: #19203a;
-  background: #fff;
-  border: 2px solid var(--bilsem-line);
-  border-radius: 13px;
+  min-height: clamp(138px, 21vh, 196px);
+  padding: 14px 10px 10px;
+  background: #ffffff;
+  color: #111827;
+  border: 2.5px solid #16202c;
+  border-radius: 4px;
   cursor: pointer;
+  box-shadow: inset 0 0 0 4px #ffffff, inset 0 0 0 5.5px #cbd5e1, 0 8px 20px rgba(8, 25, 32, 0.24);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
 }
-.option-letter { position: absolute; top: 5px; left: 7px; border-radius: 99px; background: #efebfb; color: #552cb4; width: 24px; height: 24px; line-height: 24px; font-size: .8rem; font-weight: 900; }
-.exam-option:hover, .exam-option[aria-pressed="true"] { border-color: var(--bilsem-purple); }
-.exam-option[aria-pressed="true"] { background: #f3ecff; }
-.exam-option[aria-pressed="true"] .option-letter { color: #fff; background: var(--bilsem-action); }
-.visual-number { font-size: clamp(1.02rem, 2.4vw, 1.6rem); font-weight: 850; }
-.exam-controls, .result-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.exam-controls { justify-content: space-between; }
-.exam-map { padding: 14px; }
-.exam-map p { margin: 0 0 10px; color: var(--bilsem-muted); }
-.question-map { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
-.question-map button {
-  min-height: 35px;
-  padding: 0;
-  border: 1px solid var(--bilsem-line);
-  border-radius: 8px;
-  color: var(--bilsem-ink);
-  background: var(--bilsem-surface);
-  cursor: pointer;
-}
-.question-map .is-answered { background: #dff2e9; color: #12624f; }
-.question-map [aria-current="step"] { border: 2px solid var(--bilsem-purple); font-weight: 850; }
-.finish-form { max-width: 520px; }
-#finish-dialog { max-width: calc(100% - 24px); border: 0; padding: 0; border-radius: 22px; color: var(--bilsem-ink); background: var(--bilsem-surface); }
-#finish-dialog::backdrop { background: #211637a6; }
-#result-screen { max-width: 820px; margin: auto; }
-.result-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 20px 0 24px; }
-.result-totals div { background: var(--bilsem-soft); border-radius: 12px; padding: 10px; text-align: center; }
-.result-totals dd { margin: 0; font-size: 2.1rem; font-weight: 900; }
-.result-areas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; margin: 12px 0 22px; }
-.result-areas div { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; padding: 7px 0; border-bottom: 1px solid var(--bilsem-line); }
-.result-areas strong { white-space: nowrap; }
-.exam-review { display: grid; gap: 7px; margin-top: 22px; }
-.exam-review details { border: 1px solid var(--bilsem-line); border-radius: 10px; }
-.exam-review summary { padding: 10px; cursor: pointer; font-weight: 800; }
-.exam-review details div { padding: 0 13px 12px; }
-.exam-review canvas { max-width: min(100%, 480px); background: #fafaff; border-radius: 12px; }
 
-@media (max-width: 750px) {
-  .bilsem-forms { opacity: .24; right: -10px; top: 20%; }
-  .exam-layout { grid-template-columns: minmax(0, 1fr); }
-  .question-map { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+.bilsem-option-card:hover:not(.is-locked-placeholder):not(.is-selected) {
+  transform: translateY(-3px);
+  box-shadow: inset 0 0 0 4px #ffffff, inset 0 0 0 6px #94a3b8, 0 12px 26px rgba(8, 25, 32, 0.34);
 }
-@media (max-width: 480px) {
-  .bilsem-shell { padding-top: 18px; }
-  .bilsem-grades { gap: 6px; }
-  .bilsem-grade-card { padding: 12px 8px; border-radius: 14px; }
-  .bilsem-exams, .result-areas { grid-template-columns: minmax(0, 1fr); }
-  .exam-top { padding: 8px; gap: 6px; }
-  .exam-top .bilsem-kicker, .exam-top .bilsem-secondary { font-size: .70rem; }
-  .exam-top .bilsem-secondary { padding-inline: 6px; }
-  .exam-clock { font-size: 1rem; min-width: 56px; }
-  .exam-answers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .exam-controls { justify-content: center; }
-  .exam-controls button { font-size: .8rem !important; padding-inline: 8px !important; }
+
+/* Signature MEB BİLSEM Yellow-Gold Selection Highlight (Exact match to Image 3!) */
+.bilsem-option-card.is-selected,
+.bilsem-option-card.is-selected:hover {
+  border-color: #f5c400;
+  box-shadow:
+    inset 0 0 0 6px #ffd426,
+    0 0 0 4px #ffd426,
+    0 0 28px rgba(255, 212, 38, 0.6);
+  transform: translateY(-2px);
 }
-@media (prefers-reduced-motion: reduce) { .bilsem-grade-card { transition: none; } }
+
+.bilsem-option-card.is-locked-placeholder {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.36);
+  box-shadow: none;
+  cursor: default;
+}
+
+.opt-lock { font-size: 2rem; opacity: 0.72; }
+
+.opt-badge {
+  position: absolute;
+  top: 8px;
+  left: 9px;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: #e2e8f0;
+  color: #1e293b;
+  font-size: 0.82rem;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  z-index: 2;
+}
+
+.bilsem-option-card.is-selected .opt-badge {
+  background: #f59e0b;
+  color: #ffffff;
+}
+
+.opt-inner {
+  width: 100%;
+  display: grid;
+  place-items: center;
+  padding-top: 8px;
+}
+
+.opt-inner canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 152px;
+  width: auto !important;
+  height: auto !important;
+}
+
+.bilsem-text-option {
+  font-size: clamp(1.45rem, 3vw, 2.35rem);
+  font-weight: 900;
+  color: #0f172a;
+  letter-spacing: 0.06em;
+}
+
+/* Iconic MEB BİLSEM Warm Orange "Sıradaki Soru →" Button (Exact Match to Image 3!) */
+.bilsem-action-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-height: 76px;
+}
+
+.bilsem-next-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-width: 268px;
+  min-height: 62px;
+  padding: 8px 18px 8px 28px;
+  border-radius: 10px;
+  border: 3px solid #ffffff;
+  background: linear-gradient(180deg, #ffc524 0%, #f19600 100%);
+  color: #ffffff;
+  font-size: clamp(1.18rem, 2.2vw, 1.52rem);
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  text-shadow: 0 2px 3px rgba(130, 62, 0, 0.35);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.bilsem-next-btn:hover:not(:disabled) {
+  filter: brightness(1.07);
+  transform: translateY(-2px);
+}
+
+.bilsem-next-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.bilsem-next-btn.is-finish {
+  background: linear-gradient(180deg, #84cc16 0%, #4d7c0f 100%);
+}
+
+.next-arrow-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 3px solid #ffffff;
+  background: rgba(255, 255, 255, 0.18);
+  color: #1f2937;
+  font-size: 1.3rem;
+  line-height: 1;
+  text-shadow: none;
+}
+
+.bilsem-skip-link {
+  background: transparent;
+  border: 0;
+  color: #cbd5e1;
+  font-size: 0.86rem;
+  font-weight: 800;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 4px 10px;
+}
+.bilsem-skip-link:hover { color: #ffffff; }
+
+.practice-controls {
+  display: flex;
+  gap: 10px;
+}
+
+.arena-ghost-btn {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  border-radius: 9px;
+  padding: 6px 14px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.arena-ghost-btn:disabled { opacity: 0.4; cursor: default; }
+
+/* Practice Mode Slide-Over Map Drawer */
+.map-drawer {
+  position: fixed;
+  top: 56px;
+  right: 12px;
+  width: min(340px, calc(100% - 24px));
+  max-height: calc(100dvh - 80px);
+  overflow-y: auto;
+  background: #173842;
+  color: #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.24);
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
+  z-index: 30;
+}
+
+.map-drawer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.map-drawer-head h2 { margin: 0; font-size: 1.05rem; }
+.map-drawer-head p { margin: 2px 0 0; font-size: 0.82rem; color: #bae6fd; }
+
+.question-map {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.question-map button {
+  min-height: 36px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.question-map button.is-answered {
+  background: #65a30d;
+  border-color: #a3e635;
+}
+
+.question-map button.is-current {
+  border: 2.5px solid #ffd426;
+  box-shadow: 0 0 0 2px rgba(255, 212, 38, 0.35);
+}
+
+/* Dialogs */
+.bilsem-dialog {
+  max-width: min(480px, calc(100% - 28px));
+  border: 0;
+  border-radius: 22px;
+  padding: 0;
+  background: var(--b-surface);
+  color: var(--b-ink);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+.bilsem-dialog::backdrop { background: rgba(15, 32, 42, 0.68); backdrop-filter: blur(3px); }
+.dialog-box { padding: 26px; }
+.dialog-box h2 { margin: 0 0 10px; font-size: 1.35rem; }
+.dialog-box p { margin: 0 0 22px; color: var(--b-muted); line-height: 1.55; }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+
+/* ==========================================================================
+   DETAILED STUDENT KARNE (#result-screen)
+   ========================================================================== */
+
+.karne-page-wrap {
+  min-height: 100vh;
+  background: var(--b-bg);
+  padding: 24px 16px 64px;
+}
+
+.karne-sheet {
+  width: min(1040px, 100%);
+  margin: 0 auto;
+  display: grid;
+  gap: 20px;
+}
+
+.karne-banner {
+  border-radius: 24px;
+  padding: clamp(20px, 3.6vw, 32px);
+  color: #ffffff;
+  background: linear-gradient(125deg, #1b4352 0%, #275e6e 55%, #4d831b 100%);
+  box-shadow: 0 16px 36px rgba(15, 32, 42, 0.16);
+}
+
+.karne-banner-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.karne-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.karne-seal {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.18);
+  display: grid;
+  place-items: center;
+  font-size: 1.8rem;
+}
+
+.karne-eyebrow {
+  margin: 0 0 3px;
+  font-size: 0.74rem;
+  font-weight: 850;
+  letter-spacing: 0.09em;
+  color: #d9f99d;
+}
+
+.karne-banner h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+  line-height: 1.15;
+}
+
+.karne-actions-top { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.karne-identity {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 18px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.karne-identity span {
+  display: block;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #cfe8ef;
+  font-weight: 800;
+}
+
+.karne-identity strong {
+  display: block;
+  font-size: 0.96rem;
+  font-weight: 850;
+  margin-top: 2px;
+}
+
+/* Hero Metrics & Gauge */
+.karne-hero-metrics {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 18px;
+  background: var(--b-surface);
+  border: 1.5px solid var(--b-line);
+  border-radius: 22px;
+  padding: 22px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+}
+
+.karne-gauge-box {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.karne-gauge {
+  width: 126px;
+  height: 126px;
+  flex-shrink: 0;
+}
+html[data-theme="dark"] .karne-gauge text:first-of-type { fill: #f8fafc; }
+
+.karne-stars {
+  margin: 0 0 4px;
+  font-size: 1.3rem;
+  color: #f59e0b;
+  letter-spacing: 0.08em;
+}
+
+.karne-badge-copy h2 { margin: 0 0 6px; font-size: 1.38rem; }
+.karne-badge-copy p { margin: 0; color: var(--b-muted); font-size: 0.94rem; line-height: 1.5; }
+
+.karne-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  align-items: stretch;
+}
+
+.karne-kpi-grid div {
+  background: var(--b-soft);
+  border-radius: 14px;
+  padding: 12px 8px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.karne-kpi-grid dt { font-size: 0.78rem; font-weight: 850; color: var(--b-muted); text-transform: uppercase; }
+.karne-kpi-grid dd { margin: 4px 0 2px; font-size: 1.75rem; font-weight: 900; line-height: 1; }
+.karne-kpi-grid small { font-size: 0.73rem; color: var(--b-muted); font-weight: 700; }
+
+.kpi-correct dd { color: #15803d; }
+.kpi-wrong dd { color: #dc2626; }
+.kpi-blank dd { color: #64748b; }
+.kpi-speed dd { color: #0284c7; }
+html[data-theme="dark"] .kpi-correct dd { color: #4ade80; }
+html[data-theme="dark"] .kpi-wrong dd { color: #f87171; }
+html[data-theme="dark"] .kpi-speed dd { color: #38bdf8; }
+
+.karne-grid-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.karne-card {
+  background: var(--b-surface);
+  border: 1.5px solid var(--b-line);
+  border-radius: 22px;
+  padding: 22px;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+}
+
+.karne-card h3 { margin: 0 0 12px; font-size: 1.16rem; }
+.karne-subnote { margin: -4px 0 14px; font-size: 0.88rem; color: var(--b-muted); }
+
+.karne-radar-wrap {
+  display: grid;
+  place-items: center;
+  margin-bottom: 10px;
+}
+
+.karne-radar-svg {
+  width: min(370px, 100%);
+  height: auto;
+  background: #ffffff;
+  border-radius: 16px;
+}
+
+.karne-trend-svg {
+  width: 100%;
+  height: auto;
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 4px;
+}
+
+.karne-pillar-list, .karne-wave-list {
+  display: grid;
+  gap: 10px;
+}
+
+.karne-pillar-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.88rem;
+  margin-bottom: 4px;
+}
+
+.karne-bar {
+  height: 9px;
+  border-radius: 99px;
+  background: var(--b-soft);
+  overflow: hidden;
+}
+
+.karne-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+}
+
+.karne-timing-box {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--b-soft);
+}
+
+.karne-timing-box h4 { margin: 0 0 6px; font-size: 0.96rem; }
+.karne-timing-box p { margin: 0 0 10px; font-size: 0.88rem; color: var(--b-muted); line-height: 1.5; }
+.karne-timing-facts { margin: 0; padding-left: 18px; font-size: 0.86rem; line-height: 1.6; }
+
+/* 12-Domain Table */
+.karne-table-wrap { overflow-x: auto; }
+
+.karne-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.karne-table th, .karne-table td {
+  padding: 10px 10px;
+  border-bottom: 1px solid var(--b-line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.karne-table th {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--b-muted);
+  font-weight: 850;
+}
+
+.karne-dom-name { font-weight: 850; white-space: nowrap; }
+
+.karne-cell-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 115px;
+}
+.karne-cell-bar span { font-weight: 850; width: 38px; font-variant-numeric: tabular-nums; }
+.karne-cell-bar .karne-bar { flex: 1; }
+
+.karne-tag {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 850;
+  white-space: nowrap;
+}
+
+/* Teacher Advice Boxes */
+.karne-highlight-box {
+  padding: 14px 16px;
+  border-radius: 14px;
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+.karne-highlight-box:last-child { margin-bottom: 0; }
+.karne-highlight-box.is-good { background: #ecfdf5; color: #14532d; border: 1px solid #bbf7d0; }
+.karne-highlight-box.is-focus { background: #fffbeb; color: #78350f; border: 1px solid #fde68a; }
+.karne-highlight-box p { margin: 6px 0 0; }
+.karne-highlight-box ul { margin: 8px 0 0; padding-left: 18px; }
+
+.karne-next-callout {
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--b-soft);
+  border: 1.5px dashed var(--b-line);
+}
+.karne-next-callout p { margin: 0 0 4px; font-size: 0.85rem; color: var(--b-muted); }
+.karne-next-callout strong { font-size: 1rem; }
+
+.karne-cta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+/* Visual Question Review Section */
+.karne-review-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.karne-filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.karne-filter {
+  border: 1.5px solid var(--b-line);
+  background: var(--b-soft);
+  color: var(--b-ink);
+  border-radius: 999px;
+  padding: 7px 13px;
+  font-size: 0.84rem;
+  font-weight: 850;
+  cursor: pointer;
+}
+
+.karne-filter.is-active {
+  background: #2b5b6a;
+  border-color: #2b5b6a;
+  color: #ffffff;
+}
+
+.karne-review-list {
+  display: grid;
+  gap: 16px;
+}
+
+.karne-review-empty {
+  text-align: center;
+  padding: 24px;
+  color: var(--b-muted);
+  font-weight: 800;
+}
+
+.karne-q-card {
+  border: 1.5px solid var(--b-line);
+  border-radius: 18px;
+  padding: 16px 18px;
+  background: var(--b-soft);
+}
+
+.karne-q-card.is-wrong { border-left: 5px solid #dc2626; }
+.karne-q-card.is-correct { border-left: 5px solid #16a34a; }
+.karne-q-card.is-blank { border-left: 5px solid #94a3b8; }
+
+.karne-q-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.karne-q-num { font-weight: 900; margin-right: 8px; }
+.karne-q-type { font-size: 0.84rem; font-weight: 800; color: var(--b-muted); }
+.karne-q-meta { display: flex; align-items: center; gap: 8px; }
+.karne-q-time { font-size: 0.82rem; font-weight: 800; color: var(--b-muted); }
+
+.karne-q-status {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 900;
+}
+.status-correct { background: #dcfce7; color: #166534; }
+.status-wrong { background: #fee2e2; color: #b91c1c; }
+.status-blank { background: #e2e8f0; color: #475569; }
+
+.karne-q-prompt { margin: 0 0 12px; font-weight: 800; font-size: 0.98rem; }
+
+.karne-q-visuals {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.karne-q-stim {
+  background: #ffffff;
+  border: 2px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 8px 12px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.karne-q-stim small { font-size: 0.74rem; font-weight: 850; color: #475569; text-transform: uppercase; }
+.karne-q-stim canvas { max-height: 160px; width: auto !important; height: auto !important; }
+
+.karne-q-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.karne-q-opt {
+  position: relative;
+  background: #ffffff;
+  border: 2px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 24px 6px 8px;
+  display: grid;
+  place-items: center;
+  min-height: 92px;
+  color: #0f172a;
+}
+
+.karne-q-opt.is-correct-opt {
+  border-color: #16a34a;
+  background: #f0fdf4;
+  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.25);
+}
+
+.karne-q-opt.is-wrong-opt {
+  border-color: #dc2626;
+  background: #fef2f2;
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.22);
+}
+
+.karne-q-letter {
+  position: absolute;
+  top: 5px;
+  left: 7px;
+  font-size: 0.78rem;
+  font-weight: 900;
+  color: #334155;
+}
+.karne-q-opt.is-correct-opt .karne-q-letter { color: #15803d; }
+.karne-q-opt.is-wrong-opt .karne-q-letter { color: #b91c1c; }
+.karne-q-opt canvas { max-height: 86px; width: auto !important; height: auto !important; }
+.karne-q-opt .bilsem-text-option { font-size: 1.2rem; }
+
+.karne-q-expl {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--b-ink);
+  background: var(--b-surface);
+  padding: 10px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--b-line);
+}
+
+/* ==========================================================================
+   RESPONSIVE BREAKPOINTS (Tablet Portrait & Mobile)
+   ========================================================================== */
+
+@media (max-width: 900px) {
+  .bilsem-hero { grid-template-columns: 1fr; }
+  .bilsem-tablet-preview { max-width: 400px; margin: 0 auto; transform: none; }
+  .bilsem-grades { grid-template-columns: 1fr; }
+  .karne-hero-metrics, .karne-grid-two { grid-template-columns: 1fr; }
+  .karne-identity { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 720px) {
+  .bilsem-exams-grid, .hub-pillar-grid { grid-template-columns: 1fr; }
+  .bilsem-options-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .bilsem-option-card { min-height: 118px; padding: 10px 6px 8px; }
+  .bilsem-stimulus-card { min-height: 138px; }
+  .bilsem-prompt-bar { border-radius: 16px; padding: 8px 12px; gap: 6px 10px; }
+  .hud-exam-name, .hud-progress-track { display: none; }
+  .karne-q-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .karne-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .karne-gauge-box { flex-direction: column; text-align: center; }
+}
+
+@media (max-width: 460px) {
+  .bilsem-hud { padding: 7px 10px; gap: 6px; }
+  .hud-btn { padding: 5px 8px; font-size: 0.76rem; }
+  .bilsem-next-btn { min-width: 220px; min-height: 52px; font-size: 1.05rem; }
+  .karne-identity { grid-template-columns: 1fr; }
+}
+
+.bilsem-tablet-stage {
+  height: 100dvh;
+  min-height: 0;
+  background: #eef4f2;
+}
+
+body.is-exam-running { background: #173842; overflow: hidden; }
+
+.bilsem-hud {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  gap: 6px;
+  padding-inline: max(12px, env(safe-area-inset-left));
+}
+.hud-left, .hud-right { flex-wrap: nowrap; gap: 7px; }
+.hud-q-count, .hud-btn { white-space: nowrap; }
+.hud-exit, .hud-settings summary { min-width: 36px; text-align: center; }
+.hud-finish { background: #214954; border-color: #72979e; }
+.hud-finish:hover { background: #33616b; }
+.hud-settings { position: relative; }
+.hud-settings summary { list-style: none; font-size: 1.15rem; }
+.hud-settings summary::-webkit-details-marker { display: none; }
+.hud-settings > div {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: max-content;
+  display: grid;
+  gap: 6px;
+  border-radius: 12px;
+  border: 1px solid #54717a;
+  padding: 8px;
+  background: #173842;
+  box-shadow: 0 8px 20px #10282b50;
+}
+.hud-settings:not([open]) > div { display: none; }
+.hud-settings button { text-align: left; }
+
+.bilsem-question-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.bilsem-stage-top {
+  background: #e2efdb;
+  border-bottom: 1px solid #c6d9c3;
+  box-shadow: none;
+  gap: 8px;
+  padding-block: clamp(8px, 2dvh, 17px);
+}
+.bilsem-stimulus-card {
+  width: min(560px, 100%);
+  min-height: clamp(104px, 21dvh, 194px);
+  border: 1px solid #a1b9ac;
+  border-radius: 14px;
+  padding: 6px 10px;
+  box-shadow: 0 5px 12px #26473516;
+}
+.bilsem-stimulus-card canvas { max-height: clamp(106px, 24dvh, 220px); }
+.bilsem-stimulus-card.is-memory-qmark { min-height: 86px; }
+.bilsem-stimulus-card.is-memory-qmark canvas { max-height: 96px; }
+.bilsem-stimulus-card.is-question-text { display: none; }
+.bilsem-stimulus-wrap:has(.is-question-text) { display: none; }
+.bilsem-prompt-bar { color: #17352d; background: #d3e6cd; }
+.bilsem-prompt-bar .prompt-text { color: #17352d; text-wrap: pretty; }
+.prompt-text:focus-visible { outline: 2px solid #578670; outline-offset: 3px; border-radius: 4px; }
+.bilsem-prompt-bar .prompt-cat-pill { color: #245345; background: #f6fbf3; }
+.memory-countdown-text { color: #17352d; }
+.bilsem-stage-arena {
+  justify-content: start;
+  padding-block: clamp(10px, 2dvh, 20px);
+}
+.bilsem-option-card {
+  min-height: clamp(106px, 20dvh, 174px);
+  border: 2px solid #b2c7c5;
+  border-radius: 13px;
+  box-shadow: 0 3px 8px #10282b15;
+}
+.bilsem-option-card:hover:not(.is-locked-placeholder):not(.is-selected) {
+  transform: none;
+  border-color: #517e81;
+  box-shadow: 0 3px 10px #10282b26;
+}
+.bilsem-option-card.is-selected, .bilsem-option-card.is-selected:hover {
+  border-color: #a56217;
+  background: #fffcf3;
+  box-shadow: inset 0 0 0 2px #f1b95d;
+  transform: none;
+}
+.bilsem-option-card.is-selected .opt-badge { color: #2b1b08; background: #f9ce84; }
+.bilsem-option-card.is-locked-placeholder { background: #dce8e7; border-color: #bdcfcd; }
+.opt-inner canvas { max-height: clamp(73px, 17dvh, 135px); }
+
+.bilsem-action-row {
+  flex: 0 0 auto;
+  flex-flow: row wrap;
+  justify-content: center;
+  gap: 7px;
+  min-height: 60px;
+  padding: 7px 10px max(7px, env(safe-area-inset-bottom));
+  background: #173842;
+  border-top: 1px solid #335762;
+}
+.bilsem-next-btn {
+  min-width: 0;
+  min-height: 44px;
+  padding: 5px 13px;
+  gap: 8px;
+  font-size: 1rem;
+  border: 1px solid #ffdfaa;
+  color: #35220f;
+  background: #ffcb7b;
+  text-shadow: none;
+  box-shadow: none;
+}
+.bilsem-next-btn.is-finish { color: #35220f; background: #ffd595; }
+.bilsem-next-btn:hover:not(:disabled) { transform: none; }
+.next-arrow-badge { color: inherit; background: #ffe6bf; width: 25px; height: 25px; }
+.arena-ghost-btn, .bilsem-skip-link { min-height: 42px; }
+.bilsem-skip-link { padding-inline: 18px; }
+.karne-detail { border: 1px solid var(--b-line); border-radius: 14px; background: var(--b-surface); }
+.karne-detail > summary { padding: 15px 18px; cursor: pointer; font-weight: 850; }
+.karne-detail[open] > summary { border-bottom: 1px solid var(--b-line); }
+.karne-detail-content { display: grid; gap: 14px; padding: 12px; }
+.karne-next-callout a { font-weight: 850; text-decoration: underline; text-underline-offset: .2em; }
+
+@media (max-width: 720px) {
+  .hud-clock { min-width: 0; padding: 5px 6px; font-size: .92rem; }
+  .hud-q-count { font-size: .82rem; }
+  .hud-left, .hud-right { gap: 4px; }
+  .bilsem-hud .hud-btn { padding-inline: 7px; font-size: .77rem; }
+  .bilsem-stage-top { padding-inline: 10px; }
+  .bilsem-prompt-bar .prompt-cat-pill { display: none; }
+  .bilsem-stage-arena { padding-inline: 10px; }
+  .bilsem-option-card { padding-top: 17px; }
+  .practice-controls { gap: 5px; }
+  .arena-ghost-btn { padding-inline: 8px; }
+}
+
+@media (max-width: 360px) {
+  .bilsem-hud { padding-inline: 6px; }
+  .hud-q-count { font-size: .74rem; }
+  .hud-clock { padding-inline: 4px; font-size: .8rem; }
+  .bilsem-hud .hud-btn { padding-inline: 5px; font-size: .72rem; }
+  .hud-exit, .hud-settings summary { min-width: 30px; }
+  .bilsem-action-row { padding-inline: 5px; }
+  .bilsem-next-btn { padding-inline: 8px; font-size: .88rem; }
+  .arena-ghost-btn { font-size: .8rem; }
+}
+
+@media (max-height: 520px) and (min-width: 650px) {
+  .bilsem-stimulus-card { min-height: 96px; }
+  .bilsem-stimulus-card canvas { max-height: 115px; }
+  .bilsem-option-card { min-height: 90px; }
+  .bilsem-stage-arena { padding-block: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bilsem-stimulus-card.is-memory-qmark { animation: none; }
+}
+
+/* ==========================================================================
+   CLEAN PRINT / PDF REPORT CARD STYLESHEET
+   ========================================================================== */
+
+@media print {
+  .no-print { display: none !important; }
+  body.bilsem-page {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  .karne-page-wrap { padding: 0 !important; background: #ffffff !important; }
+  .karne-sheet { width: 100% !important; gap: 12px !important; }
+  .karne-banner {
+    background: #1b4352 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    box-shadow: none !important;
+    padding: 18px !important;
+  }
+  .karne-card, .karne-hero-metrics {
+    box-shadow: none !important;
+    border-color: #cbd5e1 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .karne-grid-two { grid-template-columns: repeat(2, 1fr) !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bilsem-grade-card, .bilsem-exam-card, .bilsem-option-card, .bilsem-next-btn {
+    transition: none;
+  }
+  .hud-clock.is-low { animation: none; }
+}

@@ -360,7 +360,7 @@ h1,h2,h3,h4{font-family:var(--fd)}
 <link rel="stylesheet" href="/css/platform-icons.css?v=20261030" data-platform-icons-styles>
 <link rel="stylesheet" href="./js/exam-workspace.css?v=20261118-crop">
 <script src="./js/exam-workspace.js?v=1"></script>
-<script src="./js/exam-option-editor.js?v=1"></script>
+<script src="./js/exam-option-editor.js?v=20261130-position"></script>
 <link rel="stylesheet" href="./js/exam-analysis.css?v=20261118-layout">
 <script src="./js/exam-analysis.js?v=20261118"></script>
 <script src="./js/exam-analysis-view.js?v=20261118"></script>
@@ -2723,13 +2723,14 @@ function editOptionPositions(index){
   const read=window.KemalExamOptionEditor.mount(overlay.querySelector('[data-option-editor]'),{
     source:question.img,count:A.optionCount,initial:question.optionPositions
   });
-  overlay.querySelector('[data-close]').addEventListener('click',()=>overlay.remove());
+  const close=()=>{read.destroy?.();overlay.remove();};
+  overlay.querySelector('[data-close]').addEventListener('click',close);
   overlay.querySelector('[data-save]').addEventListener('click',()=>{
     question.optionPositions=read();
-    overlay.remove();
+    close();
     toast('Şık konumları sınav taslağına kaydedildi.','success');
   });
-  overlay.addEventListener('keydown',event=>{if(event.key==='Escape') overlay.remove();});
+  overlay.addEventListener('keydown',event=>{if(event.key==='Escape') close();});
   overlay.querySelector('button').focus();
 }
 
@@ -2761,6 +2762,7 @@ function showCropModal(){
   });
 }
 function removeCropModal(){
+  readCropOptionPositions?.destroy?.();
   document.getElementById('cropModal')?.remove();
   readCropOptionPositions=null;
   cropOcrBusy=false;

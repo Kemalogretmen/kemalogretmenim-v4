@@ -1,0 +1,34 @@
+.clock-back{display:inline-block;color:var(--desk-muted);text-decoration:none;font-size:13px;margin-bottom:22px}
+.teaching-workspace{background:var(--desk-paper);border:1px solid var(--desk-line);border-radius:24px;padding:24px;box-shadow:0 16px 50px #1c2b4410}
+.teaching-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.hand-key{display:flex;gap:14px;font-size:12px;flex-wrap:wrap}.hour-key{color:#d46744}.minute-key{color:#237c91}
+.teaching-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);align-items:center;gap:32px}
+.clock-scene{--clock-rim:#dce3ec;position:relative;min-width:0;background:radial-gradient(ellipse,#e7eef7 0,transparent 66%);border-radius:24px;isolation:isolate}
+.teaching-clock{display:block;width:100%;max-height:70dvh;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.clock-rim{fill:var(--clock-rim);stroke:#a9b6c9;stroke-width:2}.clock-face{fill:url(#teachFace)}
+#clockNumbers text{fill:#28364e;font:800 24px var(--font-body);text-anchor:middle;dominant-baseline:middle}#clockNumbers circle{fill:#455977}
+.major-tick{stroke:#a3aec0;stroke-width:2}.minor-tick{stroke:#ccd3de;stroke-width:1}
+#minuteHints text{fill:#26778a;font:700 13px var(--font-body);text-anchor:middle;dominant-baseline:middle}
+#minuteHints[hidden]{display:none}
+.hand-visible{fill:none;stroke-linecap:round}.hour-hand .hand-visible{stroke:#d46744;stroke-width:13}.minute-hand .hand-visible{stroke:#237c91;stroke-width:9}
+.hand-hit{stroke:transparent;stroke-width:30;fill:none;stroke-linecap:round}.teaching-hand{cursor:grab;outline:none}.teaching-hand.is-dragging{cursor:grabbing}
+.teaching-hand:focus-visible .hand-visible{stroke:#7456b3;filter:drop-shadow(0 0 4px #7456b3)}
+.clock-center{fill:#384b67;pointer-events:none}.sun-art{display:none;pointer-events:none}.sun-art circle{fill:#fff4c9}.sun-art path{stroke:#edb644;stroke-width:4}
+.clock-mascot{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}.owl-art,.space-art{display:none}
+[data-clock-theme="sunshine"]{--clock-rim:#f4d46d;background:radial-gradient(ellipse,#fff3c7,transparent 70%)}[data-clock-theme="sunshine"] .sun-art{display:block}
+[data-clock-theme="owl"]{--clock-rim:#cfaa85;background:radial-gradient(ellipse,#f5e3cc,transparent 70%)}[data-clock-theme="owl"] .owl-art{display:block}
+[data-clock-theme="space"]{--clock-rim:#97a9d7;background:radial-gradient(ellipse,#172644 0,#253959 65%,#34466b);border-radius:30px}[data-clock-theme="space"] .space-art{display:block}
+[data-clock-theme="space"] #minuteHints text{fill:#e0e9ff}
+.teaching-controls{display:grid;gap:14px;min-width:0}.teaching-controls label{display:grid;gap:6px;font-size:12px;font-weight:800;color:var(--desk-muted)}
+.teaching-controls select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--desk-line);background:var(--desk-soft);color:var(--desk-ink);font:inherit}
+.teaching-readout{display:grid;gap:8px;padding:20px;text-align:center;border-radius:18px;background:var(--desk-soft);color:var(--desk-muted);font-size:12px}
+#clockDigital{font:800 clamp(42px,5vw,68px)/1 var(--font-display);color:var(--desk-ink);font-variant-numeric:tabular-nums}
+.teaching-workspace button{min-height:42px;padding:9px 12px;border:1px solid var(--desk-line);border-radius:10px;background:var(--desk-paper);color:var(--desk-ink);font:700 13px var(--font-body);cursor:pointer}
+.teaching-workspace .clock-primary{background:var(--desk-accent);color:var(--desk-paper);border-color:transparent}
+.clock-step-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.clock-play-row{display:flex;gap:8px;flex-wrap:wrap}.clock-play-row button:first-child{flex:1}
+.teaching-controls small{color:var(--desk-muted);font-size:11px}
+.teaching-controls .clock-check{display:flex;align-items:center;gap:8px}.clock-check input{width:18px;height:18px;accent-color:var(--desk-accent)}
+.teaching-workspace:is(:fullscreen,.clock-presentation){background:var(--theme-bg,#fafaf7);overflow:auto;border-radius:0;padding:24px}
+.clock-presentation{position:fixed;inset:0;z-index:2147483000}
+.teaching-workspace:is(:fullscreen,.clock-presentation) .teaching-layout{max-width:1400px;margin:auto}
+@media(max-width:800px){.teaching-layout{grid-template-columns:1fr;gap:18px}.teaching-workspace{padding:12px}.teaching-clock{max-height:55dvh}.teaching-controls{gap:12px}.clock-step-row{grid-template-columns:repeat(3,minmax(0,1fr))}}

@@ -863,7 +863,8 @@
 <link rel="stylesheet" href="/css/site-theme.css?v=20261030-glass" data-site-theme-styles>
 <link rel="stylesheet" href="/css/theme-control.css?v=20261029">
 <link rel="stylesheet" href="/css/platform-icons.css?v=20261030" data-platform-icons-styles>
-<link rel="stylesheet" href="/css/teacher-workspace.css?v=20261113-liquid-glass">
+<link rel="stylesheet" href="/css/teacher-workspace.css?v=20261202">
+<link rel="stylesheet" href="/css/sand-timer.css?v=20261202-grains">
   <link rel="stylesheet" href="/css/site-release-notes.css?v=20261119">
   <script defer src="/js/site-release-notes.js?v=20261119" data-release-section="time"></script>
 </head>
@@ -916,7 +917,7 @@
               <button class="mode-tab" type="button" data-mode="stopwatch" aria-pressed="false">Kronometre</button>
               <button class="mode-tab" type="button" data-mode="clock" aria-pressed="false">Saat</button>
             </div>
-            <div class="view-switch" role="group" aria-label="Saat görünümü"><button type="button" data-timer-view="digital" aria-pressed="true">Dijital</button><button type="button" data-timer-view="analog" aria-pressed="false">Klasik</button><button type="button" data-timer-view="both" aria-pressed="false">Birlikte</button></div>
+            <div class="view-switch" role="group" aria-label="Saat görünümü"><button type="button" data-timer-view="digital" aria-pressed="true">Dijital</button><button type="button" data-timer-view="analog" aria-pressed="false">Klasik</button><button type="button" data-timer-view="both" aria-pressed="false">Birlikte</button><button type="button" data-timer-view="sand" aria-pressed="false">Kum saati</button></div>
           <div class="studio-preferences" role="group" aria-label="Sayaç ayarları">
             <details class="studio-setting">
               <summary aria-label="Görünüm" title="Görünüm"><i class="fas fa-palette" aria-hidden="true"></i></summary>
@@ -925,6 +926,11 @@
                 <label>Renk <select id="flipTheme"><option value="midnight">Gece</option><option value="paper">Fildişi</option><option value="forest">Orman</option><option value="sunset">Gün batımı</option></select></label>
                 <label>Rakam stili <select id="flipStyle"><option value="flip">Menteşeli kart</option><option value="split">İkili kart</option><option value="plain">Sade dijital</option></select></label>
                 <label class="studio-check"><input type="checkbox" id="clockShowSeconds"> Saatte saniyeyi göster</label>
+                <div id="sandAppearance" hidden>
+                  <label>Kum rengi <input type="color" id="sandColor" value="#dda948"></label>
+                  <label>Kum renk düzeni <select id="sandPalette"><option value="single">Doğal · tek renk</option><option value="layered">Renkli katmanlar</option><option value="rainbow">Gökkuşağı katmanları</option></select></label>
+                  <label>Kum saati tarzı <select id="sandStyle"><option value="wood">Ahşap · klasik</option><option value="brass">Pirinç · zarif</option><option value="modern">Metal · modern</option></select></label>
+                </div>
               </div>
             </details>
             <div class="studio-music-tools">
@@ -960,7 +966,7 @@
                 <button class="btn btn-secondary" type="button" id="previewAnalogSound">Tik takı dinle</button>
                 <small id="timerTickStatus" role="status"></small>
                 <label class="studio-check"><input type="checkbox" id="soundToggleBtn" checked> Süre bitiş alarmı</label>
-                <label>Alarm sesi <select id="timerAlarmVoice"><option value="bell">Okul zili</option><option value="siren">Siren</option></select></label>
+                <label>Alarm sesi <select id="timerAlarmVoice"><option value="sample-clock">Çalar saat · Microsammy</option><option value="sample-bedside">Başucu çalar saati</option><option value="sample-classic">Klasik çalar saat</option><option value="bell">Okul zili</option><option value="siren">Siren</option></select></label>
                 <button class="btn btn-secondary" type="button" id="timerAlarmPreview"><i class="fas fa-play" aria-hidden="true"></i> Dinle</button>
                 <small id="timerAlarmStatus" role="status"></small>
               </div>
@@ -972,6 +978,11 @@
           <div class="timer-grid">
             <div class="timer-projection" id="timerProjection" data-view="digital">
             <p class="session-caption" id="sessionCaption">Ders etkinliği</p>
+            <div class="sand-timer-view" id="sandTimerView">
+              <div class="sand-timer-model" id="sandTimerModel" data-sand-style="wood"></div>
+              <output class="sand-timer-readout" id="sandTimerReadout" aria-label="Kalan süre">05:00</output>
+              <p class="sand-mode-hint">Kum saati · geri sayım</p>
+            </div>
             <svg class="analog-clock" id="analogClock" viewBox="0 0 200 200" role="img" aria-label="Klasik sayaç">
               <circle class="analog-face" cx="100" cy="100" r="98" />
               <path class="analog-sector" id="analogSector" />
@@ -1049,6 +1060,8 @@
   <script src="/js/site-data.js"></script>
   <script src="/js/site.js?v=20261030-icons"></script>
   <script src="/js/akvaryum-sounds.js"></script>
+  <script src="/js/sand-timer.js?v=20261202-grains"></script>
+  <script src="/js/timer-alarm-samples.js?v=20261202"></script>
   <script>
 (function(){
   'use strict';
@@ -1066,7 +1079,7 @@
       clockTick: null, 
       alarmIds: [],
       alarmNodes: [], alarmGeneration: 0, alarmScheduled: false, timerTick: null,
-      alarmVoice: 'bell', alarmPreviewNodes: [], alarmPreviewGeneration: 0,
+      alarmVoice: 'sample-clock', alarmPreviewNodes: [], alarmPreviewGeneration: 0, alarmPending: null,
       actx: null,
       board: {
         tool: 'pen', strokeColor: '#1f2142', strokeColorName: 'Siyah',
@@ -1199,7 +1212,7 @@
       E.flipDigits.dataset.value = value;
       E.flipDigits.dataset.length = value.replace(/:/g, '').length;
       var rebuild = previous.length !== value.length;
-      var animate = !document.hidden && studio.view !== 'analog' && studio.style !== 'plain' && studio.lastMode === S.mode;
+      var animate = !document.hidden && ['digital','both'].includes(studio.view) && studio.style !== 'plain' && studio.lastMode === S.mode;
       if(rebuild) E.flipDigits.textContent = '';
       Array.from(value).forEach(function(character, index) {
         if(!rebuild && previous[index] === character) return;
@@ -1239,7 +1252,7 @@
       if(E.cdSettings) E.cdSettings.style.display = S.mode==='countdown' ? '' : 'none';
       renderTimeStudio(ms);
     }
-    var studio = { view: 'digital', theme: 'midnight', style: 'flip', background: 'auto', clockSeconds: false, flipSound: false, analogSound: false, tickBuffers: {}, tickSources: {}, lastTick: null, lastMode: null, laps: [], wakeLock: null, wakePending: false };
+    var studio = { view: 'digital', theme: 'midnight', style: 'flip', background: 'auto', clockSeconds: false, flipSound: false, analogSound: false, tickBuffers: {}, tickSources: {}, lastTick: null, lastMode: null, laps: [], wakeLock: null, wakePending: false, sand: null, sandColor: '#dda948', sandStyle: 'wood', sandPalette: 'single' };
     function unlockStudioTicks() {
       if(!studio.flipSound && !studio.analogSound) return;
       var ctx = getActx();
@@ -1301,10 +1314,11 @@
     function renderTimeStudio(ms) {
       if(!studio) return;
       var clock = S.mode === 'clock', countdown = S.mode === 'countdown', now = new Date();
+      if(studio.view === 'sand' && !countdown) setTimeView('digital');
       E.timerStage.dataset.timerMode = S.mode;
       var total = Math.floor(ms / 1000), elapsedHours = Math.floor(total / 3600);
       var tick = clock ? Math.floor(now.getTime()/1000) : total;
-      if(studio.analogSound && studio.view !== 'digital' && !document.hidden && (clock || S.running) &&
+      if(studio.analogSound && ['analog','both'].includes(studio.view) && !document.hidden && (clock || S.running) &&
         studio.lastMode === S.mode && studio.lastTick !== null && Math.abs(tick - studio.lastTick) === 1) {
         playStudioTick(tick % 2 ? 'tick' : 'tock');
       }
@@ -1321,6 +1335,12 @@
       document.getElementById('analogMinute').setAttribute('transform', 'rotate(' + (minutes % 60 * 6) + ' 100 100)');
       document.getElementById('analogSecond').setAttribute('transform', 'rotate(' + (seconds % 60 * 6) + ' 100 100)');
       var ratio = countdown ? Math.max(0, Math.min(1, ms / Math.max(1,S.cdTarget))) : 0;
+      if(studio.sand && studio.view === 'sand') {
+        var elapsedSand = Math.max(0,S.cdTarget-ms);
+        var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        studio.sand.update(ratio,S.running&&!document.hidden&&!reducedMotion,elapsedSand);
+        document.getElementById('sandTimerReadout').textContent = duration;
+      }
       var angle = ratio * Math.PI * 2, radius = 74;
       var sector = ratio >= .99999 ? 'M100 26 A74 74 0 1 1 99.999 26 Z' : ratio > 0 ? 'M100 100 L100 26 A74 74 0 ' + (ratio > .5 ? 1 : 0) + ' 1 ' + (100 + Math.sin(angle)*radius) + ' ' + (100 - Math.cos(angle)*radius) + ' Z' : '';
       document.getElementById('analogSector').setAttribute('d', sector);
@@ -1350,7 +1370,8 @@
         view: studio.view, label: document.getElementById('sessionName').value, sound: S.alarmOn,
         theme: studio.theme, style: studio.style, projectionBackground: studio.background, clockSeconds: studio.clockSeconds,
         flipSound: studio.flipSound, analogSound: studio.analogSound, alarmVoice: S.alarmVoice,
-        track: document.getElementById('timerTrack').value, volume: Number(document.getElementById('timerMusicVolume').value)
+        track: document.getElementById('timerTrack').value, volume: Number(document.getElementById('timerMusicVolume').value),
+        sandColor: studio.sandColor, sandStyle: studio.sandStyle, sandPalette: studio.sandPalette
       })); } catch(error) {}
     }
     function initStudioPreferences(preferences) {
@@ -1359,12 +1380,30 @@
       var track = document.getElementById('timerTrack'), volume = document.getElementById('timerMusicVolume');
       var audio = document.getElementById('timerMusic'), toggle = document.getElementById('timerMusicToggle'), quick = document.getElementById('timerMusicQuick');
       var status = document.getElementById('timerMusicStatus');
+      var sandColor = document.getElementById('sandColor'), sandStyle = document.getElementById('sandStyle');
+      var sandPalette = document.getElementById('sandPalette');
+      sandPalette.value = ['single','layered','rainbow'].includes(preferences.sandPalette) ? preferences.sandPalette : 'single';
+      sandColor.value = /^#[0-9a-f]{6}$/i.test(preferences.sandColor||'') ? preferences.sandColor : '#dda948';
+      sandStyle.value = ['wood','brass','modern'].includes(preferences.sandStyle) ? preferences.sandStyle : 'wood';
+      function applySandAppearance() {
+        studio.sandColor = sandColor.value;studio.sandStyle = sandStyle.value;studio.sandPalette = sandPalette.value;
+        document.getElementById('sandTimerView').style.setProperty('--sand-color',studio.sandColor);
+        document.getElementById('sandTimerModel').dataset.sandStyle = studio.sandStyle;
+        document.getElementById('sandTimerModel').dataset.sandColor = studio.sandColor;
+        document.getElementById('sandTimerModel').dataset.sandPalette = studio.sandPalette;
+        render();
+      }
+      applySandAppearance();
+      [sandColor,sandStyle,sandPalette].forEach(function(control) { control.addEventListener('input',function(){applySandAppearance();saveTimePreferences();}); });
       var alarmVoice = document.getElementById('timerAlarmVoice');
-      alarmVoice.value = S.alarmVoice = preferences.alarmVoice === 'siren' ? 'siren' : 'bell';
+      var savedVoice = {mechanical:'sample-clock',alarm:'sample-classic'}[preferences.alarmVoice] || preferences.alarmVoice;
+      var alarmChoices = ['sample-clock','sample-bedside','sample-classic','bell','siren'];
+      alarmVoice.value = S.alarmVoice = alarmChoices.includes(savedVoice) ? savedVoice : 'sample-clock';
       alarmVoice.addEventListener('change', function() {
         stopAlarmPreview();
-        S.alarmVoice = alarmVoice.value === 'siren' ? 'siren' : 'bell';
+        S.alarmVoice = alarmChoices.includes(alarmVoice.value) ? alarmVoice.value : 'sample-clock';
         if(S.running) prepareTimerAlarm();
+        else cancelAlarmAudio();
         saveTimePreferences();
       });
       document.getElementById('timerAlarmPreview').addEventListener('click', previewTimerAlarm);
@@ -1480,10 +1519,12 @@
       return open[0];
     }
     function setTimeView(view) {
-      studio.view = ['digital','analog','both'].indexOf(view) >= 0 ? view : 'digital';
+      studio.view = ['digital','analog','both','sand'].indexOf(view) >= 0 ? view : 'digital';
+      if(studio.view === 'sand' && S.mode !== 'countdown') setMode('countdown');
       if(studio.view === 'analog') stopStudioTick('flip');
       if(studio.view === 'digital') { stopStudioTick('tick'); stopStudioTick('tock'); }
       document.getElementById('timerProjection').dataset.view = studio.view;
+      document.getElementById('sandAppearance').hidden = studio.view !== 'sand';
       document.querySelectorAll('[data-timer-view]').forEach(function(button) { button.setAttribute('aria-pressed', String(button.dataset.timerView === studio.view)); });
     }
     async function requestStudioWakeLock() {
@@ -1500,6 +1541,7 @@
       finally { studio.wakePending = false; }
     }
     function initTimeStudio() {
+      if(window.SandTimer) studio.sand = window.SandTimer.create(document.getElementById('sandTimerModel'));
       var labels = '', ticks = '';
       for(var i = 0; i < 60; i++) ticks += '<line x1="100" y1="6" x2="100" y2="' + (i % 5 ? 9 : 13) + '" stroke-width="' + (i % 5 ? .6 : 1.4) + '" transform="rotate(' + i*6 + ' 100 100)" />';
       for(var n = 1; n <= 12; n++) { var a = n * Math.PI/6; labels += '<text x="' + (100 + Math.sin(a)*80) + '" y="' + (100 - Math.cos(a)*80) + '">' + n + '</text>'; }
@@ -1516,7 +1558,7 @@
       function updateCaption() { document.getElementById('sessionCaption').textContent = nameInput.value.trim() || 'Ders etkinliği'; }
       updateCaption();
       nameInput.addEventListener('input', function() { updateCaption(); saveTimePreferences(); });
-      document.querySelectorAll('[data-timer-view]').forEach(function(button) { button.addEventListener('click', function() { setTimeView(button.dataset.timerView); saveTimePreferences(); }); });
+      document.querySelectorAll('[data-timer-view]').forEach(function(button) { button.addEventListener('click', function() { setTimeView(button.dataset.timerView); render(); saveTimePreferences(); }); });
       document.getElementById('addMinuteBtn').addEventListener('click', function() {
         if(S.mode !== 'countdown') return;
         updateTimerState(); clearAlarm(); S.cdTarget += 60000; S.dispMs += 60000; syncSteppers();
@@ -1539,7 +1581,27 @@
     function cancelAlarmAudio() {
       S.alarmGeneration++;
       S.alarmNodes.forEach(function(node) { try { node.stop(); node.disconnect(); } catch(e) {} });
-      S.alarmNodes = []; S.alarmScheduled = false;
+      S.alarmNodes = []; S.alarmScheduled = false; S.alarmPending = null;
+    }
+    function isSampleAlarm() { return window.TimerAlarmSamples && window.TimerAlarmSamples.has(S.alarmVoice); }
+    function samplePlayer(ctx) {
+      if(!S.samplePlayer) S.samplePlayer = window.TimerAlarmSamples.create(ctx);
+      return S.samplePlayer;
+    }
+    function scheduleSampleAlarm(ctx, deadline, generation) {
+      if(S.alarmPending === generation) return;
+      S.alarmPending = generation;
+      var player = samplePlayer(ctx), voice = S.alarmVoice;
+      player.load(voice).then(function(buffer) {
+        if(generation !== S.alarmGeneration || !S.alarmOn || S.mode !== 'countdown' || (!S.running && S.dispMs !== 0)) return;
+        S.alarmNodes = player.schedule(buffer,ctx.currentTime+Math.max(0,deadline-Date.now())/1000,false);
+        S.alarmScheduled = true; S.alarmPending = null;
+      }).catch(function() {
+        if(generation !== S.alarmGeneration) return;
+        S.alarmPending = null;
+        var status = document.getElementById('timerAlarmStatus');
+        if(status) status.textContent = 'Alarm kaydı yüklenemedi. Lütfen yeniden deneyin.';
+      });
     }
     function scheduleAlarmVoice(ctx, at, voice, preview) {
       var nodes = [];
@@ -1562,7 +1624,18 @@
         oscillator.stop(start+duration);
         nodes.push(oscillator);
       }
-      if(voice === 'siren') {
+      if(voice === 'mechanical') {
+        for(var hit=0;hit<(preview?8:32);hit++) {
+          var strike=at+hit*.085;
+          tone(strike,.14,hit%2?1720:1460,.19,'sine');
+          tone(strike,.095,hit%2?2780:2370,.12,'sine');
+          tone(strike,.055,3550,.065,'triangle');
+        }
+      } else if(voice === 'alarm') {
+        for(var group=0;group<(preview?1:3);group++) {
+          for(var pulse=0;pulse<4;pulse++) tone(at+group*.95+pulse*.15,.11,980,.24,'square');
+        }
+      } else if(voice === 'siren') {
         for(var cycle = 0; cycle < (preview ? 1 : 3); cycle++) tone(at+cycle*.96,.87,570,.31,'triangle',1120);
       } else {
         // Inharmonic partials and unequal decay times give the strike a bell-like ring.
@@ -1590,8 +1663,9 @@
       try {
         if(!ctx) throw new Error('AudioContext unavailable');
         await ctx.resume();
+        var buffer = isSampleAlarm() ? await samplePlayer(ctx).load(S.alarmVoice) : null;
         if(generation !== S.alarmPreviewGeneration) return;
-        S.alarmPreviewNodes = scheduleAlarmVoice(ctx,ctx.currentTime+.02,S.alarmVoice,true);
+        S.alarmPreviewNodes = buffer ? samplePlayer(ctx).schedule(buffer,ctx.currentTime+.02,true) : scheduleAlarmVoice(ctx,ctx.currentTime+.02,S.alarmVoice,true);
         status.textContent = '';
       } catch(error) {
         if(generation === S.alarmPreviewGeneration) status.textContent = 'Ses örneği çalınamadı.';
@@ -1605,17 +1679,22 @@
       var generation=S.alarmGeneration, deadline=S.startedAt+S.cdTarget-S.pausedAt;
       ctx.resume().then(function(){
         if(generation!==S.alarmGeneration || !S.running || !S.alarmOn) return;
-        alarmTones(Math.max(0,deadline-Date.now())/1000);
+        if(isSampleAlarm()) scheduleSampleAlarm(ctx,deadline,generation);
+        else alarmTones(Math.max(0,deadline-Date.now())/1000);
       }).catch(function(){});
     }
     function playAlarm() {
       stopAlarmPreview();
       if(E.alarmBanner) E.alarmBanner.classList.add('show');
-      if(!S.alarmOn || S.alarmScheduled) return;
+      if(!S.alarmOn || S.alarmScheduled || S.alarmPending === S.alarmGeneration) return;
       var ctx=getActx(), generation=S.alarmGeneration; if(!ctx) return;
-      ctx.resume().then(function(){if(generation===S.alarmGeneration && S.alarmOn && !S.alarmScheduled) alarmTones(0);}).catch(function(){});
+      ctx.resume().then(function(){
+        if(generation!==S.alarmGeneration || !S.alarmOn || S.alarmScheduled) return;
+        if(isSampleAlarm()) scheduleSampleAlarm(ctx,Date.now(),generation);
+        else alarmTones(0);
+      }).catch(function(){});
     }
-    function clearAlarm() { cancelAlarmAudio(); S.alarmIds.forEach(clearTimeout); S.alarmIds = []; if(E.alarmBanner) E.alarmBanner.classList.remove('show'); }
+    function clearAlarm() { cancelAlarmAudio(); stopAlarmPreview(); S.alarmIds.forEach(clearTimeout); S.alarmIds = []; if(E.alarmBanner) E.alarmBanner.classList.remove('show'); }
     function stopLoop() { if(S.frame) { cancelAnimationFrame(S.frame); S.frame = null; } }
     function updateTimerState() {
       if(!S.running) return;

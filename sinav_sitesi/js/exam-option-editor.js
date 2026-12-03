@@ -73,6 +73,26 @@
     const scan = host.querySelector('[data-detect]');
     const remove = host.querySelector('[data-remove]');
     const skip = host.querySelector('[data-skip]');
+    let resizeObserver = null;
+    function syncImageBounds() {
+      if (!host.isConnected) { resizeObserver?.disconnect(); return; }
+      const imageBounds = image.getBoundingClientRect();
+      const stageBounds = stage.getBoundingClientRect();
+      if (!imageBounds.width || !imageBounds.height || !stage.offsetWidth || !stage.offsetHeight) return;
+      const scaleX = stageBounds.width / stage.offsetWidth;
+      const scaleY = stageBounds.height / stage.offsetHeight;
+      points.style.inset = 'auto';
+      points.style.left = `${(imageBounds.left - stageBounds.left) / scaleX}px`;
+      points.style.top = `${(imageBounds.top - stageBounds.top) / scaleY}px`;
+      points.style.width = `${imageBounds.width / scaleX}px`;
+      points.style.height = `${imageBounds.height / scaleY}px`;
+    }
+    image.addEventListener('load', syncImageBounds);
+    if (typeof ResizeObserver === 'function') {
+      resizeObserver = new ResizeObserver(syncImageBounds);
+      resizeObserver.observe(image);
+      resizeObserver.observe(stage);
+    }
     const letterButtons = letters.map(letter => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -123,7 +143,7 @@
     }
 
     function place(event) {
-      const bounds = stage.getBoundingClientRect();
+      const bounds = image.getBoundingClientRect();
       if (!bounds.width || !bounds.height) return;
       positions[active] = {
         x: Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width)),
@@ -191,8 +211,15 @@
       }
     });
     update();
+    syncImageBounds();
     if (auto) scan.click();
-    return () => layout.normalizeOptions(positions, count);
+    const read = () => layout.normalizeOptions(positions, count);
+    read.destroy = () => {
+      scanVersion++;
+      resizeObserver?.disconnect();
+      image.removeEventListener('load', syncImageBounds);
+    };
+    return read;
   }
 
   window.KemalExamOptionEditor = { mount };

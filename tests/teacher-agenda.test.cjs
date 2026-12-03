@@ -84,6 +84,85 @@ test('manual inputs validate integer counts and require all subject point weight
   assert.equal(h.$('#saveManualExamBtn').disabled, false);
 });
 
+test('answer-key exams save before responses, score marked blanks, and retain other pupils while editing', () => {
+  const h = agenda();
+  h.$('#manualEntryMode').value = 'answers';
+  h.$('#manualSubjects').value = 'Türkçe';
+  h.$('#manualExamName').value = 'Şıklı deneme';
+  h.run('changeManualEntryMode()');
+  assert.equal(h.run('saveManualExam()'), false, 'unmarked key is never treated as all A');
+  h.run("manualAnswerDraft.keys.TÜRKÇE='ABCD'; renderManualAnswerEntry();");
+  assert.equal(h.run('saveManualExam()'), true);
+  const id = h.run('state.exams[0].id');
+  assert.equal(h.run('Object.keys(state.exams[0].results).length'), 0);
+  h.run(`editManualExam(${JSON.stringify(id)});`);
+  h.$('#manualStudent').value = 's1';
+  h.$('#manualPenaltyRule').value = '4';
+  h.run("manualAnswerDraft.answers.s1={TÜRKÇE:'AA-_'}; renderManualAnswerEntry()");
+  assert.equal(h.run('saveManualExam()'), false, 'unmarked is not blank');
+  h.run("manualAnswerDraft.answers.s1.TÜRKÇE='AA-D';manualAnswerDraft.answers.s2={TÜRKÇE:'----'}; renderManualAnswerEntry();");
+  h.$('#manualStudent').value = 's2';
+  h.run('renderManualExamEntry()');
+  assert.equal(h.run('saveManualExam()'), true);
+  h.run('state=loadState()');
+  const exam = h.json('state.exams[0]');
+  assert.equal(exam.id, id);
+  assert.deepEqual(exam.answerSheet.answers, { s1: { TÜRKÇE:'AA-D' }, s2: { TÜRKÇE:'----' } });
+  assert.equal(exam.results.s1.total.net, 1.75);
+  assert.equal(exam.results.s2.total.b, 4);
+  assert.equal(exam.results.other, undefined);
+  h.run("deleteStudentsByIds(['s2'])");
+  assert.equal(h.run('state.exams[0].answerSheet.answers.s2'), undefined);
+});
+
+test('optical save commits only the selected pupil and requires answers or explicit blanks in every subject', () => {
+  const h = agenda();
+  h.$('#manualEntryMode').value = 'answers';
+  h.$('#manualSubjects').value = 'Türkçe, Matematik';
+  h.$('#manualExamName').value = 'Optik deneme';
+  h.run("changeManualEntryMode(); manualAnswerDraft.keys={TÜRKÇE:'AB',MATEMATİK:'CD'}; openManualOpticalStudents();");
+  h.run("manualAnswerDraft.answers={s1:{TÜRKÇE:'A_'},s2:{TÜRKÇE:'AB'}};");
+  assert.equal(h.run("saveManualExam({keepOpen:true,studentOnly:'s2'})"), false);
+  h.run("manualAnswerDraft.answers.s2.MATEMATİK='C-';");
+  assert.equal(h.run("saveManualExam({keepOpen:true,studentOnly:'s2'})"), true);
+  assert.deepEqual(h.json('Object.keys(state.exams[0].answerSheet.answers)'), ['s2']);
+  assert.equal(h.run('manualAnswerDraft.answers.s1.TÜRKÇE'), 'A_');
+  assert.equal(h.run('manualDraftDirty'), true);
+  h.run("manualAnswerDraft.keys.TÜRKÇE='BB';");
+  assert.equal(h.run("saveManualExam({keepOpen:true,keyOnly:true})"), true);
+  assert.equal(h.run('state.exams[0].results.s2.total.d'), 2, 'key edits rescore already saved sheets');
+  assert.equal(h.run('state.exams[0].results.s1'), undefined, 'other pupil remains uncommitted');
+  assert.equal(h.run("saveManualExam({keepOpen:true,studentOnly:'s2',remove:true})"), true);
+  assert.equal(h.run('state.exams[0].results.s2'), undefined);
+  assert.equal(h.run('manualAnswerDraft.answers.s1.TÜRKÇE'), 'A_');
+});
+
+test('individual exams enforce one pupil, and BILSEM stays out of general trial averages', () => {
+  const h=agenda();
+  h.$('#manualExamCategory').value = 'individual';
+  h.$('#manualExamName').value = 'Kişisel çalışma';
+  h.$('#manualSubjects').value = 'Türkçe';
+  h.run('changeManualExamCategory()');
+  assert.equal(h.$('#manualStudent').querySelector('option[value="__all__"]'), null);
+  assert.equal(h.run('saveManualExam()'), false);
+  h.$('#manualStudent').value='s2';
+  h.run('renderManualExamEntry()');
+  h.counts('s2', 'TÜRKÇE', 7, 1, 2);
+  h.run('saveManualExam()');
+  assert.deepEqual(h.json('Object.keys(state.exams[0].results)'), ['s2']);
+  assert.equal(h.run('state.exams[0].targetStudentId'), 's2');
+  assert.equal(h.run('state.exams[0].showRankings'), false);
+  assert.equal(h.run('state.exams[0].importWarnings.missingStudentIds.length'), 0);
+  h.run("state.exams.push({id:'b',name:'BİLSEM örneği',classId:'c1',category:'bilsem',subjects:[],results:{}},{id:'g',name:'Genel örnek',classId:'c1',type:'Deneme',subjects:[],results:{}});renderAll();");
+  assert.deepEqual(h.json('activeTrialExams().map(exam=>exam.id)'), ['g']);
+  h.$('#examCategoryFilter').value='bilsem';
+  h.run('renderExams()');
+  assert.match(h.$('#examList').textContent,/BİLSEM örneği/);
+  assert.doesNotMatch(h.$('#examList').textContent,/Genel örnek|Kişisel çalışma/);
+  h.$('#reportExam').value='category:bilsem';
+  assert.deepEqual(h.json('selectedExamSet().map(exam=>exam.id)'), ['b']);
+});
+
 test('save, filter student without losing draft, edit/add/remove result, reload and delete', () => {
   const h = agenda();
   h.$('#manualSubjects').value = 'Türkçe';

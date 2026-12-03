@@ -1305,7 +1305,7 @@
     fish.modelCanvas=null;
     fish.rayCanvas=null;fish.lastRayPose=null;
     fish.expressiveCanvas=null;fish.lastExpressivePose=null;fish.expressiveEffects=null;
-    if(!fish.egg&&Expressive&&['eel','lina','axolotl','spongebob','patrick','mrkrabs','plankton','gary','squidward','sandy'].includes(fish.species)){
+    if(!fish.egg&&Expressive&&['eel','lina','axolotl','spongebob','patrick','mrkrabs','plankton','gary','squidward','sandy','mermaid','piriltop'].includes(fish.species)){
       const effect=document.createElement('canvas');effect.className='expressive-effects';effect.setAttribute('aria-hidden','true');fish.side.append(effect);fish.expressiveEffects=effect;
     }
     if(expressiveSurface){
@@ -1542,6 +1542,7 @@
   }
   function startFishReward(fish,now){
     fish.rewardStarted=now;
+    if(fish.species==='mermaid')fish.greetingYaw=fish.angle>90?180:0;
     if(fish.species==='puffer'&&!fish.egg)fish.puffStarted=now;
   }
   function startGoalCelebration(title,now){
@@ -1584,6 +1585,7 @@
     const single=Rewards?.pose(fish.species,enabled?(now-fish.rewardStarted)/1000:NaN,{egg:fish.egg});
     const collective=Rewards?.pose(fish.species,enabled?(now-fish.goalStarted)/1000:NaN,{egg:fish.egg,collective:true,resting:fish.bottomRest});
     const reward=single?.active?single:collective?.active?collective:{active:false,amount:0,x:0,y:0,bank:0,scaleX:1,scaleY:1,tail:0,joints:0,phase:0};
+    const rewardElapsed=single?.active&&!fish.egg?(now-fish.rewardStarted)/1000:NaN;
     const activeArt=moving||reward.active,artPhase=fish.phase+reward.phase;
     fish.el.classList.toggle('is-rewarding',reward.active);
     styleIfChanged(fish,fish.el,'--reward-glow',reward.amount.toFixed(3),true);
@@ -1592,6 +1594,13 @@
     const eggTransform=fish.egg&&reward.active?'translate(-50%,-50%) rotate('+reward.bank.toFixed(2)+'deg) scale('+reward.scaleX.toFixed(3)+','+reward.scaleY.toFixed(3)+')':'';
     if(fish.eggArt.style.transform!==eggTransform)fish.eggArt.style.transform=eggTransform;
     const turn=Motion.turnPose(fish);
+    if(fish.species==='mermaid'&&Expressive?.mermaidGesture){
+      const front=Expressive.mermaidGesture(rewardElapsed).front;
+      // Keep the greeting hand on the same side if the swimming route turns
+      // mid-wave; the whole pose eases back to the current route afterwards.
+      turn.yaw+=((fish.greetingYaw??0)-turn.yaw)*front;
+      turn.pitch*=1-front;turn.fullness*=1-front;
+    }
     const swim=Motion.swimPose(fish,artPhase,moving||reward.active,turn.round);
     const tilt=swim.tilt;
     const pulse=moving ? 1+Math.sin(fish.phase*3)*p.pulse : 1;
@@ -1618,15 +1627,15 @@
     }
     if(fish.expressiveCanvas && drawModels){
       const active=(moving&&!fish.held)||reward.active,lite=!!window.SitePerformance?.lite();
-      const key=(active?artPhase.toFixed(3):'rest')+':'+reward.amount.toFixed(2)+':'+fish.size+':'+lite+':'+!!fish.characterWalking+':'+fish.bodyImage.currentSrc;
+      const key=(active?artPhase.toFixed(3):'rest')+':'+reward.amount.toFixed(2)+':'+fish.size+':'+lite+':'+!!fish.characterWalking+':'+fish.bodyImage.currentSrc+':'+(fish.species==='mermaid'&&single?.active?rewardElapsed.toFixed(2):'');
       if(key!==fish.lastExpressivePose){
-        const drawn=Expressive.render(fish.expressiveCanvas,fish.bodyImage,fish.species,artPhase*3.2,{moving:active,boost:reward.active?reward.amount:0,lite,walking:!!fish.characterWalking,width:Math.max(1,fish.size-10),dpr:window.devicePixelRatio||1});
+        const drawn=Expressive.render(fish.expressiveCanvas,fish.bodyImage,fish.species,artPhase*3.2,{moving:active,boost:reward.active?reward.amount:0,lite,walking:!!fish.characterWalking,width:Math.max(1,fish.size-10),dpr:window.devicePixelRatio||1,rewardElapsed});
         fish.el.classList.toggle('has-expressive-surface',drawn);if(drawn)fish.lastExpressivePose=key;
       }
     }
     if(fish.expressiveEffects){
       fish.expressiveEffects.classList.toggle('visible',reward.active&&reward.amount>0);
-      if(drawModels&&reward.active)Expressive.renderEffects(fish.expressiveEffects,fish.species,artPhase*3.2,reward.amount,{lite:!!window.SitePerformance?.lite()});
+      if(drawModels&&reward.active)Expressive.renderEffects(fish.expressiveEffects,fish.species,artPhase*3.2,reward.amount,{lite:!!window.SitePerformance?.lite(),rewardElapsed});
     }
     if(fish.rayCanvas && drawModels){
       const active=(moving&&!fish.held)||reward.active,lite=!!window.SitePerformance?.lite();
@@ -2053,7 +2062,7 @@
     // or a parent/visitor snapshot, and never save it to the cloud.
     if(demoOnly && C.THEMES.some(t=>t.id===params.get('tema')))cls.theme=params.get('tema');
     const newAnimalsDemo=demoOnly&&params.get('yeniler')==='1',collectionDemo=demoOnly&&params.get('koleksiyon')==='1',energyDemo=demoOnly&&params.get('beslenme')==='1';
-    const demoSpecies = newAnimalsDemo?['hammerhead','axolotl','catfish','megalodon','seal','penguin']:collectionDemo?['eel','angler','mantis','crab','lina','spongebob','patrick','mrkrabs','plankton','gary','squidward','sandy']:['clown', 'tang', 'butterfly', 'turtle', 'ray', 'seahorse', 'yellowtang', 'mandarin', 'puffer', 'octopus', 'jellyfish', 'dolphin'];
+    const demoSpecies = newAnimalsDemo?['hammerhead','axolotl','catfish','megalodon','seal','penguin','mermaid','piriltop']:collectionDemo?['eel','angler','mantis','crab','lina','spongebob','patrick','mrkrabs','plankton','gary','squidward','sandy']:['clown', 'tang', 'butterfly', 'turtle', 'ray', 'seahorse', 'yellowtang', 'mandarin', 'puffer', 'octopus', 'jellyfish', 'dolphin'];
     const demoNames=newAnimalsDemo?demoSpecies.map(id=>C.species(id).name):collectionDemo?['Yılan','Fener','Mantis','Yengeç','Lina','SüngerBob','Patrick','Bay Yengeç','Plankton','Gary','Squidward','Sandy']:['Deniz', 'Ada', 'Ege', 'Duru', 'Mert', 'Elif', 'Arda', 'İpek', 'Can', 'Ece', 'Defne', 'Ali'];
     if(collectionDemo||energyDemo||newAnimalsDemo)state.settings.points=true;
     const birthdayDemo=demoOnly&&params.get('dogum-gunu')==='1'&&Calendar;

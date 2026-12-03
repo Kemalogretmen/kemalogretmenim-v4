@@ -1,0 +1,1952 @@
+/* style.css — 7. Sınıf 3D Sindirim Sistemi Simülasyonu | Modern Bilimsel Stüdyo Tasarımı */
+
+.digestion-workspace {
+  --bg: var(--theme-bg, #f1f5f9);
+  --surface: var(--theme-surface, #ffffff);
+  --surface-alt: var(--theme-surface-alt, #f8fafc);
+  --ink: var(--theme-text, #0f172a);
+  --muted: var(--theme-muted, #475569);
+  --border: var(--theme-border, #e2e8f0);
+  --teal: #0d9488;
+  --teal-dark: #0f766e;
+  --teal-soft: #ccfbf1;
+  --amber: #d97706;
+  --amber-soft: #fef3c7;
+  --violet: #6d28d9;
+  --violet-soft: #ede9fe;
+  --rose: #e11d48;
+  --rose-soft: #ffe4e6;
+  --emerald: #059669;
+  --emerald-soft: #d1fae5;
+  --blue: #2563eb;
+  --blue-soft: #dbeafe;
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.10);
+  --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.16);
+  --radius: 16px;
+}
+
+:where(.digestion-workspace) *, :where(.digestion-workspace) *::before, :where(.digestion-workspace) *::after { box-sizing: border-box; }
+
+.digestion-workspace {
+  width: min(1500px, calc(100% - 24px));
+  margin: 0 auto;
+  padding: 12px 0 100px;
+  scroll-margin-top: 96px;
+  font-family: var(--font-body, system-ui, sans-serif);
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+:where(.digestion-workspace) button, :where(.digestion-workspace) input, :where(.digestion-workspace) select { font: inherit; }
+:where(.digestion-workspace) button { cursor: pointer; }
+:where(.digestion-workspace) .hidden { display: none !important; }
+
+/* ==================== HEADER ==================== */
+:where(.digestion-workspace) .app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 10px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 12px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+}
+
+:where(.digestion-workspace) .brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+:where(.digestion-workspace) .brand-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 21px;
+  background: linear-gradient(135deg, #0d9488, #0284c7);
+  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.30);
+  flex-shrink: 0;
+}
+
+:where(.digestion-workspace) .brand-kicker {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--teal-dark);
+}
+
+:where(.digestion-workspace) .brand-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  line-height: 1.15;
+}
+
+:where(.digestion-workspace) .main-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #e2e8f0;
+  padding: 4px;
+  border-radius: 13px;
+}
+
+:where(.digestion-workspace) .nav-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #334155;
+  font-size: 13.5px;
+  font-weight: 700;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+}
+
+:where(.digestion-workspace) .nav-tab:hover { background: rgba(255, 255, 255, 0.65); color: var(--ink); }
+
+:where(.digestion-workspace) .nav-tab.active {
+  background: #ffffff;
+  color: var(--teal-dark);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.10);
+}
+
+:where(.digestion-workspace) .nav-badge {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--teal-soft);
+  color: var(--teal-dark);
+}
+
+:where(.digestion-workspace) .header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+:where(.digestion-workspace) .progress-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+  color: #115e59;
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+:where(.digestion-workspace) .progress-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--teal);
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.2);
+}
+
+:where(.digestion-workspace) .icon-pill {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 17px;
+  display: grid;
+  place-items: center;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+:where(.digestion-workspace) .icon-pill:hover { background: #f8fafc; transform: translateY(-1px); }
+
+/* ==================== TAB PANELS ==================== */
+:where(.digestion-workspace) .tab-panel { display: none; }
+:where(.digestion-workspace) .tab-panel.active { display: block; }
+
+/* ==================== TAB 1: 3D SIMULATION LAYOUT ==================== */
+:where(.digestion-workspace) .sim-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 32%);
+  gap: 14px;
+  align-items: start;
+}
+
+:where(.digestion-workspace) .stage-wrap {
+  position: relative;
+  background: #071222;
+  overflow: hidden;
+  border-radius: var(--radius);
+}
+
+:where(.digestion-workspace) .stage-wrap:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  overflow: auto;
+  border-radius: 0;
+}
+
+:where(.digestion-workspace) #glCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+:where(.digestion-workspace) #glCanvas:active { cursor: grabbing; }
+
+/* 3D Floating Organ Label Pins */
+:where(.digestion-workspace) .labels-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 12;
+}
+
+:where(.digestion-workspace) .pin-3d {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px 4px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(8px);
+  color: #f8fafc;
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+:where(.digestion-workspace) .pin-3d:hover {
+  transform: translate(-50%, -50%) scale(1.08);
+  background: rgba(13, 148, 136, 0.92);
+  border-color: #5eead4;
+  z-index: 5;
+}
+
+:where(.digestion-workspace) .pin-3d.active {
+  background: linear-gradient(135deg, #0d9488, #0284c7);
+  border-color: #99f6e4;
+  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.35), 0 6px 18px rgba(0, 0, 0, 0.45);
+  z-index: 6;
+}
+
+:where(.digestion-workspace) .pin-3d .pin-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #2dd4bf;
+  flex-shrink: 0;
+}
+
+:where(.digestion-workspace) .pin-3d.helper .pin-dot { background: #fbbf24; }
+
+:where(.digestion-workspace) .pin-food {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  background: rgba(15, 23, 42, 0.84);
+  backdrop-filter: blur(8px);
+  color: #f8fafc;
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.38);
+  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+:where(.digestion-workspace) .pin-food:hover {
+  transform: translate(-50%, -108%) scale(1.06);
+  border-color: #fde68a;
+  background: rgba(217, 119, 6, 0.92);
+}
+
+:where(.digestion-workspace) .pin-food.active {
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  border-color: #fef08a;
+  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.38), 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+/* Floating Live Enzyme / Digestion Process Callout */
+:where(.digestion-workspace) .process-callout {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  z-index: 18;
+  max-width: 270px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(9, 17, 32, 0.90);
+  backdrop-filter: blur(10px);
+  border: 1.5px solid #38bdf8;
+  color: #f8fafc;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
+  transition: left 0.08s linear, top 0.08s linear;
+}
+:where(.digestion-workspace) .process-callout strong { display: block; font-size: 12px; font-weight: 800; margin-bottom: 2px; }
+:where(.digestion-workspace) .process-callout span { display: block; font-size: 11px; color: #cbd5e1; line-height: 1.35; }
+:where(.digestion-workspace) .process-callout.tone-cyan { border-color: #22d3ee; }
+:where(.digestion-workspace) .process-callout.tone-cyan strong { color: #67e8f9; }
+:where(.digestion-workspace) .process-callout.tone-violet { border-color: #a78bfa; }
+:where(.digestion-workspace) .process-callout.tone-violet strong { color: #ddd6fe; }
+:where(.digestion-workspace) .process-callout.tone-emerald { border-color: #34d399; }
+:where(.digestion-workspace) .process-callout.tone-emerald strong { color: #6ee7b7; }
+:where(.digestion-workspace) .process-callout.tone-amber { border-color: #fbbf24; }
+:where(.digestion-workspace) .process-callout.tone-amber strong { color: #fde68a; }
+
+/* 3-Layer Multi-Layer Anatomical Toggle Bar */
+:where(.digestion-workspace) .layer-mode-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 5px;
+  border-radius: 13px;
+  background: rgba(9, 17, 32, 0.86);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(94, 234, 212, 0.34);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+}
+
+:where(.digestion-workspace) .layer-btn {
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 8px 13px;
+  background: rgba(30, 41, 59, 0.55);
+  color: #e2e8f0;
+  font-size: 12.5px;
+  font-weight: 800;
+  transition: all 0.16s ease;
+  white-space: nowrap;
+}
+
+:where(.digestion-workspace) .layer-btn:hover { background: rgba(51, 65, 85, 0.88); color: #ffffff; }
+:where(.digestion-workspace) .layer-btn.active {
+  background: linear-gradient(135deg, #0d9488, #0284c7);
+  border-color: #99f6e4;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(13, 148, 136, 0.45);
+}
+
+:where(.digestion-workspace) .eat-cta-btn {
+  margin-left: auto;
+  padding: 7px 16px;
+  border-radius: 10px;
+  border: 1px solid #86efac;
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.42);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+:where(.digestion-workspace) .eat-cta-btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
+
+:where(.digestion-workspace) .enzyme-legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+:where(.digestion-workspace) .enz-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+:where(.digestion-workspace) .enz-chip i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+:where(.digestion-workspace) .enz-chip.cyan i { background: #22d3ee; box-shadow: 0 0 8px #22d3ee; }
+:where(.digestion-workspace) .enz-chip.violet i { background: #c084fc; box-shadow: 0 0 8px #c084fc; }
+:where(.digestion-workspace) .enz-chip.emerald i { background: #34d399; box-shadow: 0 0 8px #34d399; }
+:where(.digestion-workspace) .enz-chip.amber i { background: #fbbf24; box-shadow: 0 0 8px #fbbf24; }
+
+/* Stage Top Overlays */
+:where(.digestion-workspace) .stage-top-left {
+  flex: 1 1 350px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+:where(.digestion-workspace) .scene-mode-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(9, 17, 32, 0.76);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+:where(.digestion-workspace) .mode-btn {
+  border: none;
+  border-radius: 8px;
+  padding: 7px 12px;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 12.5px;
+  font-weight: 800;
+  transition: all 0.16s ease;
+}
+
+:where(.digestion-workspace) .mode-btn:hover { background: rgba(255, 255, 255, 0.10); color: #fff; }
+:where(.digestion-workspace) .mode-btn.active {
+  background: linear-gradient(135deg, #0d9488, #0284c7);
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(13, 148, 136, 0.40);
+}
+
+:where(.digestion-workspace) .stage-hint {
+  display: inline-block;
+  width: fit-content;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(9, 17, 32, 0.60);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+:where(.digestion-workspace) .stage-top-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+:where(.digestion-workspace) .hud-btn {
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(9, 17, 32, 0.76);
+  backdrop-filter: blur(8px);
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 700;
+  transition: all 0.15s ease;
+}
+
+:where(.digestion-workspace) .hud-btn:hover { background: rgba(30, 41, 59, 0.92); border-color: #38bdf8; }
+:where(.digestion-workspace) .hud-btn.active {
+  background: rgba(13, 148, 136, 0.85);
+  border-color: #5eead4;
+  color: #ffffff;
+}
+
+/* Stage Bottom Docks */
+:where(.digestion-workspace) .stage-bottom-dock {
+  margin: 0 10px 10px;
+  padding: 12px 15px;
+  border-radius: 15px;
+  background: rgba(9, 17, 32, 0.86);
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  color: #f8fafc;
+}
+
+:where(.digestion-workspace) .food-selector-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+:where(.digestion-workspace) .dock-label {
+  font-size: 12px;
+  font-weight: 800;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+
+:where(.digestion-workspace) .food-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+:where(.digestion-workspace) .food-pill {
+  border: 1px solid rgba(148, 163, 184, 0.30);
+  background: rgba(30, 41, 59, 0.72);
+  color: #e2e8f0;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  transition: all 0.15s ease;
+}
+
+:where(.digestion-workspace) .food-pill:hover { background: rgba(51, 65, 85, 0.95); }
+:where(.digestion-workspace) .food-pill.active {
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  border-color: #fde68a;
+  color: #fff;
+  box-shadow: 0 2px 10px rgba(245, 158, 11, 0.45);
+}
+
+:where(.digestion-workspace) .playback-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+:where(.digestion-workspace) .play-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+:where(.digestion-workspace) .play-btn, :where(.digestion-workspace) .speed-btn {
+  border: 1px solid rgba(148, 163, 184, 0.30);
+  background: rgba(30, 41, 59, 0.85);
+  color: #f8fafc;
+  border-radius: 10px;
+  padding: 8px 11px;
+  font-size: 13px;
+  font-weight: 800;
+  transition: all 0.15s ease;
+}
+
+:where(.digestion-workspace) .play-btn:hover, :where(.digestion-workspace) .speed-btn:hover { background: rgba(51, 65, 85, 0.95); }
+
+:where(.digestion-workspace) .play-btn.primary {
+  background: linear-gradient(135deg, #10b981, #0d9488);
+  border-color: #6ee7b7;
+  padding: 8px 15px;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+}
+
+:where(.digestion-workspace) .play-btn.primary.playing {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  border-color: #fde68a;
+}
+
+:where(.digestion-workspace) .timeline-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+:where(.digestion-workspace) .timeline-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 5px;
+  flex-wrap: wrap;
+}
+
+:where(.digestion-workspace) .live-canal-badge {
+  font-size: 12px;
+  font-weight: 800;
+  color: #5eead4;
+}
+
+:where(.digestion-workspace) .live-event-summary {
+  font-size: 11.5px;
+  color: #cbd5e1;
+  overflow-wrap: anywhere;
+}
+
+:where(.digestion-workspace) .journey-slider {
+  width: 100%;
+  height: 6px;
+  accent-color: #14b8a6;
+  cursor: pointer;
+}
+
+:where(.digestion-workspace) .timeline-stops {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+:where(.digestion-workspace) .timeline-stops button {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 4px;
+  border-radius: 5px;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+:where(.digestion-workspace) .timeline-stops button:hover,
+:where(.digestion-workspace) .timeline-stops button.active {
+  color: #5eead4;
+  background: rgba(20, 184, 166, 0.16);
+}
+
+/* Micro-Scene Docks (Villus & Compare) */
+:where(.digestion-workspace) .micro-dock-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+:where(.digestion-workspace) .micro-title { font-size: 14px; font-weight: 800; color: #5eead4; margin-bottom: 4px; }
+:where(.digestion-workspace) .micro-desc { margin: 0; font-size: 12.5px; color: #e2e8f0; max-width: 560px; line-height: 1.45; }
+
+:where(.digestion-workspace) .villus-toggle-group { display: flex; gap: 8px; flex-wrap: wrap; }
+:where(.digestion-workspace) .villus-mode-btn {
+  padding: 9px 13px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(30, 41, 59, 0.85);
+  color: #e2e8f0;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+:where(.digestion-workspace) .villus-mode-btn.active {
+  background: linear-gradient(135deg, #0d9488, #0284c7);
+  border-color: #99f6e4;
+  color: #fff;
+}
+
+:where(.digestion-workspace) .compare-dock-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+:where(.digestion-workspace) .compare-pill {
+  padding: 10px 13px;
+  border-radius: 11px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+:where(.digestion-workspace) .compare-pill.phys { background: rgba(217, 119, 6, 0.22); border: 1px solid rgba(251, 191, 36, 0.45); }
+:where(.digestion-workspace) .compare-pill.chem { background: rgba(109, 40, 217, 0.26); border: 1px solid rgba(167, 139, 250, 0.50); }
+
+/* ==================== RIGHT INSPECTOR SIDEBAR ==================== */
+:where(.digestion-workspace) .inspector-panel {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-width: 0;
+  overflow: hidden;
+}
+
+:where(.digestion-workspace) .tour-header {
+  padding: 13px 16px;
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+:where(.digestion-workspace) .tour-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 9px;
+}
+
+:where(.digestion-workspace) .tour-kicker {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--teal-dark);
+}
+
+:where(.digestion-workspace) .tour-counter {
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--teal-soft);
+  color: var(--teal-dark);
+}
+
+:where(.digestion-workspace) .tour-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+:where(.digestion-workspace) .tour-pill {
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: #334155;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  transition: all 0.14s ease;
+}
+
+:where(.digestion-workspace) .tour-pill:hover { border-color: var(--teal); color: var(--teal-dark); }
+:where(.digestion-workspace) .tour-pill.active {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #ffffff;
+}
+:where(.digestion-workspace) .tour-pill.helper { border-style: dashed; }
+
+:where(.digestion-workspace) .tour-nav-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+:where(.digestion-workspace) .tour-step-btn {
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 800;
+  transition: all 0.15s ease;
+}
+:where(.digestion-workspace) .tour-step-btn:hover { background: #f1f5f9; }
+:where(.digestion-workspace) .tour-step-btn.primary {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #ffffff;
+}
+:where(.digestion-workspace) .tour-step-btn.primary:hover { background: var(--teal-dark); }
+
+:where(.digestion-workspace) .inspector-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+:where(.digestion-workspace) .org-hero-card {
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+
+:where(.digestion-workspace) .org-hero-top {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 8px;
+}
+
+:where(.digestion-workspace) .org-hero-ico {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+:where(.digestion-workspace) .org-cat-pill {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+  margin-bottom: 3px;
+}
+
+:where(.digestion-workspace) .org-cat-pill.helper { background: #fef3c7; color: #92400e; }
+
+:where(.digestion-workspace) .org-hero-name {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+:where(.digestion-workspace) .org-analogy {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--violet);
+  background: var(--violet-soft);
+  padding: 5px 10px;
+  border-radius: 8px;
+  margin-top: 8px;
+}
+
+:where(.digestion-workspace) .status-chips-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+:where(.digestion-workspace) .status-chip {
+  padding: 8px 6px;
+  border-radius: 10px;
+  text-align: center;
+  border: 1px solid var(--border);
+  background: #f8fafc;
+}
+
+:where(.digestion-workspace) .status-chip small { display: block; font-size: 10px; font-weight: 700; color: var(--muted); }
+:where(.digestion-workspace) .status-chip strong { font-size: 12px; font-weight: 800; }
+:where(.digestion-workspace) .status-chip.yes { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+:where(.digestion-workspace) .status-chip.no { background: #f8fafc; border-color: #e2e8f0; color: #64748b; }
+
+:where(.digestion-workspace) .live-food-card {
+  padding: 12px;
+  border-radius: 12px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  font-size: 12.5px;
+  line-height: 1.48;
+}
+
+:where(.digestion-workspace) .live-food-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-weight: 800;
+  color: #92400e;
+}
+
+:where(.digestion-workspace) .live-food-badge {
+  font-size: 10.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #ffffff;
+}
+
+:where(.digestion-workspace) .info-block {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+:where(.digestion-workspace) .info-block h4 {
+  margin: 0 0 5px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+:where(.digestion-workspace) .info-block p { margin: 0; color: #334155; }
+
+:where(.digestion-workspace) .info-block.rule {
+  background: #f0fdfa;
+  border-color: #99f6e4;
+}
+:where(.digestion-workspace) .info-block.rule h4 { color: #0f766e; }
+
+:where(.digestion-workspace) .info-block.warn {
+  background: #fff1f2;
+  border-color: #fecdd3;
+}
+:where(.digestion-workspace) .info-block.warn h4 { color: #be123c; }
+
+:where(.digestion-workspace) .info-block.fun {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+:where(.digestion-workspace) .info-block.fun h4 { color: #1d4ed8; }
+
+:where(.digestion-workspace) .btn-villus-cta {
+  width: 100%;
+  padding: 11px 14px;
+  border: none;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #7c3aed, #2563eb);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 6px 16px rgba(124, 58, 237, 0.28);
+  transition: transform 0.15s ease;
+}
+:where(.digestion-workspace) .btn-villus-cta:hover { transform: translateY(-1px); }
+
+/* ==================== COMMON PAGE CONTAINER (TABS 2, 3, 4) ==================== */
+:where(.digestion-workspace) .page-container {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 24px 20px 64px;
+}
+
+:where(.digestion-workspace) .hero-banner, :where(.digestion-workspace) .section-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 24px 28px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #0f172a 0%, #134e4a 60%, #0e7490 100%);
+  color: #ffffff;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow-md);
+}
+
+:where(.digestion-workspace) .hero-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #99f6e4;
+  margin-bottom: 8px;
+}
+
+:where(.digestion-workspace) .hero-banner h2, :where(.digestion-workspace) .section-intro h2 {
+  margin: 0 0 8px;
+  font-size: clamp(22px, 3vw, 30px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+:where(.digestion-workspace) .hero-banner p, :where(.digestion-workspace) .section-intro p {
+  margin: 0;
+  max-width: 720px;
+  font-size: 14.5px;
+  color: #e2e8f0;
+  line-height: 1.55;
+}
+
+:where(.digestion-workspace) .btn-cta {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 12px;
+  background: #f59e0b;
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35);
+  transition: transform 0.15s ease;
+  white-space: nowrap;
+}
+:where(.digestion-workspace) .btn-cta:hover { transform: translateY(-2px); background: #fbbf24; }
+
+:where(.digestion-workspace) .act-score-pill {
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  font-size: 14px;
+  font-weight: 800;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+/* ==================== TAB 2: KONU ANLATIMI ==================== */
+:where(.digestion-workspace) .lesson-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 24px;
+  margin-bottom: 22px;
+  box-shadow: var(--shadow-sm);
+}
+
+:where(.digestion-workspace) .section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #f1f5f9;
+}
+
+:where(.digestion-workspace) .section-head h3 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+:where(.digestion-workspace) .section-head h3 span {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--teal);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+}
+
+:where(.digestion-workspace) .btn-mini-3d {
+  padding: 7px 13px;
+  border-radius: 9px;
+  border: 1px solid #99f6e4;
+  background: #f0fdfa;
+  color: #0f766e;
+  font-size: 12.5px;
+  font-weight: 800;
+  transition: all 0.15s ease;
+}
+:where(.digestion-workspace) .btn-mini-3d:hover { background: var(--teal); color: #ffffff; border-color: var(--teal); }
+
+:where(.digestion-workspace) .key-points-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+:where(.digestion-workspace) .kp-card {
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+:where(.digestion-workspace) .two-col-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+:where(.digestion-workspace) .type-card {
+  padding: 18px;
+  border-radius: 15px;
+  border: 2px solid var(--border);
+}
+:where(.digestion-workspace) .type-card.physical { background: #fffbeb; border-color: #fcd34d; }
+:where(.digestion-workspace) .type-card.chemical { background: #f5f3ff; border-color: #c4b5fd; }
+
+:where(.digestion-workspace) .type-badge {
+  display: inline-block;
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+  margin-bottom: 12px;
+}
+
+:where(.digestion-workspace) .type-visual {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 14px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  margin-bottom: 12px;
+  font-size: 28px;
+}
+
+:where(.digestion-workspace) .arrow-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--teal-dark);
+}
+:where(.digestion-workspace) .arrow-label span { font-size: 11px; color: var(--muted); }
+:where(.digestion-workspace) .monomer-hexes { font-size: 22px; color: #d97706; letter-spacing: 3px; }
+
+:where(.digestion-workspace) .highlight-note {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.78);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* Canal Flow Chain */
+:where(.digestion-workspace) .canal-chain {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #f0fdfa, #eff6ff, #faf5ff);
+  border: 1px solid #cbd5e1;
+  margin-bottom: 18px;
+}
+
+:where(.digestion-workspace) .chain-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 11px;
+  background: #ffffff;
+  border: 2px solid var(--teal);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  transition: transform 0.15s ease;
+}
+:where(.digestion-workspace) .chain-node:hover { transform: translateY(-2px); background: var(--teal); color: #fff; }
+:where(.digestion-workspace) .chain-arrow { font-size: 18px; font-weight: 800; color: var(--teal-dark); }
+
+/* Organ Atlas Cards */
+:where(.digestion-workspace) .organs-atlas-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+:where(.digestion-workspace) .atlas-card {
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: box-shadow 0.18s ease, transform 0.18s ease;
+}
+:where(.digestion-workspace) .atlas-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+
+:where(.digestion-workspace) .atlas-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+:where(.digestion-workspace) .atlas-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15.5px;
+  font-weight: 800;
+}
+
+:where(.digestion-workspace) .atlas-desc { margin: 0; font-size: 13px; color: #334155; line-height: 1.5; flex: 1; }
+:where(.digestion-workspace) .atlas-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+:where(.digestion-workspace) .a-tag {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+:where(.digestion-workspace) .a-tag.phys { background: #fef3c7; color: #92400e; }
+:where(.digestion-workspace) .a-tag.chem { background: #ede9fe; color: #5b21b6; }
+:where(.digestion-workspace) .a-tag.abs { background: #d1fae5; color: #065f46; }
+:where(.digestion-workspace) .a-tag.none { background: #f1f5f9; color: #64748b; }
+
+:where(.digestion-workspace) .helper-box {
+  padding: 18px;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+}
+:where(.digestion-workspace) .liver-box { background: #ecfdf5; border-color: #6ee7b7; }
+:where(.digestion-workspace) .pancreas-box { background: #eff6ff; border-color: #93c5fd; }
+
+:where(.digestion-workspace) .helper-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 16px;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+:where(.digestion-workspace) .helper-box ul { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.6; }
+:where(.digestion-workspace) .helper-box li { margin-bottom: 6px; }
+
+:where(.digestion-workspace) .sub-heading { margin: 22px 0 10px; font-size: 16px; font-weight: 800; }
+
+:where(.digestion-workspace) .table-wrap { overflow-x: auto; }
+:where(.digestion-workspace) .curriculum-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+:where(.digestion-workspace) .curriculum-table th {
+  background: #0f172a;
+  color: #ffffff;
+  text-align: left;
+  padding: 11px 14px;
+  font-weight: 800;
+}
+:where(.digestion-workspace) .curriculum-table td {
+  padding: 11px 14px;
+  border-top: 1px solid var(--border);
+  background: #ffffff;
+}
+:where(.digestion-workspace) .curriculum-table tr.row-alert td { background: #f0fdfa; }
+
+:where(.digestion-workspace) .pill-org {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  background: #ffedd5;
+  color: #9a3412;
+}
+:where(.digestion-workspace) .pill-org.amber { background: #fef3c7; color: #92400e; }
+:where(.digestion-workspace) .pill-org.purple { background: #ede9fe; color: #5b21b6; }
+:where(.digestion-workspace) .pill-org.teal { background: #ccfbf1; color: #115e59; }
+
+:where(.digestion-workspace) .caution-banner {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 18px;
+  border-radius: 14px;
+  background: #fef9c3;
+  border: 2px solid #facc15;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #713f12;
+}
+:where(.digestion-workspace) .caution-ico { font-size: 28px; flex-shrink: 0; }
+
+:where(.digestion-workspace) .villus-lesson-card {
+  padding: 18px;
+  border-radius: 14px;
+  background: #fdf2f8;
+  border: 1px solid #fbcfe8;
+}
+:where(.digestion-workspace) .villus-steps {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+:where(.digestion-workspace) .v-step {
+  flex: 1;
+  min-width: 150px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #f9a8d4;
+  text-align: center;
+}
+:where(.digestion-workspace) .v-step span {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #db2777;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  margin-bottom: 5px;
+}
+:where(.digestion-workspace) .v-step strong { display: block; font-size: 14px; }
+:where(.digestion-workspace) .v-step small { font-size: 12px; color: var(--muted); }
+:where(.digestion-workspace) .v-arrow { font-size: 20px; font-weight: 800; color: #db2777; }
+
+/* ==================== TAB 3: KONU SONU ETKİNLİKLERİ ==================== */
+:where(.digestion-workspace) .activity-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+:where(.digestion-workspace) .act-tab {
+  padding: 10px 15px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 800;
+  transition: all 0.16s ease;
+}
+:where(.digestion-workspace) .act-tab:hover { border-color: var(--teal); color: var(--teal-dark); }
+:where(.digestion-workspace) .act-tab.active {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.25);
+}
+:where(.digestion-workspace) .act-tab.done::after { content: ' ✓'; color: #10b981; font-weight: 900; }
+:where(.digestion-workspace) .act-tab.active.done::after { color: #fef08a; }
+
+:where(.digestion-workspace) .activity-workspace {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: var(--shadow-sm);
+}
+
+:where(.digestion-workspace) .act-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+:where(.digestion-workspace) .act-header h3 { margin: 0 0 4px; font-size: 20px; font-weight: 800; }
+:where(.digestion-workspace) .act-header p { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+:where(.digestion-workspace) .btn-secondary {
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #f8fafc;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+:where(.digestion-workspace) .btn-secondary:hover { background: #e2e8f0; }
+
+:where(.digestion-workspace) .btn-primary {
+  padding: 10px 18px;
+  border: none;
+  border-radius: 11px;
+  background: var(--teal);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 800;
+  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.25);
+}
+:where(.digestion-workspace) .btn-primary:hover { background: var(--teal-dark); }
+
+/* Activity 1: F / K Rows */
+:where(.digestion-workspace) .fk-list { display: flex; flex-direction: column; gap: 10px; }
+:where(.digestion-workspace) .fk-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 13px 16px;
+  border-radius: 13px;
+  border: 1.5px solid var(--border);
+  background: #f8fafc;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+:where(.digestion-workspace) .fk-row.correct { background: #ecfdf5; border-color: #34d399; }
+:where(.digestion-workspace) .fk-row.wrong { background: #fff1f2; border-color: #fb7185; }
+:where(.digestion-workspace) .fk-text { flex: 1; min-width: 220px; font-size: 14px; font-weight: 700; }
+:where(.digestion-workspace) .fk-letter {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  font-size: 12px;
+  font-weight: 800;
+  margin-right: 8px;
+}
+:where(.digestion-workspace) .fk-btns { display: flex; gap: 8px; }
+:where(.digestion-workspace) .fk-btn {
+  padding: 7px 14px;
+  border-radius: 9px;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+:where(.digestion-workspace) .fk-btn:hover { border-color: var(--teal); }
+:where(.digestion-workspace) .fk-btn.chosen-correct { background: #059669; border-color: #059669; color: #fff; }
+:where(.digestion-workspace) .fk-btn.chosen-wrong { background: #e11d48; border-color: #e11d48; color: #fff; }
+:where(.digestion-workspace) .fk-exp {
+  width: 100%;
+  font-size: 12.5px;
+  color: #334155;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(15, 23, 42, 0.12);
+}
+
+/* Activity 2: Sequence Builder */
+:where(.digestion-workspace) .seq-slots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 14px;
+  background: #f0fdfa;
+  border: 2px dashed #5eead4;
+  margin-bottom: 16px;
+}
+:where(.digestion-workspace) .seq-slot {
+  min-width: 118px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+}
+:where(.digestion-workspace) .seq-slot.filled { background: #0d9488; border-color: #0d9488; color: #fff; }
+:where(.digestion-workspace) .seq-pool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+:where(.digestion-workspace) .seq-chip {
+  padding: 10px 15px;
+  border-radius: 11px;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  font-size: 13.5px;
+  font-weight: 800;
+  box-shadow: var(--shadow-sm);
+}
+:where(.digestion-workspace) .seq-chip:hover { border-color: var(--teal); transform: translateY(-1px); }
+:where(.digestion-workspace) .seq-chip:disabled { opacity: 0.4; cursor: default; transform: none; }
+:where(.digestion-workspace) .seq-feedback {
+  margin-top: 14px;
+  padding: 12px 15px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+:where(.digestion-workspace) .seq-feedback.ok { background: #d1fae5; color: #065f46; }
+:where(.digestion-workspace) .seq-feedback.warn { background: #ffe4e6; color: #9f1239; }
+
+/* Activity 3: Diagram Labeling & 10 Questions */
+:where(.digestion-workspace) .diagram-act-grid {
+  display: grid;
+  grid-template-columns: 350px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+:where(.digestion-workspace) .diagram-stage-card {
+  padding: 14px;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  text-align: center;
+}
+:where(.digestion-workspace) .diagram-pin-btn {
+  cursor: pointer;
+}
+:where(.digestion-workspace) .diag-q-list { display: flex; flex-direction: column; gap: 9px; }
+:where(.digestion-workspace) .diag-q-row {
+  padding: 11px 13px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: #f8fafc;
+}
+:where(.digestion-workspace) .diag-q-row.correct { background: #ecfdf5; border-color: #34d399; }
+:where(.digestion-workspace) .diag-q-row.wrong { background: #fff1f2; border-color: #fb7185; }
+:where(.digestion-workspace) .diag-num-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+:where(.digestion-workspace) .num-pick-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+:where(.digestion-workspace) .num-pick-btn.selected { background: var(--teal); color: #fff; border-color: var(--teal); }
+
+/* Activity 4: Grouping & Nutrient Matrix */
+:where(.digestion-workspace) .group-buckets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 14px;
+}
+:where(.digestion-workspace) .bucket-card {
+  padding: 14px;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  background: #f8fafc;
+  min-height: 150px;
+}
+:where(.digestion-workspace) .bucket-card h4 { margin: 0 0 10px; font-size: 13.5px; font-weight: 800; }
+:where(.digestion-workspace) .bucket-items { display: flex; flex-wrap: wrap; gap: 6px; }
+:where(.digestion-workspace) .bucket-chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+}
+
+:where(.digestion-workspace) .matrix-select {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Activity 5: Analogy + Villus Race */
+:where(.digestion-workspace) .analogy-row {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: #f8fafc;
+  margin-bottom: 8px;
+}
+:where(.digestion-workspace) .villus-race-box {
+  margin-top: 20px;
+  padding: 18px;
+  border-radius: 14px;
+  background: #fdf2f8;
+  border: 1px solid #fbcfe8;
+}
+:where(.digestion-workspace) .race-bars { display: flex; flex-direction: column; gap: 10px; margin: 12px 0; }
+:where(.digestion-workspace) .race-track {
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 10px 12px;
+  border: 1px solid #f9a8d4;
+}
+:where(.digestion-workspace) .race-bar-bg {
+  height: 16px;
+  border-radius: 999px;
+  background: #fce7f3;
+  overflow: hidden;
+  margin-top: 6px;
+}
+:where(.digestion-workspace) .race-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  transition: width 0.15s linear;
+}
+
+/* Activity 6: Virtual Lab Experiments */
+:where(.digestion-workspace) .lab-subtabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+:where(.digestion-workspace) .lab-subtab {
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: #f8fafc;
+  font-size: 13px;
+  font-weight: 800;
+}
+:where(.digestion-workspace) .lab-subtab.active { background: #1e293b; color: #fff; border-color: #1e293b; }
+
+:where(.digestion-workspace) .lab-tray {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 16px 0;
+}
+:where(.digestion-workspace) .tray-cell {
+  padding: 14px;
+  border-radius: 14px;
+  border: 2px solid #cbd5e1;
+  background: #f8fafc;
+  text-align: center;
+}
+:where(.digestion-workspace) .tray-blob {
+  height: 54px;
+  border-radius: 12px;
+  margin: 8px 0 10px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  font-weight: 800;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+}
+
+:where(.digestion-workspace) .lab-beaker-stage {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+:where(.digestion-workspace) .lab-tube {
+  padding: 16px;
+  border-radius: 14px;
+  border: 2px solid #cbd5e1;
+  background: #f8fafc;
+  text-align: center;
+}
+:where(.digestion-workspace) .tube-glass {
+  height: 130px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #e0f2fe 20%, #bae6fd 100%);
+  border: 2px solid #7dd3fc;
+  position: relative;
+  overflow: hidden;
+  margin: 10px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 10px;
+}
+
+/* ==================== TAB 4: KAVRAMA TESTLERİ ==================== */
+:where(.digestion-workspace) .tests-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+  gap: 18px;
+}
+
+:where(.digestion-workspace) .test-card {
+  padding: 20px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+:where(.digestion-workspace) .test-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--teal); }
+
+:where(.digestion-workspace) .test-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+:where(.digestion-workspace) .diff-badge {
+  padding: 4px 11px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+:where(.digestion-workspace) .stars-row { font-size: 14px; letter-spacing: 1px; color: #f59e0b; }
+
+:where(.digestion-workspace) .test-card h3 { margin: 0; font-size: 18px; font-weight: 800; }
+:where(.digestion-workspace) .test-card p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.5; flex: 1; }
+
+:where(.digestion-workspace) .test-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #334155;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+/* Quiz Runner */
+:where(.digestion-workspace) .quiz-runner {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: var(--shadow-md);
+}
+
+:where(.digestion-workspace) .quiz-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+:where(.digestion-workspace) .q-nav-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+
+:where(.digestion-workspace) .q-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: #f8fafc;
+  font-size: 13px;
+  font-weight: 800;
+  color: #334155;
+}
+:where(.digestion-workspace) .q-dot.current { border-color: var(--teal); background: #f0fdfa; color: var(--teal-dark); box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.18); }
+:where(.digestion-workspace) .q-dot.correct { background: #10b981; border-color: #10b981; color: #fff; }
+:where(.digestion-workspace) .q-dot.wrong { background: #e11d48; border-color: #e11d48; color: #fff; }
+
+:where(.digestion-workspace) .q-stem {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.55;
+  margin: 0 0 16px;
+  white-space: pre-line;
+}
+
+/* Embedded Visuals in Questions */
+:where(.digestion-workspace) .q-visual-box {
+  margin: 12px 0 18px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  display: flex;
+  justify-content: center;
+}
+:where(.digestion-workspace) .q-svg-diagram { width: 280px; max-width: 100%; height: auto; }
+:where(.digestion-workspace) .q-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0 18px;
+  font-size: 13.5px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+}
+:where(.digestion-workspace) .q-table th { background: #1e293b; color: #fff; padding: 9px 12px; text-align: center; }
+:where(.digestion-workspace) .q-table td { padding: 9px 12px; border-top: 1px solid #cbd5e1; text-align: center; background: #fff; }
+
+:where(.digestion-workspace) .q-beaker-row, :where(.digestion-workspace) .q-villus-row { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
+:where(.digestion-workspace) .q-beaker-card { text-align: center; width: 145px; }
+:where(.digestion-workspace) .q-beaker-title { font-weight: 800; font-size: 13px; margin-bottom: 5px; }
+:where(.digestion-workspace) .q-beaker-glass {
+  height: 112px;
+  border: 2px solid #64748b;
+  border-top: none;
+  border-radius: 0 0 14px 14px;
+  background: linear-gradient(180deg, transparent 16%, #dbeafe 16%);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 20px 8px 8px;
+}
+:where(.digestion-workspace) .q-beaker-liquid { display: flex; flex-direction: column; font-size: 11.5px; font-weight: 800; color: #1e3a8a; }
+:where(.digestion-workspace) .q-meat-chunks { display: flex; justify-content: center; gap: 4px; }
+:where(.digestion-workspace) .q-meat-chunks span { width: 18px; height: 15px; border-radius: 4px; background: #b91c1c; display: inline-block; }
+:where(.digestion-workspace) .q-meat-minced { height: 18px; border-radius: 999px; background: repeating-radial-gradient(circle, #dc2626 0 2px, #991b1b 2px 4px); }
+:where(.digestion-workspace) .q-beaker-foot { margin-top: 6px; font-size: 12.5px; font-weight: 800; color: #334155; }
+:where(.digestion-workspace) .q-villus-box { text-align: center; font-size: 12.5px; }
+
+:where(.digestion-workspace) .options-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+:where(.digestion-workspace) .option-btn {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 13px 16px;
+  border-radius: 13px;
+  border: 2px solid var(--border);
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.45;
+  transition: all 0.15s ease;
+}
+
+:where(.digestion-workspace) .option-btn:hover:not(:disabled) { border-color: var(--teal); background: #f0fdfa; }
+:where(.digestion-workspace) .option-btn .opt-key {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #e2e8f0;
+  color: #0f172a;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+:where(.digestion-workspace) .option-btn.opt-correct {
+  background: #ecfdf5;
+  border-color: #10b981;
+  color: #065f46;
+}
+:where(.digestion-workspace) .option-btn.opt-correct .opt-key { background: #10b981; color: #fff; }
+
+:where(.digestion-workspace) .option-btn.opt-wrong {
+  background: #fff1f2;
+  border-color: #e11d48;
+  color: #9f1239;
+}
+:where(.digestion-workspace) .option-btn.opt-wrong .opt-key { background: #e11d48; color: #fff; }
+
+:where(.digestion-workspace) .q-explanation {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 13px;
+  background: #eff6ff;
+  border: 1.5px solid #93c5fd;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #1e3a8a;
+}
+
+:where(.digestion-workspace) .quiz-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+:where(.digestion-workspace) .quiz-summary {
+  text-align: center;
+  padding: 20px 10px;
+}
+:where(.digestion-workspace) .summary-score-ring {
+  width: 118px;
+  height: 118px;
+  border-radius: 50%;
+  margin: 0 auto 14px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #0d9488, #0284c7);
+  color: #ffffff;
+  font-size: 30px;
+  font-weight: 900;
+  box-shadow: 0 10px 26px rgba(13, 148, 136, 0.32);
+}
+:where(.digestion-workspace) .summary-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+
+/* ==================== RESPONSIVE DESIGN ==================== */
+@media (max-width: 1120px) {
+  :where(.digestion-workspace) .sim-layout {
+    grid-template-columns: 1fr;
+  }
+  :where(.digestion-workspace) .organs-atlas-grid { grid-template-columns: repeat(2, 1fr); }
+  :where(.digestion-workspace) .diagram-act-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 780px) {
+  :where(.digestion-workspace) .app-header { flex-wrap: wrap; padding: 10px 12px; }
+  :where(.digestion-workspace) .main-nav { width: 100%; overflow-x: auto; order: 1; }
+  :where(.digestion-workspace) .key-points-strip, :where(.digestion-workspace) .two-col-grid, :where(.digestion-workspace) .organs-atlas-grid, :where(.digestion-workspace) .group-buckets, :where(.digestion-workspace) .lab-tray, :where(.digestion-workspace) .compare-dock-grid {
+    grid-template-columns: 1fr;
+  }
+  :where(.digestion-workspace) .playback-row { flex-direction: column; align-items: stretch; }
+  :where(.digestion-workspace) .analogy-row { grid-template-columns: 1fr; }
+}
+
+.digestion-workspace [hidden] { display: none !important; }
+.digestion-workspace :is(button, a, canvas, [role="button"]):focus-visible { outline: 3px solid #2dd4bf; outline-offset: 3px; }
+.digestion-workspace .lab-return { display: inline-flex; padding: 8px 0; margin-bottom: 4px; font-weight: 750; color: var(--theme-accent, #7151b9); }
+.digestion-workspace .lesson-source { color: var(--muted); font-size: 13px; }
+.digestion-workspace .lesson-source a { text-decoration: underline; }
+.digestion-workspace .stage-toolbar { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; padding: 10px; }
+.digestion-workspace .render-switch { display: inline-flex; gap: 5px; }
+.digestion-workspace .render-status { margin: 0; font-size: 13px; color: #f9dba4; flex-basis: 100%; }
+.digestion-workspace .stage-viewport { position: relative; height: clamp(350px, 53vh, 650px); isolation: isolate; }
+.digestion-workspace .stage-wrap:fullscreen .stage-viewport { height: clamp(350px, 65vh, 1000px); }
+.digestion-workspace .stage-toolbar :is(button, .scene-mode-bar), .digestion-workspace .pin-3d, .digestion-workspace .pin-food { backdrop-filter: none; }
+.digestion-workspace #stageHint { border: 0; padding: 0 4px; background: transparent; border-radius: 0; }
+.digestion-workspace .play-controls { flex-wrap: wrap; }
+.digestion-workspace .journey-slider { height: 25px; margin-block: 0; }
+.digestion-workspace .timeline-stops button { min-height: 30px; }
+.digestion-workspace.model-2d :is(#layerModeBar, #btnToggleLabels, #btnToggleFollow, #btnResetCam) { display: none !important; }
+.digestion-workspace.model-2d .absorption-legend { display: none; }
+.digestion-schematic { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); justify-items: center; background: radial-gradient(ellipse at 50% 48%, #182e44, #0a1929 74%); color: #e7f3ff; }
+.digestion-schematic .schematic-caption { text-align: center; padding: 8px 10px 0; font-size: 12px; line-height: 1.45; }
+.digestion-schematic .schematic-caption span { display: block; color: #b7cde0; }
+.digestion-schematic svg { width: 100%; height: 100%; max-width: 640px; }
+.digestion-schematic svg text { font: 700 14px system-ui, sans-serif; }
+.digestion-schematic .schematic-organ { cursor: pointer; }
+.digestion-schematic .schematic-organ:is(:hover, :focus-visible, [aria-pressed="true"]) > :first-child { filter: brightness(1.3); }
+.digestion-schematic .schematic-routes { stroke: none; pointer-events: none; }
+.digestion-schematic .schematic-bolus { fill: #fff2ae; stroke: #623407; stroke-width: 2; pointer-events: none; }
+.digestion-schematic:not(.show-flat-surface) .villus-flat, .digestion-schematic.show-flat-surface .villus-fold { display: none; }
+
+html[data-theme="dark"] .digestion-workspace :is(.main-nav, .tour-step-btn:not(.primary), .fk-btn:not([class*="chosen-"]), .option-btn:not([class*="opt-"]), .quiz-runner .q-table td, .curriculum-table td, .act-tab:not(.active), .icon-pill:hover) {
+  background: var(--surface-alt);
+  color: var(--ink);
+}
+html[data-theme="dark"] .digestion-workspace .nav-tab { color: var(--muted); }
+html[data-theme="dark"] .digestion-workspace .nav-tab:is(:hover, .active) { color: var(--ink); background: var(--surface); }
+html[data-theme="dark"] .digestion-workspace :is(.atlas-desc, .test-meta) { color: var(--muted); }
+html[data-theme="dark"] .digestion-workspace :is(.info-block, .type-card, .helper-box) { color: #172235; }
+
+@media (max-width: 480px) {
+  .digestion-workspace { width: calc(100% - 14px); }
+  .digestion-workspace .stage-viewport { height: clamp(295px, 52vh, 475px); }
+  .digestion-workspace .stage-bottom-dock { margin-inline: 5px; padding: 8px; }
+  .digestion-workspace .stage-toolbar button { min-height: 36px; }
+  .digestion-workspace .food-pill { min-height: 35px; }
+}

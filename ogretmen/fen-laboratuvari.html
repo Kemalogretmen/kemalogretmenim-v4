@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Fen Laboratuvarı · Kemal Öğretmenim</title>
+  <meta name="description" content="Sindirim sistemi ve hücre modellerini incele, yayların esnekliğini deneyle ölç, Güneş Sistemi'ni keşfet.">
+  <link rel="canonical" href="https://kemalogretmenim.com.tr/ogretmen/fen-laboratuvari.html">
+  <link rel="icon" href="/gorseller/logo.png">
+  <script src="/js/site-theme.js?v=20261029" data-site-theme-bootstrap></script>
+  <script src="/js/platform-icons.js?v=20261030" data-platform-icons-script></script>
+  <link rel="stylesheet" href="/css/style.css?v=20260926-dock-size-buttons">
+  <link rel="stylesheet" href="/css/site-theme.css?v=20261030-glass" data-site-theme-styles>
+  <link rel="stylesheet" href="/css/theme-control.css?v=20261029">
+  <link rel="stylesheet" href="/css/platform-icons.css?v=20261030" data-platform-icons-styles>
+  <style>
+    body.science-lab-page { background: var(--theme-bg); }
+    .science-lab {
+      width: min(1120px, calc(100% - 32px));
+      margin-inline: auto;
+      padding: clamp(20px, 4vw, 44px) 0 max(100px, env(safe-area-inset-bottom));
+      color: var(--theme-text);
+    }
+    .science-lab a:focus-visible {
+      outline: 3px solid var(--theme-accent-ink, var(--theme-accent));
+      outline-offset: 4px;
+    }
+    .science-lab-back {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      margin-bottom: 12px;
+      color: var(--theme-accent-ink, var(--theme-accent));
+      font-weight: 800;
+    }
+    .science-lab-intro {
+      padding: clamp(20px, 5vw, 48px);
+      border: 1px solid var(--theme-border);
+      border-radius: 24px;
+      background: var(--theme-accent-soft);
+    }
+    .science-lab h1 {
+      margin: 0 0 8px;
+      font-size: clamp(2rem, 5.2vw, 3.25rem);
+      line-height: 1.15;
+    }
+    .science-lab p { margin: 0; line-height: 1.55; }
+    .science-lab-intro p { max-width: 52ch; }
+    .science-lab-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      padding: 0;
+      margin: 20px 0 0;
+      list-style: none;
+    }
+    .science-lab-grid li { min-width: 0; }
+    .science-lab-card {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 100%;
+      padding: clamp(18px, 3vw, 26px);
+      border: 1px solid var(--theme-border);
+      border-radius: 18px;
+      background: var(--theme-surface);
+      color: inherit;
+      text-decoration: none;
+      overflow-wrap: anywhere;
+    }
+    .science-lab-card:hover { border-color: var(--theme-accent); }
+    .science-lab-card h2 { font-size: clamp(1.2rem, 2vw, 1.5rem); margin: 0; line-height: 1.3; }
+    .science-lab-topic, .science-lab-open { color: var(--theme-accent-ink, var(--theme-accent)); font-weight: 800; }
+    .science-lab-topic { font-size: .875rem; }
+    .science-lab-open { margin-top: auto; padding-top: 10px; }
+    @media (max-width: 620px) {
+      .science-lab-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    }
+  </style>
+</head>
+<body class="science-lab-page" data-kemal-local="true">
+  <div id="kemalNavMount"></div>
+  <main id="main-content" class="science-lab">
+    <a class="science-lab-back" href="/ogretmen-araclari.html#fen-laboratuvari">← Öğretmen Araçları</a>
+    <header class="science-lab-intro">
+      <h1>Fen Laboratuvarı</h1>
+      <p>İnsan vücudundan uzaya, konuları etkileşimli modeller ve deneylerle keşfet.</p>
+    </header>
+    <ul class="science-lab-grid" aria-label="Fen modelleri ve deneyleri">
+      <li>
+        <a class="science-lab-card" href="/ogretmen/sindirim-sistemi-3d.html" aria-labelledby="lab-digestion">
+          <span class="science-lab-topic">İnsan Vücudu</span>
+          <h2 id="lab-digestion">Sindirim Sistemi Simülasyonu</h2>
+          <p>Besinin vücuttaki yolunu takip et. Sindirim organlarını ve emilimi 3B modelde veya 2B şemada incele.</p>
+          <span class="science-lab-open" aria-hidden="true">Simülasyonu aç →</span>
+        </a>
+      </li>
+      <li>
+        <a class="science-lab-card" href="/ogretmen/hucre-laboratuvari.html" aria-labelledby="lab-cell">
+          <span class="science-lab-topic">Hücre ve Organeller</span>
+          <h2 id="lab-cell">Hücre Laboratuvarı</h2>
+          <p>Mikroskopta preparat hazırla. Bitki ve hayvan hücrelerini, organelleri ve görevlerini karşılaştır.</p>
+          <span class="science-lab-open" aria-hidden="true">Laboratuvarı aç →</span>
+        </a>
+      </li>
+      <li>
+        <a class="science-lab-card" href="/ogretmen/yaylarda-esneklik-laboratuvari.html" aria-labelledby="lab-springs">
+          <span class="science-lab-topic">Kuvvet ve Yaylar</span>
+          <h2 id="lab-springs">Yaylarda Esneklik Laboratuvarı</h2>
+          <p>Farklı yayların uzamasını karşılaştır ve dinamometreyle kuvvet ölç.</p>
+          <span class="science-lab-open" aria-hidden="true">Laboratuvarı aç →</span>
+        </a>
+      </li>
+      <li>
+        <a class="science-lab-card" href="/gunes-sistemi.html" aria-labelledby="lab-solar">
+          <span class="science-lab-topic">Dünya ve Evren</span>
+          <h2 id="lab-solar">Güneş Sistemi</h2>
+          <p>Güneş’i ve gezegenleri etkileşimli modelde incele.</p>
+          <span class="science-lab-open" aria-hidden="true">Modeli aç →</span>
+        </a>
+      </li>
+    </ul>
+  </main>
+  <script src="/js/site.js?v=20261124-local"></script>
+</body>
+</html>
