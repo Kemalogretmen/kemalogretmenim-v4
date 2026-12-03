@@ -1,11 +1,11 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Text } from 'react-native';
 
 import { Button, Card, EmptyState, Header, LoadingState, Screen, SectionTitle, styles } from '@/components/ui';
 import { useMobileColors } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
-import { shortDate } from '@/lib/format';
+import { assignmentStatusLabel, shortDate } from '@/lib/format';
+import { openActivity } from '@/platform/navigation';
 import { updateAssignmentProgress } from '@/services/api';
 import { useDashboard } from '@/hooks/useDashboard';
 
@@ -32,28 +32,28 @@ export default function AssignmentsScreen() {
         status,
       });
       await refresh();
-    } catch (caught) {
-      Alert.alert('Ödev güncellenemedi', caught instanceof Error ? caught.message : String(caught));
+    } catch {
+      Alert.alert('Ödev güncellenemedi', 'Bağlantını kontrol edip tekrar dene.');
     } finally {
       setBusyId('');
     }
   }
 
   return (
-    <Screen>
+    <Screen refresh={() => void refresh()} refreshing={loading && !!data}>
       <Header title="Ödevler" subtitle="Sana ya da sınıflarına atanmış çalışmalar." />
       {error ? <Text style={styles.empty}>{error}</Text> : null}
       {loading && !data ? <LoadingState /> : null}
       <SectionTitle title="Aktif ödevler" />
       {data?.assignments.length ? data.assignments.map((item) => {
-        const progress = data.progress.find((row) => row.assignment_id === item.id);
+        const progress = profile?.role === 'student' ? data.progress.find(row => row.assignment_id === item.id) : undefined;
         return (
           <Card key={item.id}>
             <Text style={{ color: colors.navy, fontSize: 17, fontWeight: '900' }}>{item.title}</Text>
             <Text style={{ color: colors.slate, fontWeight: '700' }}>{item.instructions || 'Açıklama eklenmemiş.'}</Text>
-            <Text style={{ color: colors.muted, fontWeight: '800' }}>Durum: {progress?.status ?? item.status} · Teslim: {shortDate(item.due_at)}</Text>
+            <Text style={{ color: colors.muted, fontWeight: '800' }}>{assignmentStatusLabel(progress?.status ?? item.status)}{item.due_at ? ` · Teslim: ${shortDate(item.due_at)}` : ''}</Text>
             {item.content_ref ? (
-              <Button title="İçeriği aç" icon="open-outline" variant="secondary" onPress={() => router.push({ pathname: '/webview', params: { url: item.content_ref, title: item.title } })} />
+              <Button title="İçeriği aç" icon="open-outline" variant="secondary" onPress={() => openActivity(item.content_ref, item.title)} />
             ) : null}
             {profile?.role === 'student' ? (
               <>
@@ -63,7 +63,7 @@ export default function AssignmentsScreen() {
             ) : null}
           </Card>
         );
-      }) : <EmptyState title="Şu anda aktif ödev görünmüyor." />}
+      }) : data?.unavailable.includes('assignments') ? <EmptyState title="Ödevler yüklenemedi. Sayfayı yenileyebilirsin." /> : !loading && !error && <EmptyState title="Şu anda aktif ödev görünmüyor." />}
     </Screen>
   );
 }

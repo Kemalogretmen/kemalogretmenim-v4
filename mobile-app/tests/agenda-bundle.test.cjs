@@ -71,6 +71,10 @@ test('document navigation metadata cannot inject HTML, foreign routes or arbitra
   const make = path => doc.createAgendaDocument({ bootstrap: 'true;', nonce: 'safe-capability', dark: false, path });
   assert.doesNotThrow(() => make('/ogretmen-ajandasi/?advanced=1&mobileView=reportsView&studentId=student_123&plannerTab=tab-yukle'));
   assert.doesNotThrow(() => make('/ogretmen-ajandasi/?mobileView=reportsView&reportType=classAnalysis&classId=class_123'));
+  assert.doesNotThrow(() => make('/ogretmen-ajandasi/?advanced=1&mobileView=trackingView'));
+  assert.doesNotThrow(() => make('/ogretmen-ajandasi/?advanced=1&mobileView=weeklyPlanView'));
+  assert.doesNotThrow(() => make('/ogretmen-ajandasi/?advanced=1&mobileView=examsView&examMode=optical'));
+  assert.throws(() => make('/ogretmen-ajandasi/?mobileView=reportsView&examMode=optical'));
   assert.throws(() => make('/ogretmen-ajandasi/?mobileView=reportsView&reportType=admin'));
   for (const bad of ['/ogretmen-ajandasi/index.html?advanced=2', '/other', 'https://evil.example/ogretmen-ajandasi/', '//evil.example/ogretmen-ajandasi/', '/ogretmen-ajandasi/../index.html', '/ogretmen-ajandasi/index.html?token=secret', '/ogretmen-ajandasi/index.html?classId=%22%3E%3Cscript%3E', '/ogretmen-ajandasi/index.html?mobileView=scheduleView&mobileView=backupView', '/ogretmen-ajandasi/index.html#x', '/ogretmen-ajandasi/index.html?mobileView=wrong']) assert.throws(() => make(bad), bad);
   assert.throws(() => doc.createAgendaDocument({ bootstrap: 'true;', nonce: '"><script>bad', dark: false, path: '/ogretmen-ajandasi/index.html' }));

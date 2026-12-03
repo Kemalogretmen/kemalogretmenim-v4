@@ -223,6 +223,11 @@ function install(config: { origin: string; authKey: string; session: unknown; us
       .kemal-native #screenExam { height:100dvh!important; }
       .kemal-native .exam-layout,.kemal-native .exam-main { min-height:0; }
       .kemal-native .modal-box,.kemal-native dialog { max-width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px); }
+      .kemal-native #studentModal { align-items:flex-start; height:auto; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; }
+      .kemal-native #studentModal .modal-box { height:auto!important; min-height:0!important; max-height:none!important; overflow:visible; padding-bottom:24px; }
+      .kemal-native #studentModal .modal-scroll-body { flex:none; overflow:visible; padding-bottom:8px; }
+      .kemal-native #studentModal .modal-header { position:static; }
+      .kemal-native #studentModal .modal-helper-pills,.kemal-native #studentModal .btn-row-note { display:none; }
       .kemal-native[data-kemal-native-module="whiteboard"] { touch-action:none; }
       .kemal-native[data-kemal-native-module="whiteboard"] .board-stage { height:100dvh; }
       @media(max-width:599px) {
@@ -377,8 +382,13 @@ function install(config: { origin: string; authKey: string; session: unknown; us
     }
     if (config.module === 'agenda') selectExisting('activeClassSelect', query.get('classId'));
     const view = query.get('mobileView');
-    if (view && ['dashboardView','studentsView','examsView','scheduleView','calendarView','reportsView','backupView'].includes(view)) {
+    if (config.module === 'agenda' && view && ['dashboardView','trackingView','studentsView','examsView','scheduleView','weeklyPlanView','calendarView','reportsView','backupView'].includes(view)) {
       const button = document.querySelector<HTMLButtonElement>('.sidebar [data-view="' + view + '"]'); button?.click();
+      const classId = query.get('classId');
+      const activeClass = document.querySelector<HTMLSelectElement>('#activeClassSelect');
+      if (view === 'examsView' && query.get('examMode') === 'optical' && classId && activeClass?.value === classId) {
+        document.querySelector<HTMLButtonElement>('#newOpticalExamBtn')?.click();
+      }
     }
     const focusDate = query.get('focusDate');
     const parsedDate = focusDate && /^\d{4}-\d{2}-\d{2}$/.test(focusDate) ? new Date(focusDate + 'T12:00:00Z') : null;

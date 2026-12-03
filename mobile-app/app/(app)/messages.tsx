@@ -40,8 +40,8 @@ export default function MessagesScreen() {
       setSubject('');
       setBody('');
       await refresh();
-    } catch (caught) {
-      Alert.alert('Mesaj gönderilemedi', caught instanceof Error ? caught.message : String(caught));
+    } catch {
+      Alert.alert('Mesaj gönderilemedi', 'Alıcıyı ve bağlantını kontrol edip tekrar dene.');
     } finally {
       setBusy(false);
     }
@@ -57,7 +57,7 @@ export default function MessagesScreen() {
   }
 
   return (
-    <Screen>
+    <Screen refresh={() => void refresh()} refreshing={loading && !!data}>
       <Header title="Mesajlar" subtitle="Öğretmen, veli ve öğrenci iletişimi." />
       {error ? <Text style={styles.empty}>{error}</Text> : null}
       {loading && !data ? <LoadingState /> : null}
@@ -97,13 +97,13 @@ export default function MessagesScreen() {
             <Text style={{ color: colors.navy, fontSize: 16, fontWeight: '900' }}>{item.subject || 'Mesaj'}</Text>
             <Text style={{ color: colors.slate, fontWeight: '800' }}>{mine ? 'Alıcı' : 'Gönderen'}: {displayName(other)}</Text>
             <Text style={{ color: colors.slate, lineHeight: 21 }}>{item.body}</Text>
-            <Text style={{ color: colors.muted, fontWeight: '800' }}>{shortDate(item.created_at)} · {item.status}</Text>
-            {!mine && item.status !== 'read' ? <Button title="Okundu işaretle" variant="secondary" onPress={() => read(item.id)} /> : null}
+            <Text style={{ color: colors.muted, fontWeight: '800' }}>{shortDate(item.created_at)} · {item.status === 'read' ? 'Okundu' : item.status === 'archived' ? 'Arşivlendi' : mine ? 'Gönderildi' : 'Okunmadı'}</Text>
+            {!mine && item.status === 'sent' ? <Button title="Okundu işaretle" variant="secondary" onPress={() => read(item.id)} /> : null}
           </Card>
         );
       }) : (
         <Card>
-          <Text style={styles.empty}>Henüz mesaj görünmüyor.</Text>
+          <Text style={styles.empty}>{data?.unavailable.includes('messages') ? 'Mesajlar yüklenemedi. Sayfayı yenileyebilirsin.' : loading ? 'Mesajlar yükleniyor…' : 'Henüz mesaj görünmüyor.'}</Text>
         </Card>
       )}
     </Screen>

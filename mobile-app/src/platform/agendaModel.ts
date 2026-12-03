@@ -255,7 +255,12 @@ export function applyAgendaChanges(row: AgendaRow, changes: AgendaChange[], enfo
               .filter(record => record.marks.length);
           }
           for (const exam of next.agenda_state.exams) {
-            for (const id of studentIds) if (exam.results) delete exam.results[id];
+            for (const id of studentIds) {
+              if (exam.results) delete exam.results[id];
+              if (exam.answerSheet?.answers) delete exam.answerSheet.answers[id];
+              if (exam.targetStudentId === id) delete exam.targetStudentId;
+              if (exam.topicEvidence) delete exam.topicEvidence[id];
+            }
             if (Array.isArray(exam.participants)) exam.participants = exam.participants.filter((p: any) => !studentIds.has(p.studentId));
             if (Array.isArray(exam.importWarnings?.missingStudentIds)) exam.importWarnings.missingStudentIds = exam.importWarnings.missingStudentIds.filter((id: string) => !studentIds.has(id));
             if (Array.isArray(exam.importWarnings?.noScoreNames)) exam.importWarnings.noScoreNames = exam.importWarnings.noScoreNames.filter((name: string) => !names.has(nameKey(name)));

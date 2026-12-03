@@ -30,7 +30,7 @@ const escapeScript = js => js.replace(/<\/script/gi, '<\\/script');
 const inlineScript = (js, attr = '') => `<script${attr}>${escapeScript(js)}</script>`;
 const htmlAttribute = value => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const inheritedOrigin = js => js.replace(/window\.location\.origin/g, '(window.origin || window.location.origin)');
-const strippedScripts = new Set(['js/site-theme.js', 'js/site.js', 'js/site-data.js', 'js/user-auth.js', 'js/user-config.js']);
+const strippedScripts = new Set(['js/site-theme.js', 'js/site.js', 'js/site-data.js', 'js/user-auth.js', 'js/user-config.js', 'js/site-release-notes.js']);
 const cdnScripts = new Map([
   ['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', 'mobile-app/vendor/agenda/xlsx.full.min.js'],
   ['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', 'ogretmen-ajandasi/vendor/html2canvas.min.js'],

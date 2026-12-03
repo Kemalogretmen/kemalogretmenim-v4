@@ -16,7 +16,7 @@ export type Profile = {
   grade_level: number | null;
   avatar_url: string;
   approval_status?: 'pending' | 'active' | 'rejected';
-  verification_status?: 'submitted' | 'approved' | 'rejected' | 'missing';
+  verification_status?: 'submitted' | 'approved' | 'rejected' | 'missing' | 'not_submitted' | 'not_required';
   verification_file_path?: string;
   verification_file_name?: string;
   verification_file_type?: string;

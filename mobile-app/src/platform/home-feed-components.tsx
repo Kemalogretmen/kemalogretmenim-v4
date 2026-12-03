@@ -1,17 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Image, Linking, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Animated, Image, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { usePlatform } from './PlatformContext';
 import { Action, Icon, IconButton } from './components';
 import { HomeFeedItem, HomeSlide } from './home-feed-model';
-import { APP_CONFIG } from '@/constants/config';
-import { internalUrl, safeExternalUrl } from './urlPolicy';
 import { openActivity } from './navigation';
 
 export function openHomeContent(href: string, title: string) {
   if (!href) return;
-  const firstParty = internalUrl(href, APP_CONFIG.siteUrl);
-  if (firstParty && !/\.apk(?:$|[?#])/i.test(firstParty)) { openActivity(firstParty, title); return; }
-  const external = safeExternalUrl(href); if (external) void Linking.openURL(external).catch(() => {});
+  openActivity(href, title);
 }
 export function useQuietMotion() {
   const [reduceMotion, setReduceMotion] = useState(true);

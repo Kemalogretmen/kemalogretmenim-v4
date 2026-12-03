@@ -15,3 +15,13 @@ export function roleLabel(role?: string) {
   if (role === 'parent') return 'Veli';
   return 'Öğrenci';
 }
+
+export function assignmentStatusLabel(status: string) {
+  switch (status) {
+    case 'completed': return 'Tamamlandı';
+    case 'started': return 'Başlandı';
+    case 'archived': return 'Arşivlendi';
+    case 'draft': return 'Taslak';
+    default: return 'Bekliyor';
+  }
+}

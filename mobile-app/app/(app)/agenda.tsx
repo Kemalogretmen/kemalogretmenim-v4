@@ -95,12 +95,13 @@ export default function Agenda() {
     return () => { clearInterval(timer); focus.remove(); };
   }, []);
   function begin(form: Form) { if (form === 'schedule') scheduleSource.current = cloud.row; setEditingLesson(null); setTitle(''); setLastName(''); setSchoolNo(''); setBirthDate(''); setTime(''); setFormDate(selected); setRemind(false); setPeriod(1); setScheduleDay(new Date(`${selected}T12:00:00`).getDay()); setAdding(form); }
-  function web(view: string, label: string, studentId?: string, reportType?: 'classAnalysis' | 'academic' | 'comparison') {
+  function web(view: string, label: string, studentId?: string, reportType?: 'classAnalysis' | 'academic' | 'comparison', examMode?: 'optical') {
     const params = new URLSearchParams({ mobileView: view, focusDate: selected, advanced: '1' });
     if (view === 'scheduleView') params.set('plannerTab', 'tab-yukle');
     if (choice?.agendaId) params.set('classId', choice.agendaId);
     if (studentId) params.set('studentId', studentId);
     if (reportType) params.set('reportType', reportType);
+    if (examMode) params.set('examMode', examMode);
     openActivity(`/ogretmen-ajandasi/index.html?${params}`, label);
   }
   function editLesson(lesson: DailyLesson) {
@@ -215,6 +216,9 @@ export default function Agenda() {
       { label: 'Kişisel ajanda', icon: 'calendar-outline', action: () => setMode('agenda'), disabled: false },
       { label: 'Sınıf oluştur', icon: 'add-circle-outline', action: () => begin('class'), disabled: !canEdit },
       { label: 'Sınıf adını düzenle', icon: 'create-outline', action: renameClass, disabled: !canEdit || !choice },
+      { label: 'Optik sınav oluştur', icon: 'checkbox-outline', action: () => web('examsView', 'Optik sınav', undefined, undefined, 'optical'), disabled: !canEdit || !choice?.agendaId },
+      { label: 'Sınıf takibi', icon: 'list-outline', action: () => web('trackingView', 'Sınıf takibi'), disabled: !canEdit || !choice?.agendaId },
+      { label: 'Haftalık plan', icon: 'calendar-number-outline', action: () => web('weeklyPlanView', 'Haftalık plan'), disabled: !canEdit || !choice?.agendaId },
     ].map(item => <View key={item.label} style={{ flexGrow: 1, width: '45%' }}><Action label={item.label} icon={item.icon} secondary onPress={item.action} disabled={item.disabled} /></View>)}</View><Section title="Dosya ve çıktı araçları" /><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{[['Yıllık plan yükle', 'scheduleView', 'cloud-upload-outline'], ['Sınav verisi ekle', 'examsView', 'document-attach-outline'], ['Karne ve PDF hazırla', 'reportsView', 'print-outline']].map(([label, view, icon]) => <View key={label} style={{ flexGrow: 1, width: '45%' }}><Action label={label} icon={icon} secondary onPress={() => web(view, label)} /></View>)}</View></> : <Action label="Öğretmen hesabıyla giriş yap" icon="log-in-outline" secondary onPress={() => router.push('/login')} />}
     <Modal visible={!!agendaPreview} transparent animationType="fade" onRequestClose={() => setAgendaPreview(null)}><Pressable accessibilityRole="button" accessibilityLabel="Ajanda özetini kapat" onPress={() => setAgendaPreview(null)} style={{ flex: 1, backgroundColor: '#0005', justifyContent: 'center', padding: 26 }}><Pressable onPress={e => e.stopPropagation()} style={{ backgroundColor: palette.surface, borderRadius: 8, padding: 20, gap: 14, borderWidth: 1, borderColor: palette.line, maxHeight: '90%' }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><View style={{ flex: 1, gap: 3 }}><Text style={{ color: palette.text, fontSize: 18, fontWeight: '700' }}>{agendaPreview && new Date(`${agendaPreview.date}T12:00:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })}</Text><Text style={{ color: palette.muted, fontSize: 12 }}>Ajandadaki işaretler</Text></View><IconButton label="Ajanda özetini kapat" icon="close" onPress={() => setAgendaPreview(null)} /></View><ScrollView contentContainerStyle={{ gap: 12 }}>{agendaPreview?.markers.map(marker => {
       const event = marker.kind === 'event' ? cloud.snapshot?.calendarEvents.find(item => `event:${item.id}` === marker.id) : undefined;

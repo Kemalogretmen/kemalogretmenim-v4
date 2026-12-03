@@ -10,10 +10,11 @@ function load(name) {
   const file = path.join(root, 'src/platform', name + '.ts');
   const module = { exports: {} };
   const js = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
-  vm.runInNewContext(js, { module, exports: module.exports, require: name => name.endsWith('.json') ? require(path.join(path.dirname(file), name)) : name.startsWith('./') ? load(name.slice(2)) : require(name), URL, console, Date });
+  vm.runInNewContext(js, { module, exports: module.exports, require: name => name.endsWith('.json') ? require(path.join(path.dirname(file), name)) : name.startsWith('./') ? load(name.slice(2)) : require(name), URL, URLSearchParams, console, Date });
   return module.exports;
 }
 const m = load('model'), urls = load('urlPolicy'), catalog = load('catalog'), { createActivityBridge } = load('bridge');
+const { resolveActivity } = load('activityRoutes');
 const origin = 'https://kemalogretmenim.com.tr';
 test('the native bridge does not depend on function source surviving Hermes bytecode', () => {
   const create = load('bridge').createActivityBridge;
@@ -56,8 +57,13 @@ test('week dates preserve local dates through month/year boundaries', () => {
 test('navigation adapts at tablet and landscape boundaries', () => {
   assert.equal(m.layoutFor(390,844).rail,false);assert.equal(m.layoutFor(1024,768).rail,true);assert.equal(m.layoutFor(844,390).compactLandscape,true);
 });
-test('catalog has all 32 bundled games and no broken internal target', () => {
-  assert.equal(catalog.modules.filter(x=>x.category==='games').length,32);
+test('catalog contains the new games and each internal target exists', () => {
+  const web = parseHTML(fs.readFileSync(path.join(root, '../oyun/oyunlar.html'), 'utf8')).document;
+  const gamePaths = new Set(catalog.modules.filter(item => item.category === 'games').map(item => item.path));
+  for (const link of web.querySelectorAll('a.game-card[href]')) {
+    const target = new URL(link.getAttribute('href'), `${origin}/oyun/`);
+    if (target.origin === origin) assert.ok(gamePaths.has(target.pathname), target.pathname);
+  }
   assert.equal(new Set(catalog.modules.map(x=>x.id)).size,catalog.modules.length);
   for (const item of catalog.modules) {
     assert.ok(urls.internalUrl(item.path, origin));
@@ -66,6 +72,25 @@ test('catalog has all 32 bundled games and no broken internal target', () => {
   assert.ok(catalog.filterModules('all','AKILLI TAHTA').some(x=>x.id==='whiteboard'));
   assert.ok(catalog.filterModules('all','hizli okuma').some(x=>x.id==='reading'));
   assert.equal(catalog.moduleForPath('/siniflar/ortaokul.html?sinif=7').id,'grade-7');
+});
+test('website destinations open native entry screens and shared IDs keep their working entry URLs', () => {
+  assert.equal(resolveActivity('/ogrenci-paneli.html', origin).pathname, '/(app)/home');
+  assert.equal(resolveActivity('/oyun/oyunlar.html', origin).params.category, 'games');
+  assert.equal(resolveActivity('/hizli-okuma/?grade=4', origin).params.grade, '4');
+  assert.equal(resolveActivity('/sinav_sitesi/index.html', origin).pathname, '/exams');
+  assert.equal(resolveActivity('/akilli-tahtam', origin).url, `${origin}/ogretmen/beyaztahta.html`);
+  assert.equal(resolveActivity('/ogretmen-ajandasi?mobileView=weeklyPlanView', origin).url, `${origin}/ogretmen-ajandasi/index.html?mobileView=weeklyPlanView`);
+  assert.equal(resolveActivity('/sinav/Abc_123?preview=1', origin).url, `${origin}/sinav_sitesi/index.html?examId=Abc_123`);
+  assert.equal(resolveActivity('/okuma/Abc_123', origin).url, `${origin}/hizli-okuma/index.html?metinId=Abc_123`);
+});
+test('embedded exam and reading flows retain their document history without exposing external origins', () => {
+  const exam = '/sinav_sitesi/sinav.html?examId=Abc_123';
+  assert.equal(resolveActivity(exam, origin).url, `${origin}/sinav_sitesi/index.html?examId=Abc_123`);
+  assert.equal(resolveActivity(exam, origin, 'exams').url, `${origin}${exam}`);
+  assert.equal(resolveActivity('/hizli-okuma/index.html', origin, 'reading').kind, 'document');
+  assert.equal(resolveActivity('https://kemalogretmenim.com.tr.example/sinav/Abc_123', origin).kind, 'external');
+  assert.equal(resolveActivity('/indir/yayin.apk', origin).kind, 'external');
+  assert.equal(resolveActivity('javascript:alert(1)', origin).kind, 'invalid');
 });
 function bridgeEnvironment({url=origin+'/ogretmen-ajandasi/index.html?mobileView=studentsView', store=new Map(), userId='teacher-one', top=true, failWrites=false, agendaSeed, module='agenda'}={}) {
   const { window, document } = parseHTML('<html><head></head><body><div class="sidebar"><button data-view="studentsView">Öğrenciler</button></div><input id="lessonPlannerFocusDate"><button class="sinif-btn" data-s="3">3</button><canvas id="board"></canvas><div id="whiteboardStage"><div id="sandboxBed"><canvas id="sandCanvas"></canvas></div><button id="sandGroupBtn"></button></div></body></html>');

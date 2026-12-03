@@ -5,7 +5,7 @@ export const AGENDA_SUPABASE_ORIGIN = 'https://mwxcvlyrkptxrwgkmqum.supabase.co'
 export const AGENDA_DOCUMENT_POLICY = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob: https://mwxcvlyrkptxrwgkmqum.supabase.co; font-src data:; media-src data: blob:; connect-src https://mwxcvlyrkptxrwgkmqum.supabase.co wss://mwxcvlyrkptxrwgkmqum.supabase.co; frame-src about:; object-src 'none'; base-uri 'none'; form-action 'none'";
 
 type AgendaDocumentOptions = { bootstrap: string; nonce: string; dark: boolean; path: string };
-const views = new Set(['dashboardView', 'studentsView', 'examsView', 'scheduleView', 'calendarView', 'reportsView', 'backupView']);
+const views = new Set(['dashboardView', 'trackingView', 'studentsView', 'examsView', 'scheduleView', 'weeklyPlanView', 'calendarView', 'reportsView', 'backupView']);
 const tabs = new Set(['tab-program', 'tab-plan', 'tab-yukle', 'tab-tatil']);
 const attribute = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -22,6 +22,7 @@ export function agendaActivityPath(path: string): string {
       : key === 'mobileView' ? views.has(value)
       : key === 'plannerTab' ? tabs.has(value)
       : key === 'reportType' ? ['classAnalysis','academic','comparison'].includes(value)
+      : key === 'examMode' ? value === 'optical' && url.searchParams.get('mobileView') === 'examsView'
       : key === 'focusDate' ? /^\d{4}-\d{2}-\d{2}$/.test(value)
       : key === 'classId' || key === 'studentId' ? /^[a-zA-Z0-9_-]{1,160}$/.test(value) : false;
     if (!allowed) throw new Error('Invalid agenda navigation hint');

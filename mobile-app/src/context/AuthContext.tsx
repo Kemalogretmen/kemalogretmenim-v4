@@ -5,10 +5,10 @@ import type { Session } from '@supabase/supabase-js';
 import { createContext, PropsWithChildren, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { APP_CONFIG } from '@/constants/config';
-import { fetchProfile, findProfileByEmail, uploadTeacherVerification, upsertProfile } from '@/services/api';
+import { fetchProfile, upsertProfile } from '@/services/api';
 import { deactivatePushToken, registerPushToken } from '@/services/notifications';
 import { bindNativeAuthRefresh, supabase } from '@/lib/supabase';
-import { authCallbackPayload, createAuthIdentityGuard } from '@/lib/auth-guards';
+import { authCallbackPayload, authMessage, createAuthIdentityGuard, schoolRecordId } from '@/lib/auth-guards';
 import { assertContentFields } from '@/lib/contentSafety';
 import type { Profile, UserRole } from '@/types/domain';
 
@@ -19,10 +19,15 @@ type AuthContextValue = {
   session: Session | null;
   profile: Profile | null;
   error: string;
+  profileError: string;
+  recoveringPassword: boolean;
   refreshProfile: () => Promise<void>;
+  handleAuthCallbackUrl: (url: string) => Promise<boolean>;
   signIn: (email: string, password: string) => Promise<void>;
-  signInWithGoogle: () => Promise<void>;
-  signUp: (input: SignUpInput) => Promise<void>;
+  signInWithGoogle: () => Promise<boolean>;
+  signUp: (input: SignUpInput) => Promise<'verify-email' | 'signed-in'>;
+  sendPasswordReset: (email: string) => Promise<void>;
+  resetPassword: (password: string) => Promise<void>;
   signOut: () => Promise<void>;
   updateProfile: (patch: Partial<Profile>) => Promise<void>;
 };
@@ -40,11 +45,6 @@ type SignUpInput = {
   schoolMissing?: boolean;
   gradeLevel?: number | null;
   branch?: string;
-  verificationFile?: {
-    uri: string;
-    name: string;
-    mimeType?: string;
-  } | null;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -52,7 +52,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 WebBrowser.maybeCompleteAuthSession();
 
 function normalizeEmail(value: string) {
-  return value.trim().toLocaleLowerCase('tr-TR');
+  return value.trim().toLowerCase();
 }
 
 function getAuthRedirectUrl() {
@@ -66,7 +66,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState('');
-  const handledAuthUrls = useRef<Set<string>>(new Set());
+  const [profileError, setProfileError] = useState('');
+  const [recoveringPassword, setRecoveringPassword] = useState(false);
+  const handledAuthUrls = useRef(new Map<string, Promise<boolean>>());
   const identity = useRef(createAuthIdentityGuard());
   const mounted = useRef(false);
   const profileRequest = useRef(0);
@@ -79,8 +81,17 @@ export function AuthProvider({ children }: PropsWithChildren) {
     const ticket = identity.current.ticket(id);
     if (!ticket || signingOut.current) return;
     const request = ++profileRequest.current;
-    const nextProfile = await fetchProfile(id);
-    if (!mounted.current || !identity.current.current(ticket) || request !== profileRequest.current || signingOut.current) return;
+    const isCurrent = () => mounted.current && identity.current.current(ticket) && request === profileRequest.current && !signingOut.current;
+    const controller = new AbortController();
+    const deadline = setTimeout(() => controller.abort(), 12000);
+    let nextProfile;
+    try { nextProfile = await fetchProfile(id, controller.signal); }
+    catch {
+      if (isCurrent()) setProfileError('Profil bilgilerin yüklenemedi. Bağlantını kontrol edip yeniden dene.');
+      return;
+    } finally { clearTimeout(deadline); }
+    if (!isCurrent()) return;
+    setProfileError(nextProfile ? '' : 'Bu oturumla eşleşen bir uygulama profili bulunamadı.');
     setProfile(nextProfile);
     profileOwner.current = id;
     if (nextProfile && nextProfile.active !== false) {
@@ -91,7 +102,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const acceptSession = useCallback((current: Session | null) => {
     const id = current?.user?.id || null;
     if (identity.current.accept(id)) {
-      profileRequest.current++; profileOwner.current = null; setProfile(null);
+      profileRequest.current++; profileOwner.current = null; setProfile(null); setProfileError('');
     }
     setSession(current); setUserId(id); setEmail(current?.user?.email || '');
     setLoading(!!id && profileOwner.current !== id);
@@ -113,7 +124,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (id) await loadProfile(id);
     } catch (caught) {
       if (!current()) return;
-      setError(caught instanceof Error ? caught.message : String(caught));
+      setError(authMessage(caught, 'Oturum doğrulanamadı. Bağlantını kontrol edip yeniden dene.'));
       if (!accepted) acceptSession(null);
     } finally {
       if (current()) setLoading(false);
@@ -126,6 +137,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
     const { data } = supabase.auth.onAuthStateChange((event, nextSession) => {
       authEvents.current++;
       if (!mounted.current || (signingOut.current && event !== 'SIGNED_OUT')) return;
+      if (event === 'PASSWORD_RECOVERY') setRecoveringPassword(true);
+      if (event === 'SIGNED_OUT') setRecoveringPassword(false);
       const id = acceptSession(nextSession ?? null);
       if (id && (profileOwner.current !== id || event === 'USER_UPDATED' || event === 'SIGNED_IN')) {
         const ticket = identity.current.ticket(id);
@@ -133,9 +146,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         setTimeout(() => {
           if (!mounted.current || !identity.current.current(ticket) || signingOut.current) return;
           const work = loadProfile(id); const request = profileRequest.current;
-          void work.catch(caught => {
-            if (mounted.current && identity.current.current(ticket) && request === profileRequest.current) setError(caught instanceof Error ? caught.message : String(caught));
-          }).finally(() => {
+          void work.finally(() => {
             if (mounted.current && identity.current.current(ticket) && request === profileRequest.current) setLoading(false);
           });
         }, 0);
@@ -145,34 +156,29 @@ export function AuthProvider({ children }: PropsWithChildren) {
     return () => { mounted.current = false; identity.current.invalidate(); profileRequest.current++; hydrationRequest.current++; data.subscription.unsubscribe(); stopRefresh(); };
   }, [acceptSession, hydrate, loadProfile]);
 
-  const handleAuthCallbackUrl = useCallback(async (url: string) => {
+  const handleAuthCallbackUrl = useCallback((url: string) => {
     const authPayload = authCallbackPayload(url, APP_CONFIG.scheme);
-    if (!authPayload) return false;
-
-    if (handledAuthUrls.current.has(url)) return true;
-    if (handledAuthUrls.current.size >= 20) handledAuthUrls.current.delete(handledAuthUrls.current.values().next().value!);
-    handledAuthUrls.current.add(url);
-
-    setLoading(true);
-    setError('');
-    try {
-      if (authPayload.kind === 'error') {
-        throw new Error(authPayload.message);
+    if (!authPayload) return Promise.resolve(false);
+    const pending = handledAuthUrls.current.get(url);
+    if (pending) return pending;
+    if (handledAuthUrls.current.size >= 20) handledAuthUrls.current.delete(handledAuthUrls.current.keys().next().value!);
+    const request = (async () => {
+      setLoading(true); setError('');
+      try {
+        if (authPayload.kind === 'error') throw new Error('auth-callback');
+        const { data, error: sessionError } = await supabase.auth.exchangeCodeForSession(authPayload.code);
+        if (sessionError) throw sessionError;
+        if (!data.session) setLoading(false);
+        return !!data.session;
+      } catch (caught) {
+        setLoading(false);
+        setError(authMessage(caught, 'Bağlantı doğrulanamadı. Giriş ekranından tekrar dene.'));
+        return false;
       }
-
-      const { error: sessionError } = await supabase.auth.exchangeCodeForSession(authPayload.code);
-
-      if (sessionError) throw sessionError;
-      await hydrate();
-      return true;
-    } catch (caught) {
-      handledAuthUrls.current.delete(url);
-      setError(caught instanceof Error ? caught.message : String(caught));
-      throw caught;
-    } finally {
-      setLoading(false);
-    }
-  }, [hydrate]);
+    })();
+    handledAuthUrls.current.set(url, request);
+    return request;
+  }, []);
 
   useEffect(() => {
     Linking.getInitialURL()
@@ -195,6 +201,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
     session,
     profile,
     error,
+    profileError,
+    recoveringPassword,
+    handleAuthCallbackUrl,
     refreshProfile: async () => {
       if (userId) await loadProfile(userId);
     },
@@ -223,20 +232,14 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (oauthError) throw oauthError;
       if (!data.url) throw new Error('Google giriş adresi alınamadı.');
       const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
-      if (result.type !== 'success') return;
+      if (result.type !== 'success') return false;
       const handled = await handleAuthCallbackUrl(result.url);
       if (!handled) throw new Error('Google oturum bilgisi alınamadı.');
+      return true;
     },
     signUp: async (input) => {
       setError('');
       const emailAddress = normalizeEmail(input.email);
-      const existingProfile = await findProfileByEmail(emailAddress);
-      if (existingProfile) {
-        throw new Error('Bu e-posta adresiyle daha önce kayıt oluşturulmuş. Lütfen giriş yapmayı dene.');
-      }
-      if (input.role === 'teacher' && !input.verificationFile) {
-        throw new Error('Öğretmen kaydı için öğretmen kimliği veya çalışma belgesi yüklemelisin.');
-      }
       const fullName = [input.firstName, input.lastName].filter(Boolean).join(' ').trim();
       assertContentFields([
         { label: 'ad', value: input.firstName },
@@ -255,7 +258,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
             full_name: fullName,
             city: input.city ?? '',
             district: input.district ?? '',
-            school_id: input.schoolId ?? null,
+            school_id: schoolRecordId(input.schoolId),
             school_name: input.schoolName ?? '',
             school_missing: input.schoolMissing ?? false,
             grade_level: input.gradeLevel ?? null,
@@ -264,38 +267,26 @@ export function AuthProvider({ children }: PropsWithChildren) {
         },
       });
       if (signUpError) throw signUpError;
-      const id = data.user?.id;
-      if (id) {
-        await upsertProfile({
-          id,
-          email: emailAddress,
-          role: input.role,
-          first_name: input.firstName,
-          last_name: input.lastName,
-          full_name: fullName,
-          city: input.city ?? '',
-          district: input.district ?? '',
-          school_name: input.schoolName ?? '',
-          school_id: input.schoolId ?? null,
-          school_missing: input.schoolMissing ?? false,
-          grade_level: input.gradeLevel ?? null,
-          branch: input.branch ?? '',
-          approval_status: input.role === 'teacher' ? 'pending' : 'active',
-          active: true,
-        });
-        if (input.role === 'teacher' && input.verificationFile) {
-          await uploadTeacherVerification({
-            userId: id,
-            ...input.verificationFile,
-          });
-        }
-      }
+      if (Array.isArray(data.user?.identities) && !data.user.identities.length) throw { code: 'user_already_exists' };
+      if (!data.session) return 'verify-email';
       await hydrate();
+      return 'signed-in';
+    },
+    sendPasswordReset: async input => {
+      const result = await supabase.auth.resetPasswordForEmail(normalizeEmail(input), { redirectTo: getAuthRedirectUrl() });
+      if (result.error) throw result.error;
+    },
+    resetPassword: async password => {
+      if (!recoveringPassword || !userId) throw new Error('auth-recovery-required');
+      const result = await supabase.auth.updateUser({ password });
+      if (result.error) throw result.error;
+      setRecoveringPassword(false);
     },
     signOut: async () => {
       const currentUserId = userId;
       signingOut.current = true; hydrationRequest.current++; identity.current.invalidate(); profileRequest.current++; profileOwner.current = null;
-      setSession(null); setUserId(null); setEmail(''); setProfile(null); setLoading(false);
+      handledAuthUrls.current.clear();
+      setSession(null); setUserId(null); setEmail(''); setProfile(null); setProfileError(''); setLoading(false); setRecoveringPassword(false);
       try {
         // A failed push-token cleanup must never prevent device sign-out.
         if (currentUserId) await deactivatePushToken(currentUserId).catch(() => undefined);
@@ -318,7 +309,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       });
       if (mounted.current && identity.current.current(ticket) && request === profileRequest.current) { setProfile(next); profileOwner.current = userId; }
     },
-  }), [email, error, handleAuthCallbackUrl, hydrate, loadProfile, loading, profile, session, userId]);
+  }), [email, error, handleAuthCallbackUrl, hydrate, loadProfile, loading, profile, profileError, recoveringPassword, session, userId]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

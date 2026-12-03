@@ -12,6 +12,25 @@ function load(name) {
 }
 const { createSecureAuthStorage } = load('secure-auth-storage');
 const { authCallbackPayload, isAuthCallbackUrl, createAuthIdentityGuard } = load('auth-guards');
+const { schoolRecordId, teacherNeedsDocument, signInDestination, authMessage } = load('auth-guards');
+
+test('onboarding preserves UUID school links and does not submit external catalog keys', () => {
+  const id = '592a20dd-c22e-4b5f-bebb-2706dfc22db2';
+  assert.equal(schoolRecordId(id), id);
+  assert.equal(schoolRecordId('meb:ANKARA|ÇANKAYA|okul'), null);
+  assert.equal(schoolRecordId('__manual_school__'), null);
+});
+
+test('teacher onboarding resumes a required or rejected document without demoting approved teachers', () => {
+  assert.equal(teacherNeedsDocument({ role: 'teacher', approval_status: 'pending' }), true);
+  assert.equal(teacherNeedsDocument({ role: 'teacher', approval_status: 'pending', verification_file_path: 'file', verification_status: 'rejected' }), true);
+  assert.equal(teacherNeedsDocument({ role: 'teacher', approval_status: 'pending', verification_file_path: 'file', verification_status: 'submitted' }), false);
+  assert.equal(teacherNeedsDocument({ role: 'teacher', approval_status: 'active' }), false);
+  assert.equal(signInDestination('messages'), 'messages');
+  assert.equal(signInDestination('https://example.com'), 'home');
+  assert.equal(authMessage({ code: 'invalid_credentials', message: 'Invalid login credentials' }, 'Tekrar dene.'), 'E-posta adresi veya şifre hatalı.');
+  assert.equal(authMessage(new Error('Internal provider error'), 'Tekrar dene.'), 'Tekrar dene.');
+});
 function memory() {
   const values = new Map();
   return { values, failSet: null, failGet: null, failRemove: null,

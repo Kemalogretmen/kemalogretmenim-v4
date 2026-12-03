@@ -82,7 +82,7 @@ export function AgendaProvider({ children }: PropsWithChildren) {
           const next = applyAgendaChanges(base, batch);
           const bytes = agendaBytes({ agendaState: next.agenda_state, lessonPlannerState: next.lesson_planner_state });
           if (bytes > 6 * 1024 * 1024) throw new Error('Ajanda bulut sınırına ulaştı. Web ajandasından yedek alıp büyük fotoğrafları düzenle.');
-          const payload = { agenda_state: next.agenda_state, lesson_planner_state: next.lesson_planner_state, client_updated_at: next.agenda_state.updatedAt, storage_bytes: bytes, app_version: 'mobile-0.6.2' };
+          const payload = { agenda_state: next.agenda_state, lesson_planner_state: next.lesson_planner_state, client_updated_at: next.agenda_state.updatedAt, storage_bytes: bytes, app_version: 'mobile-0.6.3' };
           const query = latest
             ? supabase.from('teacher_agenda_states').update(payload).eq('user_id', uid).eq('updated_at', latest.updated_at)
             : supabase.from('teacher_agenda_states').insert({ ...payload, user_id: uid });

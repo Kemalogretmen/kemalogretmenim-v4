@@ -18,6 +18,40 @@ export function authCallbackPayload(raw: string, scheme: string): { kind: 'code'
   if (codes.length !== 1 || !codes[0] || codes[0].length > 4096 || /[\u0000-\u0020]/.test(codes[0])) return null;
   return { kind: 'code', code: codes[0] };
 }
+
+export function authMessage(caught: unknown, fallback: string) {
+  const code = typeof caught === 'object' && caught !== null && 'code' in caught ? caught.code : '';
+  switch (code) {
+    case 'invalid_credentials': return 'E-posta adresi veya şifre hatalı.';
+    case 'email_not_confirmed': return 'Önce e-posta adresine gönderilen doğrulama bağlantısını aç.';
+    case 'user_already_exists':
+    case 'email_exists': return 'Bu e-posta ile zaten bir hesap var. Giriş yapabilir veya şifreni yenileyebilirsin.';
+    case 'weak_password': return 'Daha güçlü bir şifre belirle.';
+    case 'over_email_send_rate_limit':
+    case 'over_request_rate_limit': return 'Çok sık deneme yapıldı. Biraz bekleyip tekrar dene.';
+    case 'otp_expired':
+    case 'flow_state_expired':
+    case 'flow_state_not_found': return 'Bağlantının süresi dolmuş veya daha önce kullanılmış. Yeni bir bağlantı iste.';
+    case 'same_password': return 'Yeni şifren önceki şifrenden farklı olmalı.';
+    case 'teacher_document_type': return 'Öğretmen belgesi için JPEG, PNG veya PDF seç.';
+    case 'teacher_document_size': return 'Dosya boş olmamalı ve boyutu 12 MB’ı geçmemeli.';
+    default: return fallback;
+  }
+}
+
+export function schoolRecordId(value: unknown) {
+  return typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value) ? value : null;
+}
+
+export function teacherNeedsDocument(profile: { role: string; approval_status?: string; verification_status?: string; verification_file_path?: string } | null) {
+  return profile?.role === 'teacher' && profile.approval_status !== 'active' &&
+    (!profile.verification_file_path || profile.verification_status === 'rejected');
+}
+
+export type SignInDestination = 'home' | 'profile' | 'messages' | 'assignments';
+export function signInDestination(value: unknown): SignInDestination {
+  return value === 'profile' || value === 'messages' || value === 'assignments' ? value : 'home';
+}
 export type AuthIdentityTicket = { id: string; revision: number };
 export function createAuthIdentityGuard() {
   let owner: string | null = null; let revision = 0;

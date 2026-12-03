@@ -1,5 +1,75 @@
 [
   {
+    "id": "game-kum-atolyesi",
+    "title": "Kum Atölyesi",
+    "description": "Renkli kumlarla çiz, katmanlar oluştur ve kendi desenini tasarla.",
+    "path": "/oyun/kum-atolyesi.html",
+    "category": "games",
+    "subject": "yaratıcılık",
+    "icon": "color-palette-outline",
+    "accent": "#7654B7"
+  },
+  {
+    "id": "game-roket-arena-3d",
+    "title": "Roket Arena 3D",
+    "description": "İşlemleri çöz ve roketini üç boyutlu arenada yönlendir.",
+    "path": "/oyun/roket-arena-3d.html",
+    "category": "games",
+    "subject": "matematik",
+    "icon": "rocket-outline",
+    "accent": "#537CB4"
+  },
+  {
+    "id": "game-ritmik-yilan-3d",
+    "title": "Ritmik Yılan 3D",
+    "description": "Ritmik say, sıradaki doğru sayıyı bul ve yılanını büyüt.",
+    "path": "/oyun/ritmik-yilan-3d.html",
+    "category": "games",
+    "subject": "matematik",
+    "icon": "game-controller-outline",
+    "accent": "#348273"
+  },
+  {
+    "id": "game-onluk-kaydiragi",
+    "title": "Onluk Kaydırağı",
+    "description": "Sayıların onluk ve birliklerini ayır.",
+    "path": "/oyun/onluk-kaydiragi.html",
+    "category": "games",
+    "subject": "matematik",
+    "icon": "game-controller-outline",
+    "accent": "#348273"
+  },
+  {
+    "id": "game-sayi-atolyesi",
+    "title": "Sayı Atölyesi",
+    "description": "Sayıları kur, karşılaştır ve basamakları keşfet.",
+    "path": "/oyun/sayi-atolyesi.html",
+    "category": "games",
+    "subject": "matematik",
+    "icon": "calculator-outline",
+    "accent": "#537CB4"
+  },
+  {
+    "id": "game-zitlar-atolyesi",
+    "title": "Zıtlar Atölyesi",
+    "description": "Zıt anlamlı sözcükleri eşleştir.",
+    "path": "/oyun/zitlar-atolyesi.html",
+    "category": "games",
+    "subject": "Türkçe",
+    "icon": "swap-horizontal-outline",
+    "accent": "#A56B36"
+  },
+  {
+    "id": "game-es-anlam-kuleleri",
+    "title": "Eş Anlam Kuleleri",
+    "description": "Aynı anlama gelen sözcükleri bul ve kuleni yükselt.",
+    "path": "/oyun/es-anlam-kuleleri.html",
+    "category": "games",
+    "subject": "Türkçe",
+    "icon": "layers-outline",
+    "accent": "#7654B7"
+  },
+  {
     "id": "game-onluk-basket",
     "title": "Onluk Basket",
     "description": "Onlukları ve birlikleri tanı, doğru sayıyı seç, basketini at! Tek başına veya aynı ekranda 2–3 kişi oyna.",

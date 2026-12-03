@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import * as DocumentPicker from 'expo-document-picker';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -7,6 +6,7 @@ import { Button, Card, Field, Header, Screen, SelectField } from '@/components/u
 import { radius, spacing } from '@/constants/theme';
 import { useMobileColors } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
+import { authMessage } from '@/lib/auth-guards';
 import {
   branchOptions,
   gradeOptions,
@@ -39,7 +39,6 @@ export default function RegisterScreen() {
   const [cities, setCities] = useState<Option[]>([]);
   const [districts, setDistricts] = useState<Option[]>([]);
   const [schools, setSchools] = useState<SchoolOption[]>([]);
-  const [verificationFile, setVerificationFile] = useState<DocumentPicker.DocumentPickerAsset | null>(null);
   const [busy, setBusy] = useState(false);
 
   const isParent = role === 'parent';
@@ -50,6 +49,7 @@ export default function RegisterScreen() {
   }, []);
 
   useEffect(() => {
+    let active = true;
     setDistrict('');
     setSchoolId('');
     setSchoolName('');
@@ -58,17 +58,22 @@ export default function RegisterScreen() {
       setDistricts([]);
       return;
     }
-    loadDistricts(city).then(setDistricts).catch(() => setDistricts([]));
+    setDistricts([]);
+    loadDistricts(city).then(items => { if (active) setDistricts(items); }).catch(() => { if (active) setDistricts([]); });
+    return () => { active = false; };
   }, [city]);
 
   useEffect(() => {
+    let active = true;
     setSchoolId('');
     setSchoolName('');
     if (!city || !district || isParent) {
       setSchools([]);
       return;
     }
-    loadSchools(city, district).then(setSchools).catch(() => setSchools([manualSchoolOption]));
+    setSchools([]);
+    loadSchools(city, district).then(items => { if (active) setSchools(items); }).catch(() => { if (active) setSchools([manualSchoolOption]); });
+    return () => { active = false; };
   }, [city, district, isParent]);
 
   function selectSchool(value: string) {
@@ -77,22 +82,12 @@ export default function RegisterScreen() {
     setSchoolName(selected && selected.value !== manualSchoolOption.value ? selected.name : '');
   }
 
-  async function pickVerificationFile() {
-    const result = await DocumentPicker.getDocumentAsync({
-      type: ['image/jpeg', 'image/png', 'application/pdf'],
-      copyToCacheDirectory: true,
-    });
-    if (!result.canceled) {
-      setVerificationFile(result.assets[0]);
-    }
-  }
-
   async function submit() {
     if (!email || !password || !firstName) {
       Alert.alert('Eksik bilgi', 'E-posta, şifre ve ad alanları zorunlu.');
       return;
     }
-    if (!isParent && (!city || !district || (!schoolName && !schoolId))) {
+    if (!isParent && (!city || !district || !schoolName.trim())) {
       Alert.alert('Eksik bilgi', 'Şehir, ilçe ve okul bilgilerini seçmelisin.');
       return;
     }
@@ -100,18 +95,18 @@ export default function RegisterScreen() {
       Alert.alert('Eksik bilgi', 'Öğrenci kaydı için sınıf seçmelisin.');
       return;
     }
-    if (role === 'teacher' && (!branch || !verificationFile)) {
-      Alert.alert('Eksik bilgi', 'Öğretmen kaydı için branş ve öğretmen kimliği/çalışma belgesi zorunlu.');
+    if (role === 'teacher' && !branch) {
+      Alert.alert('Eksik bilgi', 'Öğretmen kaydı için branş seç.');
       return;
     }
     setBusy(true);
     try {
-      await signUp({
+      const result = await signUp({
         email,
         password,
         role,
-        firstName,
-        lastName,
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
         city,
         district,
         schoolId: schoolId && !isManualSchool ? schoolId : null,
@@ -119,28 +114,27 @@ export default function RegisterScreen() {
         schoolMissing: isManualSchool,
         gradeLevel: gradeLevel ? Number(gradeLevel) : null,
         branch,
-        verificationFile: verificationFile ? {
-          uri: verificationFile.uri,
-          name: verificationFile.name,
-          mimeType: verificationFile.mimeType,
-        } : null,
       });
-      Alert.alert('Kayıt alındı', 'E-posta doğrulaması gerekirse gelen kutunu kontrol et.');
-      router.replace('/(app)/home');
+      if (result === 'verify-email') {
+        Alert.alert('E-postanı doğrula', role === 'teacher'
+          ? 'E-postandaki bağlantıyı bu cihazda aç. Ardından öğretmen belgeni profilinden yükle.'
+          : 'Kaydını tamamlamak için e-postandaki doğrulama bağlantısını bu cihazda aç.');
+        router.replace('/login');
+      } else router.replace(role === 'teacher' ? '/(app)/profile' : '/(app)/home');
     } catch (caught) {
-      Alert.alert('Kayıt yapılamadı', caught instanceof Error ? caught.message : String(caught));
+      Alert.alert('Kayıt yapılamadı', authMessage(caught, 'Bilgilerini ve bağlantını kontrol edip tekrar dene.'));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Screen>
+    <Screen compact>
       <Header title="Kayıt Ol" subtitle="Rolünü seç, bilgilerini doldur ve mobil panele geç." />
       <Card>
         <View style={localStyles.roleRow}>
           {roleOptions.map((item) => (
-            <Pressable key={item.value} onPress={() => setRole(item.value as UserRole)} style={[localStyles.roleButton, role === item.value && localStyles.roleButtonActive]}>
+            <Pressable key={item.value} accessibilityRole="radio" accessibilityState={{ checked: role === item.value }} disabled={busy} onPress={() => { setRole(item.value as UserRole); setBranch(''); }} style={[localStyles.roleButton, role === item.value && localStyles.roleButtonActive]}>
               <Text style={[localStyles.roleText, role === item.value && localStyles.roleTextActive]}>{item.label}</Text>
             </Pressable>
           ))}
@@ -166,8 +160,7 @@ export default function RegisterScreen() {
         {role === 'teacher' ? (
           <>
             <SelectField label="Branş / Sınıf" value={branch} onChange={setBranch} options={teacherBranchOptions} placeholder="Branş seçiniz" />
-            <Button title={verificationFile ? verificationFile.name : 'Öğretmen belgesi seç'} icon="document-attach-outline" variant="secondary" onPress={pickVerificationFile} />
-            <Text style={localStyles.helpText}>Öğretmen kimliği veya çalışma belgesi zorunludur. JPEG, PNG veya PDF kabul edilir.</Text>
+            <Text style={localStyles.helpText}>Öğretmen hesabının onaylanması için kayıt sonrasında profilinden öğretmen kimliğini veya çalışma belgeni yüklemen gerekir.</Text>
           </>
         ) : null}
         <Button title="Kayıt Ol" icon="person-add-outline" onPress={submit} disabled={busy} />

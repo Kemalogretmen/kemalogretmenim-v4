@@ -1,5 +1,5 @@
 import { PropsWithChildren, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSegments } from 'expo-router';
 import { usePlatform } from '@/platform/PlatformContext';
@@ -10,10 +10,10 @@ export function useMobileColors() {
   const { palette } = usePlatform();
   return { ...baseColors, purple: palette.primary, navy: palette.text, slate: palette.muted, muted: palette.muted, border: palette.line, cream: palette.background, white: palette.surface };
 }
-export function Screen({ children }: PropsWithChildren) {
+export function Screen({ children, compact, refresh, refreshing = false }: PropsWithChildren<{ compact?: boolean; refresh?: () => void; refreshing?: boolean }>) {
   const { palette } = usePlatform(); const segments = useSegments(); const route = String(segments[segments.length - 1]);
-  const titles: Record<string,string> = { login: 'Giriş yap', register: 'Hesap oluştur', profile: 'Profilim', home: 'Sınıf panelim', assignments: 'Ödevlerim', messages: 'Mesajlarım' };
-  return <SafeAreaView style={{ flex: 1, backgroundColor: palette.background }} edges={['top','left','right']}><BackHeader title={titles[route] || 'Hesabım'} /><KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 40, width: '100%', maxWidth: 820, alignSelf: 'center' }}>{children}</ScrollView></KeyboardAvoidingView></SafeAreaView>;
+  const titles: Record<string,string> = { login: 'Giriş yap', register: 'Hesap oluştur', callback: 'Hesap doğrulama', 'reset-password': 'Yeni şifre', profile: 'Profilim', home: 'Sınıf panelim', assignments: 'Ödevlerim', messages: 'Mesajlarım' };
+  return <SafeAreaView style={{ flex: 1, backgroundColor: palette.background }} edges={compact ? ['top','left','right','bottom'] : ['top','left','right']}><BackHeader title={titles[route] || 'Hesabım'} /><KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" refreshControl={refresh ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={palette.primary} /> : undefined} contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 40, width: '100%', maxWidth: compact ? 480 : 820, alignSelf: 'center' }}>{children}</ScrollView></KeyboardAvoidingView></SafeAreaView>;
 }
 export function Header({ title, subtitle }: { title: string; subtitle?: string }) { const { palette } = usePlatform(); return <View style={{ gap: 8, paddingVertical: 10 }}><Text accessibilityRole="header" style={{ color: palette.text, fontSize: 27, fontWeight: '700' }}>{title}</Text>{subtitle && <Text style={{ color: palette.muted, fontSize: 14, lineHeight: 22 }}>{subtitle}</Text>}</View>; }
 export const Card = Panel;

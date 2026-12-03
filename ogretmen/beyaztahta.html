@@ -3487,7 +3487,7 @@
     document.querySelectorAll('.pdf-open-icon').forEach(function(el) { el.innerHTML = window.SmartboardIcons.html('file-up'); });
     E.boardToolbar.setAttribute('aria-label','Akıllı Tahta araç kutusu');
     E.boardToolbar.querySelectorAll('button[title]').forEach(function(el) { if(!el.getAttribute('aria-label')) el.setAttribute('aria-label',el.title); });
-    pdfTools = window.SmartboardPDF.init({
+    pdfTools = window.SmartboardPDF?.init({
       stage:E.boardStage, plane:E.boardPlane,
       pages:function(){return S.board.pages;}, index:function(){return S.board.pageIndex;},
       view:function(){return {zoom:S.board.zoom};}, zoom:setBoardZoom, fullscreen:toggleBoardFs,

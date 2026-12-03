@@ -1,3 +1,5 @@
+import { File } from 'expo-file-system';
+import { Platform } from 'react-native';
 import { supabase } from '@/lib/supabase';
 import { assertContentFields } from '@/lib/contentSafety';
 import type {
@@ -27,10 +29,12 @@ type DashboardBase = {
 
 export type DashboardData = DashboardBase & {
   role: UserRole;
+  unavailable: (keyof DashboardBase)[];
 };
 
 const emptyDashboard = (role: UserRole): DashboardData => ({
   role,
+  unavailable: [],
   classes: [],
   students: [],
   assignments: [],
@@ -41,6 +45,10 @@ const emptyDashboard = (role: UserRole): DashboardData => ({
   profiles: [],
   contentProgress: [],
 });
+
+function recordUnavailable(base: DashboardData, errors: Partial<Record<keyof DashboardBase, unknown>>) {
+  for (const [section, error] of Object.entries(errors)) if (error) base.unavailable.push(section as keyof DashboardBase);
+}
 
 const profileColumns = 'id,role,email,first_name,last_name,full_name,city,district,school_id,school_name,school_missing,branch,grade_level,avatar_url,approval_status,verification_status,verification_file_path,verification_file_name,verification_file_type,verification_submitted_at,active,parent_link_code';
 
@@ -58,12 +66,12 @@ async function selectProfiles(ids: string[]) {
   return (data ?? []) as Profile[];
 }
 
-export async function fetchProfile(userId: string) {
-  const { data, error } = await supabase
+export async function fetchProfile(userId: string, signal?: AbortSignal) {
+  const request = supabase
     .from('user_profiles')
     .select(profileColumns)
-    .eq('id', userId)
-    .maybeSingle();
+    .eq('id', userId);
+  const { data, error } = await (signal ? request.abortSignal(signal) : request).maybeSingle();
   if (error) throw error;
   return data as Profile | null;
 }
@@ -94,8 +102,7 @@ export async function uploadTeacherVerification(input: {
   name: string;
   mimeType?: string;
 }) {
-  const response = await fetch(input.uri);
-  const blob = await response.blob();
+  const file = Platform.OS === 'web' ? await (await fetch(input.uri)).blob() : new File(input.uri);
   const safeName = String(input.name || 'ogretmen-belgesi')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -103,10 +110,12 @@ export async function uploadTeacherVerification(input: {
     .replace(/^-+|-+$/g, '')
     .slice(0, 80) || 'ogretmen-belgesi';
   const path = `${input.userId}/${Date.now()}-${safeName}`;
-  const contentType = input.mimeType || blob.type || 'application/octet-stream';
+  const contentType = input.mimeType || file.type;
+  if (!['image/jpeg', 'image/png', 'application/pdf'].includes(contentType)) throw { code: 'teacher_document_type' };
+  if (!file.size || file.size > 12 * 1024 * 1024) throw { code: 'teacher_document_size' };
   const { error: uploadError } = await supabase.storage
     .from('teacher-verifications')
-    .upload(path, blob, {
+    .upload(path, await file.arrayBuffer(), {
       cacheControl: '3600',
       contentType,
       upsert: true,
@@ -142,10 +151,7 @@ async function fetchStudentDashboard(profile: Profile): Promise<DashboardData> {
       supabase.from('parent_student_links').select('*').eq('student_profile_id', profile.id).in('status', ['pending', 'active']),
       supabase.from('user_content_progress').select('*').eq('user_id', profile.id).order('updated_at', { ascending: false }).limit(50),
     ]);
-  if (studentsError) throw studentsError;
-  if (messagesError) throw messagesError;
-  if (linksError) throw linksError;
-  if (contentError) throw contentError;
+  recordUnavailable(base, { students: studentsError, messages: messagesError, parentLinks: linksError, contentProgress: contentError });
 
   const membershipRows = (students ?? []) as ClassStudent[];
   const classIds = unique(membershipRows.map((row) => row.class_id));
@@ -158,17 +164,14 @@ async function fetchStudentDashboard(profile: Profile): Promise<DashboardData> {
       membershipIds.length ? supabase.from('teacher_assignment_progress').select('*').in('student_membership_id', membershipIds) : Promise.resolve({ data: [], error: null }),
       membershipIds.length ? supabase.from('teacher_merit_events').select('*').in('student_membership_id', membershipIds).order('created_at', { ascending: false }).limit(40) : Promise.resolve({ data: [], error: null }),
     ]);
-  if (classesError) throw classesError;
-  if (assignmentError) throw assignmentError;
-  if (progressError) throw progressError;
-  if (meritError) throw meritError;
+  recordUnavailable(base, { classes: classesError || studentsError, assignments: assignmentError || studentsError, progress: progressError || studentsError, merit: meritError || studentsError });
 
   const messageRows = (messages ?? []) as PanelMessage[];
   const profiles = await selectProfiles(unique([
     ...messageRows.flatMap((row) => [row.sender_id, row.recipient_id]),
     ...((parentLinks ?? []) as ParentStudentLink[]).flatMap((row) => [row.parent_id, row.teacher_id]),
     ...membershipRows.map((row) => row.teacher_id),
-  ]));
+  ])).catch(error => { recordUnavailable(base, { profiles: error }); return []; });
 
   return {
     ...base,
@@ -194,11 +197,7 @@ async function fetchTeacherDashboard(profile: Profile): Promise<DashboardData> {
       supabase.from('panel_messages').select('*').or(`sender_id.eq.${profile.id},recipient_id.eq.${profile.id}`).order('created_at', { ascending: false }).limit(50),
       supabase.from('parent_student_links').select('*').eq('teacher_id', profile.id).in('status', ['pending', 'active']),
     ]);
-  if (classesError) throw classesError;
-  if (studentsError) throw studentsError;
-  if (assignmentsError) throw assignmentsError;
-  if (messagesError) throw messagesError;
-  if (linksError) throw linksError;
+  recordUnavailable(base, { classes: classesError, students: studentsError, assignments: assignmentsError, messages: messagesError, parentLinks: linksError });
 
   const assignmentIds = unique(((assignments ?? []) as Assignment[]).map((row) => row.id));
   const membershipIds = unique(((students ?? []) as ClassStudent[]).map((row) => row.id));
@@ -206,8 +205,7 @@ async function fetchTeacherDashboard(profile: Profile): Promise<DashboardData> {
     assignmentIds.length ? supabase.from('teacher_assignment_progress').select('*').in('assignment_id', assignmentIds) : Promise.resolve({ data: [], error: null }),
     membershipIds.length ? supabase.from('teacher_merit_events').select('*').in('student_membership_id', membershipIds).order('created_at', { ascending: false }).limit(50) : Promise.resolve({ data: [], error: null }),
   ]);
-  if (progressError) throw progressError;
-  if (meritError) throw meritError;
+  recordUnavailable(base, { progress: progressError || assignmentsError, merit: meritError || studentsError });
 
   const messageRows = (messages ?? []) as PanelMessage[];
   const studentRows = (students ?? []) as ClassStudent[];
@@ -215,7 +213,7 @@ async function fetchTeacherDashboard(profile: Profile): Promise<DashboardData> {
     ...studentRows.map((row) => row.student_profile_id),
     ...messageRows.flatMap((row) => [row.sender_id, row.recipient_id]),
     ...((parentLinks ?? []) as ParentStudentLink[]).flatMap((row) => [row.parent_id, row.student_profile_id]),
-  ]));
+  ])).catch(error => { recordUnavailable(base, { profiles: error }); return []; });
 
   return {
     ...base,
@@ -236,8 +234,7 @@ async function fetchParentDashboard(profile: Profile): Promise<DashboardData> {
     supabase.from('parent_student_links').select('*').eq('parent_id', profile.id).in('status', ['pending', 'active']),
     supabase.from('panel_messages').select('*').or(`sender_id.eq.${profile.id},recipient_id.eq.${profile.id}`).order('created_at', { ascending: false }).limit(50),
   ]);
-  if (linksError) throw linksError;
-  if (messagesError) throw messagesError;
+  recordUnavailable(base, { parentLinks: linksError, messages: messagesError });
 
   const parentLinks = (links ?? []) as ParentStudentLink[];
   const studentProfileIds = unique(parentLinks.map((row) => row.student_profile_id));
@@ -251,17 +248,14 @@ async function fetchParentDashboard(profile: Profile): Promise<DashboardData> {
       membershipIds.length ? supabase.from('teacher_merit_events').select('*').in('student_membership_id', membershipIds).order('created_at', { ascending: false }).limit(50) : Promise.resolve({ data: [], error: null }),
       studentProfileIds.length ? supabase.from('user_content_progress').select('*').in('user_id', studentProfileIds).order('updated_at', { ascending: false }).limit(80) : Promise.resolve({ data: [], error: null }),
     ]);
-  if (assignmentsError) throw assignmentsError;
-  if (progressError) throw progressError;
-  if (meritError) throw meritError;
-  if (contentError) throw contentError;
+  recordUnavailable(base, { assignments: assignmentsError || linksError, progress: progressError || linksError, merit: meritError || linksError, contentProgress: contentError || linksError });
 
   const messageRows = (messages ?? []) as PanelMessage[];
   const profiles = await selectProfiles(unique([
     ...studentProfileIds,
     ...parentLinks.map((row) => row.teacher_id),
     ...messageRows.flatMap((row) => [row.sender_id, row.recipient_id]),
-  ]));
+  ])).catch(error => { recordUnavailable(base, { profiles: error }); return []; });
 
   return {
     ...base,

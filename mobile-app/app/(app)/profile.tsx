@@ -7,6 +7,7 @@ import { Button, Card, Field, Header, Screen, SelectField } from '@/components/u
 import { useMobileColors } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { validateContentFields } from '@/lib/contentSafety';
+import { authMessage, schoolRecordId, teacherNeedsDocument } from '@/lib/auth-guards';
 import { roleLabel } from '@/lib/format';
 import { uploadTeacherVerification } from '@/services/api';
 import {
@@ -28,7 +29,7 @@ export default function ProfileScreen() {
   const [lastName, setLastName] = useState(profile?.last_name ?? '');
   const [city, setCity] = useState(profile?.city ?? '');
   const [district, setDistrict] = useState(profile?.district ?? '');
-  const [schoolId, setSchoolId] = useState(profile?.school_id ?? '');
+  const [schoolId, setSchoolId] = useState(profile?.school_id || (profile?.school_name ? manualSchoolOption.value : ''));
   const [schoolName, setSchoolName] = useState(profile?.school_name ?? '');
   const [gradeLevel, setGradeLevel] = useState(profile?.grade_level ? String(profile.grade_level) : '');
   const [branch, setBranch] = useState(profile?.branch ?? '');
@@ -39,7 +40,7 @@ export default function ProfileScreen() {
   const [busy, setBusy] = useState(false);
 
   const isParent = profile?.role === 'parent';
-  const isManualSchool = schoolId === manualSchoolOption.value || (!!schoolName && !schoolId);
+  const isManualSchool = schoolId === manualSchoolOption.value;
 
   useEffect(() => {
     loadCities().then(setCities).catch(() => setCities([]));
@@ -50,7 +51,9 @@ export default function ProfileScreen() {
       setDistricts([]);
       return;
     }
-    loadDistricts(city).then(setDistricts).catch(() => setDistricts([]));
+    let active = true;
+    loadDistricts(city).then(items => { if (active) setDistricts(items); }).catch(() => { if (active) setDistricts([]); });
+    return () => { active = false; };
   }, [city]);
 
   useEffect(() => {
@@ -58,13 +61,10 @@ export default function ProfileScreen() {
       setSchools([]);
       return;
     }
-    loadSchools(city, district).then((items) => {
-      setSchools(items);
-      if (!schoolId && schoolName) {
-        setSchoolId(manualSchoolOption.value);
-      }
-    }).catch(() => setSchools([manualSchoolOption]));
-  }, [city, district, isParent, schoolId, schoolName]);
+    let active = true;
+    loadSchools(city, district).then(items => { if (active) setSchools(items); }).catch(() => { if (active) setSchools([manualSchoolOption]); });
+    return () => { active = false; };
+  }, [city, district, isParent]);
 
   function selectSchool(value: string) {
     setSchoolId(value);
@@ -84,7 +84,7 @@ export default function ProfileScreen() {
 
   async function save() {
     if (!profile) return;
-    if (!isParent && (!city || !district || (!schoolName && !schoolId))) {
+    if (!isParent && (!city || !district || !schoolName.trim())) {
       Alert.alert('Eksik bilgi', 'Şehir, ilçe ve okul bilgilerini seçmelisin.');
       return;
     }
@@ -92,7 +92,7 @@ export default function ProfileScreen() {
       Alert.alert('Eksik bilgi', 'Öğretmen profili için branş seçmelisin.');
       return;
     }
-    if (profile.role === 'teacher' && !profile.verification_file_path && !verificationFile) {
+    if (teacherNeedsDocument(profile) && !verificationFile) {
       Alert.alert('Eksik bilgi', 'Öğretmen profili için öğretmen kimliği veya çalışma belgesi yüklemelisin.');
       return;
     }
@@ -113,12 +113,11 @@ export default function ProfileScreen() {
         full_name: [firstName, lastName].filter(Boolean).join(' ').trim(),
         city,
         district,
-        school_id: schoolId && !isManualSchool ? schoolId : null,
+        school_id: schoolRecordId(schoolId),
         school_name: schoolName,
         school_missing: isManualSchool,
         grade_level: gradeLevel ? Number(gradeLevel) : null,
         branch,
-        approval_status: profile.role === 'teacher' ? 'pending' : profile.approval_status,
       });
       if (profile.role === 'teacher' && verificationFile) {
         await uploadTeacherVerification({
@@ -128,10 +127,11 @@ export default function ProfileScreen() {
           mimeType: verificationFile.mimeType,
         });
         await refreshProfile();
+        setVerificationFile(null);
       }
       Alert.alert('Profil', 'Bilgilerin güncellendi.');
     } catch (caught) {
-      Alert.alert('Profil güncellenemedi', caught instanceof Error ? caught.message : String(caught));
+      Alert.alert('Profil güncellenemedi', authMessage(caught, 'Bilgilerini ve bağlantını kontrol edip tekrar dene.'));
     } finally {
       setBusy(false);
     }
@@ -153,8 +153,8 @@ export default function ProfileScreen() {
         <Field label="Soyad" value={lastName} onChangeText={setLastName} autoCapitalize="words" />
         {profile.role !== 'parent' ? (
           <>
-            <SelectField label="Şehir" value={city} onChange={setCity} options={cities} placeholder="Şehir seçiniz" />
-            <SelectField label="İlçe" value={district} onChange={setDistrict} options={districts} placeholder={city ? 'İlçe seçiniz' : 'Önce şehir seçiniz'} disabled={!city} />
+            <SelectField label="Şehir" value={city} onChange={value => { if (value === city) return; setCity(value); setDistrict(''); setDistricts([]); setSchoolId(''); setSchoolName(''); setSchools([]); }} options={cities} placeholder="Şehir seçiniz" />
+            <SelectField label="İlçe" value={district} onChange={value => { if (value === district) return; setDistrict(value); setSchoolId(''); setSchoolName(''); setSchools([]); }} options={districts} placeholder={city ? 'İlçe seçiniz' : 'Önce şehir seçiniz'} disabled={!city} />
             <SelectField label="Okul" value={isManualSchool ? manualSchoolOption.value : schoolId} onChange={selectSchool} options={schools} placeholder={district ? 'Okul seçiniz' : 'Önce il ve ilçe seçiniz'} disabled={!district} />
             {isManualSchool ? <Field label="Okul adı" value={schoolName} onChangeText={setSchoolName} autoCapitalize="words" /> : null}
           </>
@@ -169,9 +169,9 @@ export default function ProfileScreen() {
           <>
             <SelectField label="Branş / Sınıf" value={branch} onChange={setBranch} options={teacherBranchOptions} placeholder="Branş seçiniz" />
             <Text style={{ color: colors.slate, fontWeight: '800' }}>
-              Belge durumu: {profile.verification_file_path ? 'Belge yüklendi, yönetici onayı bekleniyor.' : 'Belge bekleniyor.'}
+              {profile.approval_status === 'active' ? 'Öğretmen hesabın onaylı.' : teacherNeedsDocument(profile) ? 'Öğretmen belgeni yükle.' : 'Belge yüklendi. Yönetici onayı bekleniyor.'}
             </Text>
-            <Button title={verificationFile ? verificationFile.name : 'Öğretmen belgesi seç'} icon="document-attach-outline" variant="secondary" onPress={pickVerificationFile} />
+            {profile.approval_status !== 'active' && <Button title={verificationFile ? 'Belge seçildi · Değiştir' : 'Öğretmen belgesi seç'} icon="document-attach-outline" variant="secondary" onPress={pickVerificationFile} disabled={busy} />}
           </>
         ) : null}
         <Button title="Kaydet" icon="save-outline" onPress={save} disabled={busy} />

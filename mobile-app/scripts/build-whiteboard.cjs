@@ -8,20 +8,24 @@ function css(text){return text.replace(/@import\s+url\([^;]+;/g,'').replace(/url
 let html=read('ogretmen/beyaztahta.html').toString('utf8');
 html=html.replace(/<script\b[^>]*src="([^"]+)"[^>]*><\/script>/g,(all,url)=>{
  const p=url.split('?')[0].replace(/^\//,'');
- if(['js/site.js','js/site-data.js','js/site-theme.js'].includes(p))return '';
+ if(['js/site.js','js/site-data.js','js/site-theme.js'].includes(p)||p.startsWith('js/smartboard-pdf'))return '';
  if(!p.startsWith('js/'))throw new Error('Unexpected whiteboard script '+url);
  let js=read(p).toString('utf8');
  if(p==='js/smartboard-sand-sound.js')js=js.replace("'/assets/audio/sand-friction.wav'",JSON.stringify(dataUrl('assets/audio/sand-friction.wav')));
  if(p==='js/smartboard-studio.js')js=js.replace(/root\.kemalUserAuth/g,'null');
  return '<script>'+js.replace(/<\/script/gi,'<\\/script')+'</script>';
 });
-html=html.replace(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g,(all,url)=>'<style>'+css(read(url.split('?')[0].replace(/^\//,'')).toString('utf8'))+'</style>');
+html=html.replace(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g,(all,url)=>{
+ const p=url.split('?')[0].replace(/^\//,'');
+ return p.startsWith('css/smartboard-pdf')?'':'<style>'+css(read(p).toString('utf8'))+'</style>';
+});
 html=html.replace(/<link\b[^>]*rel="icon"[^>]*>/g,'').replace(/@import\s+url\([^;]+;/g,'');
 let icons='';
 for(const file of fs.readdirSync(path.join(repo,'assets/smartboard-icons')).filter(f=>f.endsWith('.svg')))icons+=`.sb-icon[style*="/assets/smartboard-icons/${file}"]{--sb-icon:url("${dataUrl('assets/smartboard-icons/'+file)}")!important}\n`;
 html=html.replace(/--sb-icon:url\((\/assets\/smartboard-icons\/[a-z0-9-]+\.svg)\)/g,(all,p)=>`--sb-icon:url(${dataUrl(p.slice(1))})`);
 html=html.replace(/function printBoard\(\) \{[^\n]*\}/,`function printBoard() { document.dispatchEvent(new CustomEvent('kemal-whiteboard-print', {detail:getCompositeDataURL()})); }`);
-const nativeCss='.sub-back,.time-bar{display:none!important}.tools-page{width:100%!important;padding:0!important}.workspace>.panel{border:0!important;border-radius:0!important;box-shadow:none!important}';
+// The web PDF workspace requires its own worker and vendor assets. Keep them out of the offline drawing document.
+const nativeCss='.sub-back,.time-bar,#boardPdfOpenBtn,#boardPdfToolBtn{display:none!important}.tools-page{width:100%!important;padding:0!important}.workspace>.panel{border:0!important;border-radius:0!important;box-shadow:none!important}';
 html=html.replace('</head>','<style>'+icons+nativeCss+'</style></head>');
 // All executable code is bundled from reviewed repository sources. No website auth,
 // analytics, remote scripts, frames or network dependencies enter this document.

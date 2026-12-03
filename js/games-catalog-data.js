@@ -4,6 +4,7 @@
 })(typeof window!=='undefined'?window:this,function(){
   'use strict';
   const covers={
+    'kum-atolyesi.html':'kum-atolyesi.svg',
     'roket-arena-3d.html':'roket-arena-3d.webp',
     'ritmik-yilan-3d.html':'ritmik-yilan-3d.webp',
     'onluk-kaydiragi.html':'onluk-kaydiragi.svg',
