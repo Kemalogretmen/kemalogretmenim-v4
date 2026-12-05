@@ -2,6 +2,9 @@
   command = "node scripts/build-web.cjs"
   publish = ".publish"
 
+[functions."agenda-family-mail"]
+  schedule = "*/10 * * * *"
+
 [[redirects]]
   from = "/ads.txt"
   to = "/.netlify/functions/adsense-txt"

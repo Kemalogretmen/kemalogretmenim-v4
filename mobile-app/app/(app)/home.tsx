@@ -31,6 +31,7 @@ export default function UserPanel() {
     <Panel>
       <Shortcut label="Ödevler" icon="clipboard-outline" detail={data && !data.unavailable.includes('assignments') ? `${assignments.length} ödev` : undefined} onPress={() => router.push('/(app)/assignments')} />
       <Shortcut label="Mesajlar" icon="mail-outline" detail={unread && !data?.unavailable.includes('messages') ? `${unread} okunmamış` : undefined} onPress={() => router.push('/(app)/messages')} />
+      {parent && <Shortcut label="Öğretmen Onaylı Karneler" icon="document-text-outline" onPress={() => router.push('/family-reports')} />}
       {teacher ? <Shortcut label="Öğretmen Ajandası" icon="calendar-outline" onPress={() => router.navigate('/(app)/agenda')} />
         : <Shortcut label="Eğitim içerikleri" icon="compass-outline" onPress={() => router.navigate('/(app)/explore')} />}
     </Panel>

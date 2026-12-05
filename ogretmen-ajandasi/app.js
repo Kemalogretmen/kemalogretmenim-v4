@@ -112,6 +112,18 @@
       compactStoredPhotos();
       renderAll();
       initCloudSync();
+      window.KemalAgendaFamily?.mount({
+        context: () => ({ client: cloudSync.client, userId: cloudSync.userId, revision: cloudSync.rowVersion,
+          classId: state.activeClassId, className: activeClass()?.name || 'Sınıfım',
+          students: activeStudents().map(s => ({id:s.id,name:fullName(s),schoolNo:s.schoolNo})),
+          exams: activeExams().map(e => ({id:e.id,name:e.name,date:e.date})),
+          selectedStudent: els.reportStudent.value, selectedExams: selectedExamSet().map(e=>e.id) }),
+        save: async () => {
+          flushFormSaves();
+          if (localSaveError || pendingFormSaves.size || !cloudSync.ready || !cloudSync.rowChecked) return false;
+          return saveCloudNow();
+        }
+      });
       setInterval(checkDueReminders, 60000);
     });
 

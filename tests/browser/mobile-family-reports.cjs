@@ -1,0 +1,34 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const {build}=require('esbuild'),{chromium}=require('playwright');
+const mobile=path.resolve(__dirname,'../../mobile-app'),output=fs.mkdtempSync(path.join(os.tmpdir(),'mobile-family-'));
+const fullNote='Öğretmenin yalnızca bu öğrencinin velisine yazdığı bireysel değerlendirme. '.repeat(12)+'NOTUN SON SATIRI';
+const mocks={
+ '@/context/AuthContext':`export const useAuth=()=>({profile:{id:'parent',role:new URLSearchParams(location.search).has('denied')?'teacher':'parent'}});`,
+ '@/platform/PlatformContext':`const dark=new URLSearchParams(location.search).has('dark');export const usePlatform=()=>({dark,palette:dark?{background:'#111620',surface:'#1B2230',line:'#333D50',text:'#EDF0F8',muted:'#A2AFC2',primary:'#BB9AEF',soft:'#29243A',green:'#78C9B4',onPrimary:'#221C30'}:{background:'#f7f8fc',surface:'#fff',line:'#dfe3ed',text:'#27313f',muted:'#667085',primary:'#7154a0',soft:'#efebf7',green:'#24805b',onPrimary:'#fff'},state:{},ready:true,online:true});`,
+ '@/services/familyReports':`window.calls=[];const data={links:[{id:'l1',claim:'Ada Örnek',student_name:'Ada Örnek',status:'active',allowed:true}],reports:Array.from({length:12},(_,i)=>({id:'r'+i,link_id:'l1',title:'Deneme '+(i+1),student_name:'Ada Örnek',exam_date:'2026-12-06',published_at:'2026-12-06',unread:true,revision:1})),email_enabled:false};const metrics={percent:0,d:0,y:3,b:7,net:0,score:0,maxScore:500};export const familyRpc=async(name,args)=>{window.calls.push({name,args});if(name==='agenda_family_parent')return structuredClone(data);if(name==='agenda_family_read'){data.reports.find(r=>r.id===args.p_report_id).unread=false;return{student_name:'Ada Örnek',class_name:'2-B',exam_name:'Deneme 1',exam_date:'2026-12-06',total:metrics,subjects:{Türkçe:{...metrics,percent:60},Matematik:metrics},note:${JSON.stringify(fullNote)},published_at:'2026-12-06',revision:1};}if(name==='agenda_family_request'){data.links.push({id:'pending',claim:args.p_child_name,status:'pending',allowed:false});return'pending';}if(name==='agenda_family_preference')data.email_enabled=args.p_email_enabled;return null;};`,
+ 'expo-router':`import React from'react';export const router={push:()=>{},canGoBack:()=>true,back:()=>{window.wentBack=true;},replace:()=>{}};export const useFocusEffect=cb=>React.useEffect(cb,[cb]);`,
+ '@/platform/navigation':`export const openActivity=()=>{};export const openModule=()=>{};`,
+ 'react-native-safe-area-context':`import React from'react';import{View}from'react-native';export const SafeAreaView=({children,style})=><View style={style}>{children}</View>;`,
+ '@expo/vector-icons':`import React from'react';import{Text}from'react-native';export const Ionicons=({color,size})=><Text aria-hidden style={{color,fontSize:size}}>○</Text>;Ionicons.glyphMap={};`
+};mocks['./PlatformContext']=mocks['@/platform/PlatformContext'];mocks['./navigation']=mocks['@/platform/navigation'];
+(async()=>{
+ const bundle=await build({stdin:{contents:`import React from'react';import{createRoot}from'react-dom/client';import Screen from'./app/family-reports';createRoot(document.getElementById('root')).render(<Screen/>);`,resolveDir:mobile,sourcefile:'family-fixture.tsx',loader:'tsx'},bundle:true,write:false,format:'iife',platform:'browser',jsx:'automatic',define:{'process.env.NODE_ENV':'"development"'},alias:{'react-native':'react-native-web','@':path.join(mobile,'src')},nodePaths:[path.join(mobile,'node_modules')],plugins:[{name:'fixture',setup(b){b.onResolve({filter:/.*/},a=>a.path in mocks?{path:a.path,namespace:'fixture'}:undefined);b.onLoad({filter:/.*/,namespace:'fixture'},a=>({contents:mocks[a.path],loader:'tsx',resolveDir:mobile}));}}]});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE});
+ try{for(const width of[320,390,738])for(const dark of[false,true]){
+  const page=await browser.newPage({viewport:{width,height:920}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/*',route=>route.fulfill({contentType:route.request().url().includes('fixture.js')?'application/javascript':'text/html',body:route.request().url().includes('fixture.js')?bundle.outputFiles[0].text:'<!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#root{margin:0;height:100%;display:flex;flex:1}</style><div id="root"></div><script src="/fixture.js"></script></html>'}));
+  await page.goto('http://mobile-family.test/'+(dark?'?dark=1':''));await page.getByText('12 yeni karne',{exact:true}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Karneyi aç',exact:true}).count(),10);
+  await page.getByRole('button',{name:'Karneyi aç',exact:true}).first().click();await page.getByText('Bireysel Karne',{exact:true}).waitFor();
+  assert.ok((await page.getByText(fullNote,{exact:true}).innerText()).endsWith('NOTUN SON SATIRI'));await page.waitForTimeout(400);await page.screenshot({path:path.join(output,`report-${width}-${dark?'dark':'light'}.png`)});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.getByRole('button',{name:'Karneyi kapat',exact:true}).click();await page.getByText('11 yeni karne',{exact:true}).waitFor();await page.waitForTimeout(400);
+  await page.getByRole('button',{name:'Sonraki sayfa',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Karneyi aç',exact:true}).count(),2);
+  await page.getByRole('button',{name:'Ajanda sınıfına katıl',exact:true}).click();await page.getByLabel('Sınıf davet kodu',{exact:true}).fill('CODE');await page.getByLabel('Çocuğun adı ve soyadı',{exact:true}).fill('Efe Örnek');await page.getByRole('button',{name:'Onay isteği gönder',exact:true}).click();await page.getByText('Öğretmen onayı bekleniyor',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Panele dön',exact:true}).click();assert.equal(await page.evaluate(()=>window.wentBack),true);
+  assert.deepEqual(errors,[]);await page.screenshot({path:path.join(output,`list-${width}-${dark?'dark':'light'}.png`)});await page.close();
+ }
+ const denied=await browser.newPage();await denied.route('**/*',r=>r.fulfill({contentType:r.request().url().includes('fixture.js')?'application/javascript':'text/html',body:r.request().url().includes('fixture.js')?bundle.outputFiles[0].text:'<div id="root"></div><script src="/fixture.js"></script>'}));await denied.goto('http://mobile-family.test/?denied=1');await denied.getByText('Bu bölüm yalnızca veli hesaplarına açıktır.').waitFor();assert.equal((await denied.evaluate(()=>window.calls)).length,0);await denied.close();
+ console.log('Native React Native family reports: 320/390/738 light and dark, full notes, zero scores, read badges, pagination, join approval and role guard passed. '+output);
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

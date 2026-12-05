@@ -59,7 +59,7 @@ function bundle(file) {
       const resolved = cdnScripts.get(url) || assetPath(url, file);
       const source = ({ 'ogretmen-ajandasi/vendor/xlsx.full.min.js': 'mobile-app/vendor/agenda/xlsx.full.min.js', 'ogretmen-ajandasi/vendor/jspdf.umd.min.js': 'mobile-app/vendor/agenda/jspdf.umd.min.js' })[resolved] || resolved;
       if (strippedScripts.has(source)) return '';
-      if (!['js/platform-icons.js', 'ogretmen-ajandasi/app.js', 'ogretmen-ajandasi/program-gorunum.js', 'ogretmen-ajandasi/resmi-tatiller-veri.js', 'ogretmen-ajandasi/resmi-tatiller.js', ...cdnScripts.values()].includes(source)) throw new Error('Unexpected agenda script: ' + url);
+      if (!['js/platform-icons.js', 'js/agenda-family-view.js', 'ogretmen-ajandasi/veli-paylasim.js', 'ogretmen-ajandasi/app.js', 'ogretmen-ajandasi/program-gorunum.js', 'ogretmen-ajandasi/resmi-tatiller-veri.js', 'ogretmen-ajandasi/resmi-tatiller.js', ...cdnScripts.values()].includes(source)) throw new Error('Unexpected agenda script: ' + url);
       const shared = { 'mobile-app/vendor/agenda/xlsx.full.min.js': 'XLSX', 'ogretmen-ajandasi/vendor/html2canvas.min.js': 'html2canvas', 'mobile-app/vendor/agenda/jspdf.umd.min.js': 'jspdf' }[source];
       scripts.push(file.endsWith('/ders-programi.html') && shared
         ? inlineScript(`window.${shared}=window.parent.${shared};`, ` data-kemal-shared-vendor="${shared}"`)

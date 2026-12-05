@@ -8,6 +8,7 @@
   <title>Veli Paneli — Kemal Öğretmenim</title>
   <meta name="robots" content="noindex,nofollow">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="/css/agenda-family.css?v=20261206">
   <link rel="stylesheet" href="/css/style.css?v=20260926-dock-size-buttons">
   <style>
     .parent-panel{min-height:100vh;background:#f5f7fb;color:#0f172a}
@@ -98,6 +99,7 @@
       <button class="parent-tab" type="button" data-tab="children">Çocuklarım</button>
       <button class="parent-tab" type="button" data-tab="tasks">Ödevler</button>
       <button class="parent-tab" type="button" data-tab="reports">Karneler</button>
+      <button class="parent-tab" type="button" data-tab="family">Öğretmen Karneleri<span class="family-badge" id="familyUnreadBadge" hidden></span></button>
       <button class="parent-tab" type="button" data-tab="messages">Mesajlar</button>
       <button class="parent-tab" type="button" data-tab="account">Kişisel Bilgiler</button>
       <div class="parent-sidebar-spacer"></div>
@@ -136,12 +138,24 @@
           <button class="parent-module-card parent-tab tone-pink" type="button" data-tab="children"><span class="parent-module-icon">👧</span><strong>Çocuklarım</strong><small>Bağlantı kodları ve çocuk listesi</small></button>
           <button class="parent-module-card parent-tab tone-blue" type="button" data-tab="tasks"><span class="parent-module-icon">📝</span><strong>Ödevler</strong><small>Öğretmen tarafından verilen çalışmalar</small></button>
           <button class="parent-module-card parent-tab tone-orange" type="button" data-tab="reports"><span class="parent-module-icon">📊</span><strong>Karneler</strong><small>Sınav, okuma ve liyakat özeti</small></button>
+          <button class="parent-module-card parent-tab tone-blue" type="button" data-tab="family"><span class="parent-module-icon" data-ui-icon="clipboard" aria-hidden="true"></span><strong>Öğretmen Karneleri</strong><small>Öğretmenin onaylayarak paylaştığı denemeler</small><span class="family-badge" hidden></span></button>
           <button class="parent-module-card parent-tab tone-purple" type="button" data-tab="messages"><span class="parent-module-icon">💬</span><strong>Mesajlar</strong><small>Öğretmenle güvenli iletişim</small></button>
           <button class="parent-module-card parent-tab tone-yellow" type="button" data-tab="account"><span class="parent-module-icon">👤</span><strong>Kişisel Bilgiler</strong><small>Profil ve hesap yönetimi</small></button>
         </div>
       </section>
 
       <section class="parent-section" id="parent-section-children">
+        <section class="parent-card family-workspace" style="margin-bottom:16px">
+          <h2>Ajanda Sınıfına Katıl</h2>
+          <form id="familyJoinForm" class="family-form-grid">
+            <label>Sınıf davet kodu<input id="familyJoinCode" required maxlength="40" autocomplete="off" autocapitalize="characters"></label>
+            <label>Çocuğumun adı ve soyadı<input id="familyJoinName" required maxlength="180" autocomplete="off"></label>
+            <label>Okul numarası<input id="familyJoinNumber" maxlength="30" inputmode="numeric"></label>
+            <label>Yakınlık<select id="familyJoinRelation"><option value="mother">Anne</option><option value="father">Baba</option><option value="guardian">Vasi</option></select></label>
+            <button type="submit" class="family-primary">Öğretmene Onay İsteği Gönder</button>
+          </form>
+          <p id="familyJoinStatus" role="status"></p><div id="familyChildLinks" class="family-list"></div>
+        </section>
         <div class="parent-grid">
           <article class="parent-card">
             <h2>Çocuğuma Bağlan</h2>
@@ -192,6 +206,17 @@
           <div class="parent-report-tabs" id="parentReportTabs"></div>
           <div class="parent-list" id="parentReportList"></div>
         </div>
+      </section>
+
+      <section class="parent-section" id="parent-section-family">
+        <article class="parent-card family-workspace" id="familyParentWorkspace">
+          <div class="family-actions"><h2>Öğretmen Onaylı Karneler</h2><button type="button" id="familyParentRefresh">Yenile</button></div>
+          <div class="family-form-grid"><label>Çocuğum<select id="familyChildFilter"><option value="">Tüm çocuklarım</option></select></label><label>Sınav ara<input id="familyReportSearch" type="search" placeholder="Deneme adı"></label></div>
+          <label class="family-check"><input type="checkbox" id="familyEmailPreference">Yeni karne paylaşımlarını e-posta ile bildir</label>
+          <p class="family-error" id="familyParentStatus" role="status"></p>
+          <div id="familyParentReports" class="family-list"></div>
+          <div class="family-actions family-pagination"><button id="familyPrevious" type="button">Önceki</button><span id="familyPageLabel"></span><button id="familyNext" type="button">Sonraki</button></div>
+        </article>
       </section>
 
       <section class="parent-section" id="parent-section-messages">
@@ -265,5 +290,7 @@
   <script src="/js/site.js?v=20261030-icons"></script>
   <script src="/js/user-auth.js"></script>
   <script src="/js/veli-paneli.js?v=20261116-okuma-karne"></script>
+  <script src="/js/agenda-family-view.js?v=20261206"></script>
+  <script src="/js/veli-ajanda-karneleri.js?v=20261206"></script>
 </body>
 </html>
