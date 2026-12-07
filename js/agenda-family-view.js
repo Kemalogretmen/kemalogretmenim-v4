@@ -9,10 +9,12 @@
   }
   function report(snapshot) {
     const s = snapshot || {};
-    return `<article class="family-report"><header><span class="family-kicker">Öğretmen onaylı karne</span><h2>${esc(s.exam_name)}</h2><p>${esc(s.student_name)} · ${esc(s.class_name)} · ${date(s.exam_date)}</p></header>${metrics(s.total)}
+    const book = s.exam_type === 'Kitap değerlendirmesi';
+    const questions = book && ['d','y','b'].every(key => Number.isSafeInteger(s.total?.[key])) ? s.total.d + s.total.y + s.total.b : null;
+    return `<article class="family-report"><header><span class="family-kicker">${book ? 'Öğretmen onaylı kitap değerlendirmesi' : 'Öğretmen onaylı karne'}</span><h2>${esc(s.exam_name)}</h2><p>${esc(s.student_name)} · ${esc(s.class_name)} · ${date(s.exam_date)}${questions !== null ? ` · ${questions} soru` : ''}</p></header>${metrics(s.total)}
       ${typeof s.class_average === 'number' ? `<p>Sınıf ortalaması: <strong>%${number(s.class_average)}</strong></p>` : ''}
       ${typeof s.rank === 'number' ? `<p>Sınıf sırası: <strong>${number(s.rank)} / ${number(s.participant_count)}</strong></p>` : ''}
-      <div class="family-subjects">${Object.entries(s.subjects || {}).map(([name, v]) => `<section><h3>${esc(name)}</h3><div class="family-progress" role="img" aria-label="Başarı yüzde ${esc(number(v.percent))}"><i style="width:${typeof v.percent === 'number' ? Math.max(0,Math.min(100,v.percent)) : 0}%"></i></div>${metrics(v)}</section>`).join('')}</div>
+      ${book ? '' : `<div class="family-subjects">${Object.entries(s.subjects || {}).map(([name, v]) => `<section><h3>${esc(name)}</h3><div class="family-progress" role="img" aria-label="Başarı yüzde ${esc(number(v.percent))}"><i style="width:${typeof v.percent === 'number' ? Math.max(0,Math.min(100,v.percent)) : 0}%"></i></div>${metrics(v)}</section>`).join('')}</div>`}
       ${s.note ? `<section class="family-note"><h3>Öğretmenin notu</h3><p>${esc(s.note)}</p></section>` : ''}<footer>Paylaşım: ${date(s.published_at)} · Sürüm ${number(s.revision)}</footer></article>`;
   }
   function error(error) {

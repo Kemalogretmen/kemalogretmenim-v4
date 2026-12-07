@@ -84,3 +84,17 @@ Google’ın Avrupa mesajı Türkiye için küresel bir CMP gibi varsayılmadı.
 - **Reklam anahtarı kapatıldı ve doğrulandı:** İlk son kontrolde `enabled=true` bulundu; önceki kapalı varsayımı düzeltildi. Kullanıcı yönetici oturumunu açtıktan sonra Google Reklamları bölümünden **Reklamları kapat** işlemi tamamlandı. Panelde **“Reklam yayını kapalı.”** sonucu görüldü ve bağımsız salt okunur canlı sorguda **`enabled=false`** doğrulandı. Google onayı ve gerçek canlı izin/ret/geri alma kontrolü tamamlanana kadar reklam yayını kapalı tutulacak. Açma öncesindeki üç doğrulama işareti seçilmedi.
 
 Bu kayıt yerel yayın denetim belgesidir; yalnızca doğrulama kaydını güncellemek için yeni bir üretim dağıtımı tetiklenmedi.
+
+### 30 Kasım birleşik yayın tamamlandı
+
+Kullanıcının tüm bekleyen değişiklikleri tek paketle yayınlama onayı ve Netlify oturumunu açması üzerine `03521fc0e6be4973af53d5b9fba38337b3dab6e4` sürümü `origin/main` dalına gönderildi. Önceki canlı `facd059` korunarak ayrı `codex/release-20261130` yayın kopyasında birleştirme yapıldı. Çalışma klasörü sıfırlanmadı; diğer çalışmalar korunuyor.
+
+- Netlify dağıtımı `6b0dcfa32b3c9b342a321b1a`, **30 Kasım 22:33 — Published**. Yapım ve toplam yayın süresi 13 saniye. Üç sunucu işlevi, dört yönlendirme ve iki başlık kuralı başarıyla yayınlandı. İkinci üretim yayını tetiklenmedi.
+- Başlangıçta 168,5 kredi; yayın sonrası panelde 153,5 kredi. Üretim yayın sayısı 6'dan 7'ye, kullanılan yayın kredisi 90'dan 105'e çıktı.
+- Çalışma kaynağında ve son canlı üzerine birleştirilmiş yayın kopyasında **1.092/1.092 test geçti**. Eski testlerin anında yeniden bağlantı beklentileri, yeni artan bekleme davranışını kontrollü saatle doğrulayacak şekilde güncellendi; puan korunması ve toparlanma beklentileri kaldırılmadı.
+- Paket: **941 genel dosya, 1.841 yerel bağlantı, 281 betik**; statik denetimde sıfır hata. Yayın kopyasının genel dosyaları çalışma paketinin tamamıyla içerik özeti düzeyinde aynı. SQL, özel belgeler, testler ve mobil uygulama kaynak klasörleri genel pakete dahil değil.
+- Canlıda **941/941** dosya HTTP 200; JS/CSS/WASM türleri doğru. Kritik 16 dosyanın özeti eşleşti. Bu yayında değişen **34 genel dosyanın** tamamı ayrıca karşılaştırıldı: HTML dışı dosyalarda SHA-256 eşit; HTML'de yalnız Netlify'nin `.html`/`index.html` bağlantı kısaltması, göreli adresi köke göre yazması ve nitelik sıralaması/tırnak biçimi farkları var. Diğer DOM/içerik eşleşiyor; sıfır kalan hata.
+- Canlı örnek akvaryumda 12 canlı açıldı; Deniz'e örnek puan verilince 2'den 3'e yükseldi ve besleme bildirimi çıktı. Baloncuk Avı açıldı; Çarpma oyununda 9×8 sorusuna 72 yanıtıyla 10 oyun puanı verildi. Tarayıcı hata kaydı yok. Gerçek öğrenci hesabına test puanı yazılmadı.
+- Auth sağlık, sıfır sonuç isteyen profil bağlantısı ve genel ayarlar bağlantısı HTTP 200. Gerçek parola girişi ve fiziksel cihazlar arası eşitleme bu kontrolde denenmedi. Disk IO/bellek baskısının kalıcı azaldığı yalnız bu yayın kontrolünden çıkarılamaz; gerçek kullanım altında ayrıca ölçülmeli.
+
+Bu sürümde yeni BİLSEM bölümü, saat oyunu görselleri, ajanda analiz/rapor ve içe aktarma düzenlemeleri, sınav optik formu, poster hizalama ve akvaryum eşitleme yük azaltmaları birlikte yer alıyor. Önceki oyunlar, akıllı tahta, okuma ve ajanda güncellemeleri korunuyor. Yeni APK derlemesi, veritabanı şeması, erişim politikası, reklam anahtarı veya ücretli plan değişikliği yapılmadı. Bu son kayıt yereldir; yalnız raporu güncellemek için ek yayın yapılmadı.

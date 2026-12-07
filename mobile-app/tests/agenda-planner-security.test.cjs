@@ -13,7 +13,7 @@ function harness() {
     get() { return this.querySelector('option[selected]')?.value || this.querySelector('option')?.value || ''; },
     set(value) { this.querySelectorAll('option').forEach(option => option.toggleAttribute('selected', option.value === String(value))); },
   }));
-  window.parent = window;
+  window.parent = { KemalAgendaSession: { isActive: () => true }, postMessage() {} };
   window.location = { origin: 'https://planner-fixture.invalid', search: '' };
   window.innerWidth = 400; window.innerHeight = 800;
   window.setTimeout = () => 0; window.clearTimeout = () => {};

@@ -62,6 +62,7 @@ test('calendar arithmetic is inclusive, strict and leap-year safe',()=>{
 function harness(planner=false) {
   const html=fs.readFileSync(`ogretmen-ajandasi/${planner?'ders-programi':'index'}.html`,'utf8');
   const {window,document}=parseHTML(html);
+  window.parent = { KemalAgendaSession: { isActive: () => true }, postMessage() {} };
   for(const select of document.querySelectorAll('select')) Object.defineProperty(select,'value',{
     get(){return this.querySelector('option[selected]')?.value ?? this.querySelector('option')?.value ?? '';},
     set(value){for(const option of this.querySelectorAll('option')) option.toggleAttribute('selected',option.value===String(value));}

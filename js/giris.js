@@ -2,6 +2,7 @@
   'use strict';
 
   let loginInProgress = false;
+  let waitingForRecovery = false;
 
   function getConfig() {
     if (!window.kemalSiteStore || typeof window.kemalSiteStore.getConfig !== 'function') {
@@ -57,6 +58,7 @@
 
   function routeForProfile(profile, isAdmin) {
     const requested = new URLSearchParams(window.location.search).get('redirect');
+    if(requested==='/ogretmen/akvaryum-giris.html'&&profile&&profile.active!==false)return requested;
     if (profile?.role === 'teacher' && profile.active !== false && profile.approval_status === 'active' && ['/ogretmen/akvaryum.html','/ogretmen-paneli.html'].includes(requested)) return requested;
     if (profile && profile.active !== false && (profile.role !== 'teacher' || profile.approval_status === 'active')) {
       const gameReturn = window.kemalGameAuthReturn?.take();
@@ -148,26 +150,41 @@
   async function routeExistingSession() {
     try {
       await window.kemalUserAuth.ready();
-      if (window.kemalUserAuth.getState().error) throw new Error(window.kemalUserAuth.getState().error);
-      const sessionResult = await getClient().auth.getSession();
-      if (sessionResult.error) throw sessionResult.error;
-      const session = sessionResult && sessionResult.data ? sessionResult.data.session : null;
+      const auth = window.kemalUserAuth.getState();
+      if (auth.error) throw new Error(auth.error);
+      waitingForRecovery = false;
+      let session = auth.session;
+      if (session === undefined) {
+        const sessionResult = await getClient().auth.getSession();
+        if (sessionResult.error) throw sessionResult.error;
+        session = sessionResult.data?.session;
+      }
       if (!session || !session.user) return;
-      const profile = await getUserProfile(session.user);
+      // ready() has already verified this account against the server. Reuse
+      // that result instead of reading the same profile again on every opening.
+      const profile = auth.user?.id === session.user.id && auth.profile ? auth.profile : await getUserProfile(session.user);
       if (loginInProgress) return;
       if (profile && profile.active === false) throw new Error('Bu hesap pasif durumda. Yeniden kayıt oluşturmak yerine destek isteyin.');
       if (profileNeedsCompletion(profile)) {
         window.location.href = '/kayit.html?profil=tamamla';
         return;
       }
-      const isAdmin = await hasAdminAccess(session.user.email);
+      const isAdmin = profile ? false : await hasAdminAccess(session.user.email);
       if (!loginInProgress) window.location.href = routeForProfile(profile, isAdmin);
     } catch (error) {
+      waitingForRecovery = !!window.kemalUserAuth.getState().error;
       showMessage('err', error.message || 'Oturum kontrol edilemedi. Lütfen yeniden deneyin.');
     }
   }
 
   function init() {
+    window.addEventListener('kemal-user-auth-changed', () => {
+      if (!waitingForRecovery || loginInProgress) return;
+      const auth = window.kemalUserAuth.getState();
+      if (!auth.ready || auth.error) return;
+      waitingForRecovery = false;
+      void routeExistingSession();
+    });
     const form = document.getElementById('roleLoginForm');
     if (form) form.addEventListener('submit', handleLogin);
     const googleBtn = document.getElementById('googleLoginBtn');

@@ -105,9 +105,11 @@ export default function Activity() {
   }, [loading, error, authLoading, url, needsAgenda, nativeAgendaSection, agendaSeed?.owner, userId]);
   const confirmLeave = useCallback((leave: () => void) => {
     const workInProgress = /\/(sinav_sitesi\/sinav|hizli-okuma\/(oku|sorular))(?:\.html)?(?:[?#]|$)/.test(currentUrl);
-    if (moduleId !== 'whiteboard' && !workInProgress) { leave(); return; }
-    Alert.alert('Çalışmadan çıkılsın mı?', 'Kaydetmediğin çalışma veya tamamlamadığın etkinlik etkilenebilir.', [{ text: 'Devam et', style: 'cancel' }, { text: 'Çık', onPress: leave }]);
-  }, [currentUrl, moduleId]);
+    if (moduleId !== 'whiteboard' && !workInProgress && !bundledAgenda) { leave(); return; }
+    Alert.alert('Çalışmadan çıkılsın mı?', bundledAgenda
+      ? 'Buluta kaydedilmemiş ajanda değişiklikleri bu ekran kapanınca kaybolabilir. Önce bulut kaydını tamamlayabilir veya Yedek bölümünden JSON yedeğini indirebilirsin.'
+      : 'Kaydetmediğin çalışma veya tamamlamadığın etkinlik etkilenebilir.', [{ text: 'Devam et', style: 'cancel' }, { text: 'Çık', onPress: leave }]);
+  }, [currentUrl, moduleId, bundledAgenda]);
   const leave = useCallback(() => router.canGoBack() ? router.back() : router.replace('/(app)/today'), []);
   const close = useCallback(() => confirmLeave(leave), [confirmLeave, leave]);
   const back = useCallback(() => confirmLeave(() => { if (canGoBack && ref.current) ref.current.goBack(); else leave(); }), [canGoBack, confirmLeave, leave]);
@@ -206,7 +208,7 @@ export default function Activity() {
         onError={() => { setError('İçerik yüklenemedi. İnternet bağlantını kontrol edip tekrar dene.'); setLoading(false); }}
         onHttpError={e => { if (e.nativeEvent.statusCode >= 400 && (!e.nativeEvent.url || e.nativeEvent.url === currentUrl || e.nativeEvent.url === url)) { setError('İçerik şu an kullanılamıyor. Biraz sonra yeniden dene.'); setLoading(false); } }}
         onContentProcessDidTerminate={stopped} onRenderProcessGone={stopped}
-        javaScriptEnabled domStorageEnabled cacheEnabled sharedCookiesEnabled allowsInlineMediaPlayback allowsFullscreenVideo
+        javaScriptEnabled domStorageEnabled cacheEnabled={!bundledAgenda} incognito={bundledAgenda} sharedCookiesEnabled={!bundledAgenda} allowsInlineMediaPlayback allowsFullscreenVideo
         mediaPlaybackRequiresUserAction mixedContentMode="never" allowFileAccess={false} allowUniversalAccessFromFileURLs={false}
         setSupportMultipleWindows originWhitelist={['*']} nestedScrollEnabled scrollEnabled overScrollMode="always" style={{ flex: 1, backgroundColor: palette.background }} />}
       {loading && !error && <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: palette.background, alignItems: 'center', justifyContent: 'center', gap: 16 }}><ActivityIndicator color={palette.primary} /><Text style={{ color: palette.muted, fontSize: 14 }}>Öğrenme alanın hazırlanıyor…</Text><View style={{ width: 160, height: 3, backgroundColor: palette.line, borderRadius: 4 }}><View style={{ width: `${Math.max(5, progress * 100)}%`, height: 3, borderRadius: 4, backgroundColor: palette.primary }} /></View></View>}

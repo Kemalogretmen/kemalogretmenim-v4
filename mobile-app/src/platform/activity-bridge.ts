@@ -14,6 +14,15 @@ function install(config: { origin: string; authKey: string; session: unknown; us
     if (!hostAuth) return;
   }
   if (!hostAuth && (window.top !== window.self || (location.origin !== config.origin && !((bundled || agenda) && location.href === 'about:blank')))) return;
+  // Bundled agenda documents share only a volatile store with their planner.
+  // The native provider owns the durable outbox and erases it on sign-out.
+  const deviceStorage: Storage = agenda ? (w.__KEMAL_AGENDA_DEVICE_STORAGE__ ||= (() => {
+    const values = new Map<string, string>();
+    return { get length() { return values.size; }, key: (index: number) => [...values.keys()][index] ?? null,
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, String(value)); },
+      removeItem: (key: string) => { values.delete(key); }, clear: () => values.clear() };
+  })()) : localStorage;
   w.__KEMAL_MOBILE_APP__ = true;
   function post(type: string, payload: unknown = {}) {
     if (hostAuth) hostAuth.notify(type, payload);
@@ -21,34 +30,35 @@ function install(config: { origin: string; authKey: string; session: unknown; us
   }
   try {
     if (!bundled) {
-    const storedSession = localStorage.getItem(config.authKey);
+    const storedSession = deviceStorage.getItem(config.authKey);
     let legacyOwner: string | null = config.userId === null ? 'guest' : null;
     try { const id = storedSession && JSON.parse(storedSession)?.user?.id; if (typeof id === 'string') legacyOwner = id; } catch { /* Unowned data is archived rather than assigned to a different account. */ }
     if (agenda && !hostAuth) localStorage.removeItem(config.authKey);
     // Never retain a previous account's token if writing the new session fails.
     if (!agenda) {
-      localStorage.removeItem(config.authKey);
-      if (config.session) localStorage.setItem(config.authKey, JSON.stringify(config.session));
+      deviceStorage.removeItem(config.authKey);
+      if (config.session) deviceStorage.setItem(config.authKey, JSON.stringify(config.session));
     }
     // Keep local agenda state separate for every account, including guest use.
     const ownerKey = 'kemal.mobile.agenda.owner';
     const owner = config.userId || 'guest';
-    const previous = localStorage.getItem(ownerKey) || legacyOwner;
+    const previous = deviceStorage.getItem(ownerKey) || legacyOwner;
     for (const key of ['kemalOgretmenAjandasi.v1', 'ogretmen_plan_v2']) {
       if (previous !== owner) {
-        const old = localStorage.getItem(key);
-        if (old) localStorage.setItem('kemal.mobile.account.' + (previous || 'legacy') + '.' + key, old);
-        const saved = localStorage.getItem('kemal.mobile.account.' + owner + '.' + key);
-        if (saved) localStorage.setItem(key, saved); else localStorage.removeItem(key);
+        const old = deviceStorage.getItem(key);
+        if (old) deviceStorage.setItem('kemal.mobile.account.' + (previous || 'legacy') + '.' + key, old);
+        const saved = deviceStorage.getItem('kemal.mobile.account.' + owner + '.' + key);
+        if (saved) deviceStorage.setItem(key, saved); else deviceStorage.removeItem(key);
       }
     }
-    localStorage.setItem(ownerKey, owner);
+    deviceStorage.setItem(ownerKey, owner);
+    if (agenda) deviceStorage.setItem('kemalOgretmenAjandasi.v1.owner', owner);
     const seed = config.agendaSeed;
     if (!w.__KEMAL_AGENDA_SEEDED__ && seed && seed.userId === config.userId && (agenda || /^\/ogretmen-ajandasi\/(?:index(?:\.html)?)?$/.test(location.pathname))) {
       const incoming = seed.agenda_state as any;
       if (incoming && Array.isArray(incoming.classes) && Array.isArray(incoming.students) && Array.isArray(incoming.exams)) {
-        const agendaRaw = localStorage.getItem('kemalOgretmenAjandasi.v1');
-        const plannerRaw = localStorage.getItem('ogretmen_plan_v2');
+        const agendaRaw = deviceStorage.getItem('kemalOgretmenAjandasi.v1');
+        const plannerRaw = deviceStorage.getItem('ogretmen_plan_v2');
         let local: any = null, planner: any = null;
         try { local = agendaRaw ? JSON.parse(agendaRaw) : null; } catch { /* Retain malformed local data in the backup. */ }
         try { planner = plannerRaw ? JSON.parse(plannerRaw) : null; } catch { /* Retain malformed planner data in the backup. */ }
@@ -58,22 +68,22 @@ function install(config: { origin: string; authKey: string; session: unknown; us
         const remoteTime = Date.parse(seed.client_updated_at || incoming.updatedAt || seed.updated_at) || 0;
         const baseKey = 'kemal.mobile.agenda.base.' + owner;
         if (!meaningful || localTime <= remoteTime) {
-          if (agendaRaw || plannerRaw) localStorage.setItem('kemal.mobile.account.' + owner + '.seed-backup.latest', JSON.stringify({ agenda: agendaRaw, planner: plannerRaw }));
-          localStorage.setItem('kemalOgretmenAjandasi.v1', JSON.stringify(incoming));
-          if (seed.lesson_planner_state && typeof seed.lesson_planner_state === 'object') localStorage.setItem('ogretmen_plan_v2', JSON.stringify(seed.lesson_planner_state));
-          else localStorage.removeItem('ogretmen_plan_v2');
-          localStorage.setItem(baseKey, JSON.stringify({ revision: seed.updated_at }));
+          if (agendaRaw || plannerRaw) deviceStorage.setItem('kemal.mobile.account.' + owner + '.seed-backup.latest', JSON.stringify({ agenda: agendaRaw, planner: plannerRaw }));
+          deviceStorage.setItem('kemalOgretmenAjandasi.v1', JSON.stringify(incoming));
+          if (seed.lesson_planner_state && typeof seed.lesson_planner_state === 'object') deviceStorage.setItem('ogretmen_plan_v2', JSON.stringify(seed.lesson_planner_state));
+          else deviceStorage.removeItem('ogretmen_plan_v2');
+          deviceStorage.setItem(baseKey, JSON.stringify({ revision: seed.updated_at }));
           w.__KEMAL_AGENDA_LOCAL_BASE__ = { revision: seed.updated_at, checked: true, preserved: false };
         } else {
           let base: any = null;
-          try { base = JSON.parse(localStorage.getItem(baseKey) || 'null'); } catch { /* A missing/old baseline cannot authorize an overwrite. */ }
+          try { base = JSON.parse(deviceStorage.getItem(baseKey) || 'null'); } catch { /* A missing/old baseline cannot authorize an overwrite. */ }
           const valid = base && (typeof base.revision === 'string' || base.revision === null);
           w.__KEMAL_AGENDA_LOCAL_BASE__ = { revision: valid ? base.revision : null, checked: Boolean(valid), preserved: true };
         }
         w.__KEMAL_AGENDA_SEEDED__ = true;
       }
     }
-    localStorage.setItem('kemal-theme', config.dark ? 'dark' : 'light');
+    deviceStorage.setItem('kemal-theme', config.dark ? 'dark' : 'light');
     }
   } catch {
     if (document.documentElement) document.documentElement.style.visibility = 'hidden';
@@ -113,11 +123,11 @@ function install(config: { origin: string; authKey: string; session: unknown; us
     let latestRead: { data: any; at: number; backup: string | null } | null = null;
     function remember(value: string | null) {
       checked = true; revision = value; locked = false;
-      try { localStorage.setItem('kemal.mobile.agenda.base.' + config.userId, JSON.stringify({ revision })); } catch { /* A future mount safely refuses a write if its baseline cannot be persisted. */ }
+      try { deviceStorage.setItem('kemal.mobile.agenda.base.' + config.userId, JSON.stringify({ revision })); } catch { /* A future mount safely refuses a write if its baseline cannot be persisted. */ }
     }
     function acceptExplicitCloudLoad() {
       if (!latestRead?.data?.updated_at) return;
-      const raw = localStorage.getItem(backupKey);
+      const raw = deviceStorage.getItem(backupKey);
       if (!raw || raw === latestRead.backup) return;
       try {
         const backup = JSON.parse(raw);
@@ -138,7 +148,7 @@ function install(config: { origin: string; authKey: string; session: unknown; us
         const result = await work;
         if (context.guarded && !result.error && !result.data) return conflict('Ajanda başka bir cihazda değişti. Yerel çalışmanız korundu; son bulut kaydını yükleyip yeniden deneyin.');
         if (!result.error && context.read && context.scoped) {
-          latestRead = { data: result.data, at: Date.now(), backup: localStorage.getItem(backupKey) };
+          latestRead = { data: result.data, at: Date.now(), backup: deviceStorage.getItem(backupKey) };
           if (!checked && !locked) {
             if (!result.data) remember(null);
             else if (typeof result.data.updated_at === 'string') remember(result.data.updated_at);

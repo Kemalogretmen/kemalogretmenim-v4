@@ -2094,22 +2094,17 @@
       button.disabled = true;
       button.textContent = 'Çıkılıyor...';
     }
-    var timeout = new Promise(function(resolve) {
-      window.setTimeout(resolve, 1800);
-    });
     try {
       if (window.kemalUserAuth && typeof window.kemalUserAuth.signOut === 'function') {
-        await Promise.race([window.kemalUserAuth.signOut(), timeout]);
+        await window.kemalUserAuth.signOut();
+      } else {
+        throw new Error('Güvenli çıkış altyapısı yüklenemedi. Sayfayı yenileyip yeniden deneyin.');
       }
+      window.location.assign('/giris.html');
     } catch (error) {
-      // Fallback aşağıda Supabase oturumunu doğrudan kapatır.
+      if (button) { button.disabled = false; button.textContent = 'Çıkış Yap'; }
+      toast(error.message || 'Çıkış tamamlanamadı. Yeniden deneyin.', 'error');
     }
-    try {
-      await Promise.race([getClient().auth.signOut(), timeout]);
-    } catch (error) {
-      // Yönlendirme yine de yapılır; giriş sayfası oturum durumunu tekrar kontrol eder.
-    }
-    window.location.assign('/giris.html');
   }
 
   async function sendPasswordReset() {

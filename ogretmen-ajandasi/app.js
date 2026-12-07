@@ -1,3 +1,4 @@
+    const agendaStorage = window.__KEMAL_AGENDA_DEVICE_STORAGE__ || localStorage;
     const STORE_KEY = "kemalOgretmenAjandasi.v1";
     const ATTENDANCE_DISPLAY_KEY = `${STORE_KEY}.attendance-display`;
     const LESSON_PLANNER_STORE_KEY = "ogretmen_plan_v2";
@@ -9,6 +10,13 @@
     const SYSTEM_LOGO_SRC = "assets/kemal-kocar-logo-2025.png";
     const AVERAGE_RANKING = "__trial_average__";
     const examCategories = { general: "Genel deneme", individual: "Bireysel deneme", bilsem: "BİLSEM denemesi", subject: "Ders bazlı değerlendirme", other: "Diğer sınavlar" };
+    const bookAssessmentType = 'Kitap değerlendirmesi';
+    const bookSubject = 'Okuduğunu anlama';
+    let bookDraft = null;
+    let agendaMenu = null;
+    let weatherRequest = 0;
+    let weatherUpdatedAt = 0;
+    let lastDashboardDay = '';
     const taskTypes = { prep: "Ders hazırlığı", homework: "Ödev", meeting: "Veli görüşmesi", admin: "Okul işleri", other: "Diğer" };
     const attendanceStatuses = { present: "Geldi", absent: "Gelmedi", excused: "İzinli", sick: "Hasta", late: "Geç" };
     const attendanceLayouts = ["photos", "cards", "list"];
@@ -43,7 +51,9 @@
       backupView: ["Yedek", "Tüm ajanda verinizi güvenle dışa aktarın veya geri yükleyin."]
     };
 
-    let state = loadState();
+    let state = loadState(true);
+    const agendaAccess = { started: false, closed: false, userId: "", marker: null };
+    const volatileRecovery = new Map();
     let editingStudentId = null;
     let pendingImport = null;
     let examColumnDraft = null;
@@ -107,17 +117,30 @@
 
     document.addEventListener("DOMContentLoaded", () => {
       bindElements();
-      bindEvents();
-      ensureInitialClass();
-      compactStoredPhotos();
-      renderAll();
+      window.KemalAgendaSession = { isActive: () => agendaAccess.started && agendaSessionCurrent() };
+      window.addEventListener('kemal-agenda-session-ending', lockAgendaSession);
+      window.addEventListener('storage', event => {
+        if (event.key === 'kemal.agenda.session-ended.v1' && event.newValue !== agendaAccess.marker) lockAgendaSession();
+      });
+      window.addEventListener('pagehide', () => {
+        document.querySelector('.app')?.setAttribute('hidden', '');
+      });
+      window.addEventListener('pageshow', async event => {
+        if (!event.persisted || !agendaAccess.started || agendaAccess.closed) return;
+        try {
+          const auth = await window.kemalUserAuth.refresh();
+          if (auth?.user?.id !== agendaAccess.userId || !activeTeacher(auth) || !agendaSessionCurrent()) lockAgendaSession();
+          else document.querySelector('.app')?.removeAttribute('hidden');
+        } catch { lockAgendaSession(); }
+      });
       initCloudSync();
       window.KemalAgendaFamily?.mount({
         context: () => ({ client: cloudSync.client, userId: cloudSync.userId, revision: cloudSync.rowVersion,
           classId: state.activeClassId, className: activeClass()?.name || 'Sınıfım',
           students: activeStudents().map(s => ({id:s.id,name:fullName(s),schoolNo:s.schoolNo})),
-          exams: activeExams().map(e => ({id:e.id,name:e.name,date:e.date})),
-          selectedStudent: els.reportStudent.value, selectedExams: selectedExamSet().map(e=>e.id) }),
+          exams: [...activeExams(), ...activeBookAssessments()].map(e => ({id:e.id,name:e.name,date:e.date,book:isBookAssessment(e)})),
+          selectedStudent: els.reportStudent.value,
+          selectedExams: selectedExamsForFamily() }),
         save: async () => {
           flushFormSaves();
           if (localSaveError || pendingFormSaves.size || !cloudSync.ready || !cloudSync.rowChecked) return false;
@@ -126,6 +149,84 @@
       });
       setInterval(checkDueReminders, 60000);
     });
+
+    function activeTeacher(auth) {
+      return auth?.user?.id && auth.profile?.role === 'teacher' && auth.profile.active !== false &&
+        (!auth.profile.approval_status || auth.profile.approval_status === 'active');
+    }
+
+    function agendaSessionCurrent() {
+      return !agendaAccess.closed && (!agendaAccess.started ||
+        agendaStorage.getItem('kemal.agenda.session-ended.v1') === agendaAccess.marker);
+    }
+
+    function showAgendaGate(message) {
+      document.querySelector('.app')?.setAttribute('hidden', '');
+      const gate = document.getElementById('agendaAccessGate');
+      if (gate) { gate.hidden = false; gate.querySelector('[data-agenda-access-message]').textContent = message; }
+    }
+
+    function lockAgendaSession() {
+      if (agendaAccess.closed) return;
+      agendaAccess.closed = true;
+      for (const { timer } of pendingFormSaves.values()) clearTimeout(timer);
+      pendingFormSaves.clear(); clearTimeout(cloudSync.timer); clearInterval(clockTimer);
+      cloudSync.pending = false; cloudSync.ready = false; cloudSync.enabled = false;
+      cloudSync.userId = ''; cloudSync.client = null; cloudSync.saveAgain = false;
+      state = loadState(true); manualDraft = {}; manualAnswerDraft = null; manualDraftDirty = false;
+      volatileRecovery.clear();
+      pendingImport = null; pendingStudentImport = null; studentRosterWorkbook = null;
+      failedAgendaBackup = null; failedPlannerBackup = null; reportTopicDraft = null; taskDraft = null;
+      bookDraft = null;
+      editingStudentId = null; cropState = null; selectedStudentIds.clear();
+      if (els.lessonPlannerFrame) { els.lessonPlannerFrame.removeAttribute('srcdoc'); els.lessonPlannerFrame.src = 'about:blank'; }
+      document.querySelectorAll('dialog').forEach(dialog => { dialog.close?.(); dialog.remove(); });
+      document.querySelector('.app')?.replaceChildren();
+      showAgendaGate('Oturum kapandı veya hesap değişti. Ajandanızı açmak için yeniden giriş yapın.');
+    }
+
+    async function startAgendaSession(user) {
+      if (agendaAccess.closed) return false;
+      if (agendaAccess.started) {
+        if (agendaAccess.userId !== user.id || !agendaSessionCurrent()) { lockAgendaSession(); return false; }
+        return true;
+      }
+      const owner = agendaStorage.getItem(`${STORE_KEY}.owner`) || agendaStorage.getItem('kemal.mobile.agenda.owner');
+      const hasStored = agendaStorage.getItem(STORE_KEY) || agendaStorage.getItem(LESSON_PLANNER_STORE_KEY);
+      // Legacy data is never shown merely because a teacher signs in. Only an
+      // owned copy or an exact match to this account's cloud record is eligible.
+      if (hasStored && owner !== user.id) {
+        if (owner) { showAgendaGate('Bu cihazdaki eski ajanda başka hesaba ait. O hesaptan güvenli çıkış yapılmadan bu kayıt açılamaz.'); return false; }
+        state = loadState();
+        const row = await fetchCloudRow();
+        if (agendaAccess.closed || cloudSync.userId !== user.id) return false;
+        if (!row || !cloudSnapshotMatches(row)) {
+          state = loadState(true);
+          showAgendaGate('Eski yerel ajandanın bu hesaba ait olduğu doğrulanamadı. Kayıtlar silinmedi; güvenli aktarım için önce sahipliğinin doğrulanması gerekiyor.');
+          return false;
+        }
+      } else state = loadState();
+      if (agendaAccess.closed || cloudSync.userId !== user.id) return false;
+      agendaAccess.started = true; agendaAccess.userId = user.id;
+      agendaAccess.marker = agendaStorage.getItem('kemal.agenda.session-ended.v1');
+      agendaStorage.setItem(`${STORE_KEY}.owner`, user.id);
+      bindEvents(); ensureInitialClass(); compactStoredPhotos(); renderAll();
+      window.kemalUserAuth.registerSignOutGuard?.(async () => {
+        if (agendaAccess.closed) return true;
+        flushFormSaves();
+        if (cloudSync.pending && cloudSync.ready) await saveCloudNow();
+        if (pendingFormSaves.size || manualDraftDirty || localSaveError || failedPlannerBackup || studentPhotoProcessing || teacherPhotoProcessing) {
+          return confirm('Kaydedilmemiş ajanda değişiklikleri var. Çıkışta bu cihazdaki kopyalar silinecek. Önce JSON yedeğini indirmek için Vazgeç seçin. Yine de çıkış yapılsın mı?');
+        }
+        return true;
+      });
+      const gate = document.getElementById('agendaAccessGate'); if (gate) gate.hidden = true;
+      document.querySelector('.app')?.removeAttribute('hidden');
+      const frame = els.lessonPlannerFrame;
+      if (frame?.dataset.plannerSrc && !frame.hasAttribute('srcdoc')) frame.src = frame.dataset.plannerSrc;
+      window.dispatchEvent(new Event('kemal-agenda-unlocked'));
+      return true;
+    }
 
     function bindElements() {
       ['newCalendarNoteBtn','calendarComposer','selectedDayTitle','calendarSelectedCount'].forEach(id=>{els[id]=document.getElementById(id);});
@@ -203,6 +304,8 @@
     }
 
     function bindEvents() {
+      bindAgendaDesk();
+      bindBookAssessments();
       document.querySelectorAll(".nav button").forEach((button) => {
         button.addEventListener("click", () => showView(button.dataset.view));
       });
@@ -331,8 +434,9 @@
         input.addEventListener("change", queueManualExamSave);
       });
       window.addEventListener('beforeunload', event => {
+        if (!agendaSessionCurrent()) return;
         flushFormSaves();
-        if (!pendingFormSaves.size && !manualDraftDirty && !localSaveError && !failedPlannerBackup) return;
+        if (!pendingFormSaves.size && !manualDraftDirty && !localSaveError && !failedPlannerBackup && !cloudSync.pending) return;
         event.preventDefault();
         event.returnValue = '';
       });
@@ -468,6 +572,8 @@
     }
 
     function queueFormSave(key, save) {
+      if (!agendaSessionCurrent()) return;
+      try { agendaStorage.setItem(`${STORE_KEY}.dirty`, '1'); } catch {}
       clearTimeout(pendingFormSaves.get(key)?.timer);
       pendingFormSaves.set(key, { save, timer: setTimeout(() => flushFormSave(key), FORM_AUTOSAVE_MS) });
       renderCloudSyncStatus();
@@ -492,9 +598,9 @@
       for (const key of pendingFormSaves.keys()) flushFormSave(key);
     }
 
-    function loadState() {
+    function loadState(empty = false) {
       try {
-        const parsed = JSON.parse(localStorage.getItem(STORE_KEY));
+        const parsed = empty ? null : JSON.parse(agendaStorage.getItem(STORE_KEY));
         if (parsed && Array.isArray(parsed.classes)) return normalizeState(parsed);
       } catch (error) {
         console.warn(error);
@@ -529,9 +635,10 @@
     }
 
     function saveState(options = {}) {
+      if (!agendaSessionCurrent()) return false;
       if (!options.preserveTimestamp) state.updatedAt = new Date().toISOString();
       try {
-        localStorage.setItem(STORE_KEY, JSON.stringify(state));
+        agendaStorage.setItem(STORE_KEY, JSON.stringify(state));
         if (localSaveError && !options.skipCloud && pendingFormSaves.size <= 1) {
           localSaveError = "";
           failedAgendaBackup = null;
@@ -561,6 +668,9 @@
         return;
       }
       window.addEventListener("kemal-user-auth-changed", () => {
+        const current = window.kemalUserAuth.getState?.();
+        if (agendaAccess.started && (!current?.user || current.user.id !== agendaAccess.userId ||
+            (current.profile && !activeTeacher(current)))) { lockAgendaSession(); return; }
         refreshCloudSyncAuth({ silent: true });
       });
       await refreshCloudSyncAuth();
@@ -573,10 +683,12 @@
         const user = authState?.user || null;
         const profile = authState?.profile || {};
         if (!user?.id) {
+          showAgendaGate('Öğrenci bilgilerinizi korumak için onaylı öğretmen hesabınızla giriş yapın.');
           disableCloudSync("Yerel mod", "Giriş yapılmadığı için ajanda verileri yalnızca bu tarayıcıda saklanıyor.");
           return;
         }
         if (profile.role !== "teacher" || profile.active === false || (profile.approval_status && profile.approval_status !== "active")) {
+          showAgendaGate('Bu alan yalnızca onaylı öğretmen hesabıyla açılabilir.');
           disableCloudSync("Yerel mod", "Bulut senkron yalnızca aktif öğretmen hesaplarında çalışır.");
           return;
         }
@@ -592,6 +704,7 @@
         cloudSync.client = window.kemalUserAuth.getClient();
         cloudSync.userId = user.id;
         cloudSync.enabled = true;
+        if (!await startAgendaSession(user)) return;
         setCloudSyncStatus("syncing", "Bulut kontrol ediliyor", "Ajandanızın son bulut kaydı karşılaştırılıyor.");
         await reconcileCloudState(options);
         openLinkedAgendaStudent();
@@ -620,7 +733,7 @@
       try {
         const row = await fetchCloudRow();
         if (userId !== cloudSync.userId || cloudSync.saving || cloudSync.loading) return;
-        const owner = localStorage.getItem(`${STORE_KEY}.owner`);
+        const owner = agendaStorage.getItem(`${STORE_KEY}.owner`);
         if (owner && owner !== cloudSync.userId && localHasMeaningfulAgenda()) {
           cloudSync.ready = false;
           setCloudSyncError('Bu cihazdaki ajanda başka hesaba ait. Yerel kayıt korunuyor; Buluttan Al ile kendi ajandanızı açın.');
@@ -640,9 +753,18 @@
           acceptCloudVersion(row);
           cloudSync.ready = true;
           cloudSync.pending = false;
+          if (!pendingFormSaves.size && !manualDraftDirty && !localSaveError && !failedPlannerBackup) agendaStorage.removeItem(`${STORE_KEY}.dirty`);
+          markAgendaSynced();
           cloudSync.retryCount = 0;
           cloudSync.lastSavedAt = row.updated_at || row.client_updated_at || "";
           setCloudSyncStatus("ready", "Bulut güncel", `Son kayıt: ${formatCloudDate(row.updated_at || row.client_updated_at)} · ${formatBytes(row.storage_bytes || 0)}.`);
+          return;
+        }
+        if (localAgendaHasCleanCloudReceipt(userId)) {
+          if (!await applyCloudRow(row)) return;
+          cloudSync.ready = true;
+          cloudSync.lastLoadedAt = new Date().toISOString();
+          setCloudSyncStatus('ready', 'Buluttan yüklendi', `Güncel ajanda otomatik alındı. Son kayıt: ${formatCloudDate(row.updated_at || row.client_updated_at)}.`);
           return;
         }
         if (localHasMeaningfulAgenda() && cloudSync.rowChecked && cloudSync.rowVersion === row.updated_at) {
@@ -682,7 +804,9 @@
     }
 
     function queueCloudSave() {
+      if (!agendaSessionCurrent()) return;
       cloudSync.pending = true;
+      try { agendaStorage.setItem(`${STORE_KEY}.dirty`, '1'); } catch {}
       if (!cloudSync.enabled || !cloudSync.client || !cloudSync.userId || cloudSync.applyingRemote) return;
       // Edits/deletions made during a slow request need a second snapshot.
       if (cloudSync.saving) { cloudSync.saveAgain = true; return; }
@@ -736,24 +860,24 @@
         let checked = cloudSync.rowChecked;
         let snapshot;
         const ownerKey = `${STORE_KEY}.owner`;
-        const owner = localStorage.getItem(ownerKey);
+        const owner = agendaStorage.getItem(ownerKey);
         if (owner && owner !== userId) throw new Error('Bu cihazdaki ajanda başka hesaba ait. Yerel yedeği aldıktan sonra Buluttan Al ile kendi ajandanızı açın.');
         if (!options.manual && !cloudSync.ready) return false;
         if (options.manual && (!cloudSync.rowChecked || !cloudSync.ready)) {
           const latest = await fetchCloudRow();
           if (userId !== cloudSync.userId || client !== cloudSync.client) return false;
-          if (owner !== localStorage.getItem(ownerKey)) throw new Error("Cihazdaki ajanda hesabı değişti. Yeniden deneyin.");
+          if (owner !== agendaStorage.getItem(ownerKey)) throw new Error("Cihazdaki ajanda hesabı değişti. Yeniden deneyin.");
           if (latest && !cloudSnapshotMatches(latest)) {
             if (!confirm('Cihaz ve bulut ajandaları farklı. Bu cihazdaki sürüm buluttaki sürümün yerine yazılsın mı? İki sürüm de bu cihazda yedeklenecek ve Yedek bölümünden indirilebilecek.')) {
               setCloudSyncError('İşlem iptal edildi. Yerel ve bulut kayıtları değiştirilmedi.');
               return false;
             }
             snapshot = buildCloudSnapshot();
-            const storedAgenda = localStorage.getItem(STORE_KEY);
+            const storedAgenda = agendaStorage.getItem(STORE_KEY);
             await writeCloudRecovery(userId, snapshot, latest);
             if (userId !== cloudSync.userId || client !== cloudSync.client) return false;
             if (JSON.stringify(snapshot) !== JSON.stringify(buildCloudSnapshot()) ||
-                owner !== localStorage.getItem(ownerKey) || storedAgenda !== localStorage.getItem(STORE_KEY)) {
+                owner !== agendaStorage.getItem(ownerKey) || storedAgenda !== agendaStorage.getItem(STORE_KEY)) {
               throw new Error("Yedek alınırken cihazdaki kayıt değişti. Hiçbir bulut kaydı değiştirilmedi; yeniden deneyin.");
             }
           }
@@ -791,6 +915,8 @@
         acceptCloudVersion(result.data);
         cloudSync.ready = true;
         cloudSync.pending = cloudSync.saveAgain;
+        if (!cloudSync.pending && !pendingFormSaves.size && !manualDraftDirty && !localSaveError && !failedPlannerBackup) agendaStorage.removeItem(`${STORE_KEY}.dirty`);
+        if (!cloudSync.pending) markAgendaSynced();
         cloudSync.retryCount = 0;
         cloudSync.lastSavedAt = result.data?.updated_at || new Date().toISOString();
         setCloudSyncStatus("ready", "Buluta kaydedildi", `Son kayıt: ${formatCloudDate(cloudSync.lastSavedAt)} · Veri: ${formatBytes(result.data?.storage_bytes || bytes)}.`);
@@ -833,7 +959,7 @@
         const row = await fetchCloudRow();
         if (userId !== cloudSync.userId) return false;
         if (!row) {
-          const owner = localStorage.getItem(`${STORE_KEY}.owner`);
+          const owner = agendaStorage.getItem(`${STORE_KEY}.owner`);
           if (owner && owner !== userId && localHasMeaningfulAgenda()) {
             cloudSync.ready = false;
             throw new Error("Bu hesapta bulut ajandası bulunamadı. Bu cihazdaki diğer hesaba ait kayıt korunuyor.");
@@ -886,16 +1012,16 @@
       cloudSync.rowChecked = true;
       if (cloudSync.userId) {
         try {
-          localStorage.setItem(`${STORE_KEY}.base.${cloudSync.userId}`, JSON.stringify({ revision: cloudSync.rowVersion }));
-          localStorage.setItem(`${STORE_KEY}.owner`, cloudSync.userId);
+          agendaStorage.setItem(`${STORE_KEY}.base.${cloudSync.userId}`, JSON.stringify({ revision: cloudSync.rowVersion }));
+          agendaStorage.setItem(`${STORE_KEY}.owner`, cloudSync.userId);
         } catch (error) { console.warn('Bulut sürüm bilgisi cihazda saklanamadı.'); }
       }
     }
 
     function restoreCloudVersion(userId) {
       try {
-        if (localStorage.getItem(`${STORE_KEY}.owner`) !== userId) return;
-        const base = JSON.parse(localStorage.getItem(`${STORE_KEY}.base.${userId}`));
+        if (agendaStorage.getItem(`${STORE_KEY}.owner`) !== userId) return;
+        const base = JSON.parse(agendaStorage.getItem(`${STORE_KEY}.base.${userId}`));
         if (base && (typeof base.revision === 'string' || base.revision === null)) {
           cloudSync.rowVersion = base.revision;
           cloudSync.rowChecked = true;
@@ -940,10 +1066,10 @@
       const userId = cloudSync.userId;
       const client = cloudSync.client;
       const ownerKey = `${STORE_KEY}.owner`;
-      const owner = localStorage.getItem(ownerKey);
+      const owner = agendaStorage.getItem(ownerKey);
       const snapshot = buildCloudSnapshot();
-      const storedAgenda = localStorage.getItem(STORE_KEY);
-      const storedPlanner = localStorage.getItem(LESSON_PLANNER_STORE_KEY);
+      const storedAgenda = agendaStorage.getItem(STORE_KEY);
+      const storedPlanner = agendaStorage.getItem(LESSON_PLANNER_STORE_KEY);
       cloudSync.applyingRemote = true;
       try {
         if (localHasMeaningfulAgenda()) {
@@ -951,9 +1077,9 @@
           await writeCloudRecovery(backupOwner, snapshot, backupOwner === userId ? row : null);
         }
         if (userId !== cloudSync.userId || client !== cloudSync.client) return false;
-        if (pendingFormSaves.size || manualDraftDirty || localSaveError || failedPlannerBackup || localStorage.getItem(ownerKey) !== owner ||
-            localStorage.getItem(STORE_KEY) !== storedAgenda ||
-            localStorage.getItem(LESSON_PLANNER_STORE_KEY) !== storedPlanner ||
+        if (pendingFormSaves.size || manualDraftDirty || localSaveError || failedPlannerBackup || agendaStorage.getItem(ownerKey) !== owner ||
+            agendaStorage.getItem(STORE_KEY) !== storedAgenda ||
+            agendaStorage.getItem(LESSON_PLANNER_STORE_KEY) !== storedPlanner ||
             JSON.stringify(snapshot) !== JSON.stringify(buildCloudSnapshot())) {
           throw new Error("Yedek alınırken cihazdaki kayıt değişti. Buluttaki sürüm yüklenmedi; yeniden deneyin.");
         }
@@ -970,6 +1096,8 @@
         renderAll();
         acceptCloudVersion(row);
         cloudSync.pending = false;
+        agendaStorage.removeItem(`${STORE_KEY}.dirty`);
+        markAgendaSynced();
         cloudSync.retryCount = 0;
         return true;
       } finally {
@@ -978,9 +1106,10 @@
     }
 
     function persistCloudDownload(entries) {
+      if (!agendaSessionCurrent()) throw new Error('Ajanda oturumu kapandı.');
       // Free space from smaller replacements before writing larger ones.
       const sizeChange = ([, oldValue, nextValue]) => (nextValue?.length || 0) - (oldValue?.length || 0);
-      const write = (key, value) => value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value);
+      const write = (key, value) => value === null ? agendaStorage.removeItem(key) : agendaStorage.setItem(key, value);
       const applied = [];
       try {
         for (const entry of entries.sort((a, b) => sizeChange(a) - sizeChange(b))) {
@@ -996,6 +1125,20 @@
       }
     }
 
+    function markAgendaSynced() {
+      if (!agendaSessionCurrent() || pendingFormSaves.size || manualDraftDirty) return;
+      try { agendaStorage.setItem(`${STORE_KEY}.synced`, JSON.stringify({ owner: cloudSync.userId, updatedAt: state.updatedAt })); } catch {}
+    }
+
+    function localAgendaHasCleanCloudReceipt(userId) {
+      if (cloudSync.pending || pendingFormSaves.size || manualDraftDirty || localSaveError || failedPlannerBackup ||
+          agendaStorage.getItem(`${STORE_KEY}.dirty`) || agendaStorage.getItem(`${STORE_KEY}.owner`) !== userId) return false;
+      try {
+        const receipt = JSON.parse(agendaStorage.getItem(`${STORE_KEY}.synced`) || 'null');
+        return receipt?.owner === userId && typeof receipt.updatedAt === 'string' && receipt.updatedAt === state.updatedAt;
+      } catch { return false; }
+    }
+
     function buildCloudSnapshot() {
       return {
         agendaState: JSON.parse(JSON.stringify(state)),
@@ -1005,6 +1148,11 @@
 
     function accessCloudRecovery(owner, record) {
       return new Promise((resolve, reject) => {
+        if (!agendaSessionCurrent()) { reject(new Error('Ajanda oturumu kapandı.')); return; }
+        if (window.__KEMAL_AGENDA_DEVICE_STORAGE__) {
+          if (record) volatileRecovery.set(owner, JSON.parse(JSON.stringify(record)));
+          resolve(volatileRecovery.get(owner)); return;
+        }
         if (!owner || !window.indexedDB) { reject(new Error("Kurtarma deposu açılamadı.")); return; }
         const request = window.indexedDB.open("kemal-ogretmen-ajandasi-recovery", 1);
         request.onupgradeneeded = () => request.result.createObjectStore(CLOUD_BACKUP_STORE);
@@ -1191,7 +1339,7 @@
 
     function activeExams() {
       return state.exams
-        .filter((exam) => exam.classId === state.activeClassId)
+        .filter((exam) => exam.classId === state.activeClassId && !isBookAssessment(exam))
         .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
     }
 
@@ -1206,6 +1354,7 @@
       renderAgendaTracking();
       renderStudents();
       renderExams();
+      renderBookAssessments();
       renderManualExamSelectors();
       renderSchedule();
       renderWeeklyPlan();
@@ -1228,7 +1377,7 @@
       const id = query.get('studentId');
       const classId = query.get('classId');
       if (!id || id === openedLinkedStudent || query.get('mobileView') !== 'studentsView') return;
-      if (!cloudSync.userId || localStorage.getItem(`${STORE_KEY}.owner`) !== cloudSync.userId) return;
+      if (!cloudSync.userId || agendaStorage.getItem(`${STORE_KEY}.owner`) !== cloudSync.userId) return;
       const student = state.students.find(item => item.id === id && item.classId === classId);
       if (!student || !state.classes.some(item => item.id === classId)) return;
       state.activeClassId = classId;
@@ -1355,6 +1504,7 @@
     function renderDashboardBriefing(students, exams) {
       const now = new Date();
       const todayKey = dateKey(now);
+      lastDashboardDay = todayKey;
       const todayEvents = [...calendarEventsForDate(todayKey), ...birthdayEventsForDate(todayKey)].sort(sortCalendarEvents);
       renderDashboardWeek(now);
       const upcomingEvents = [];
@@ -1369,6 +1519,14 @@
         const dateDiff = calendarEventDateTime(a)?.getTime() - calendarEventDateTime(b)?.getTime();
         return Number.isFinite(dateDiff) ? dateDiff : 0;
       });
+      const note = document.getElementById('agendaDayNote');
+      if (note) {
+        const first = todayEvents[0];
+        const next = upcomingEvents[0];
+        note.textContent = first
+          ? [first.time, first.title, first.note?.slice(0, 180)].filter(Boolean).join(' · ') + (todayEvents.length > 1 ? `\n+${todayEvents.length - 1} kayıt` : '')
+          : next ? `Bugün kayıt yok.\n${dashboardDateLabel(next.dashboardDate)} · ${next.title}` : 'Bugün takvim kaydı yok.';
+      }
 
       if (els.heroTodayLine) {
         els.heroTodayLine.textContent = now.toLocaleDateString("tr-TR", {
@@ -1441,6 +1599,152 @@
       }).join("");
     }
 
+    function bindAgendaDesk() {
+      const app = document.querySelector('.app');
+      const sidebar = document.getElementById('agendaSidebar');
+      const toggle = document.getElementById('agendaMenuToggle');
+      const pin = document.getElementById('agendaMenuPin');
+      const close = document.getElementById('agendaMenuClose');
+      const backdrop = document.getElementById('agendaMenuBackdrop');
+      const desktop = window.matchMedia?.('(min-width:1021px)');
+      if (desktop && !document.documentElement.classList.contains('kemal-native')) {
+        sidebar.querySelectorAll('.nav [data-view]').forEach(button => { button.title = button.textContent.trim(); });
+        let pinned = agendaPreference('menu-pinned') === 'yes';
+        let open = false;
+        const render = () => {
+          const fixed = desktop.matches && pinned;
+          const drawer = !desktop.matches && open;
+          app.dataset.menuPinned = String(fixed);
+          app.dataset.menuOpen = String(open || fixed);
+          toggle.setAttribute('aria-expanded', String(open || fixed));
+          pin.setAttribute('aria-pressed', String(fixed));
+          pin.title = fixed ? 'Menü sabitlemesini kaldır' : 'Menüyü sabitle';
+          pin.setAttribute('aria-label', pin.title);
+          sidebar.inert = !desktop.matches && !open;
+          backdrop.hidden = !drawer;
+          app.querySelector('main').inert = drawer;
+        };
+        const dismiss = (focus = false) => {
+          open = false;
+          render();
+          if (focus) toggle.focus();
+        };
+        agendaMenu = { afterNavigation: () => dismiss(!desktop.matches && open) };
+        pin.addEventListener('click', () => {
+          pinned = !pinned;
+          setAgendaPreference('menu-pinned', pinned ? 'yes' : 'no');
+          render();
+        });
+        toggle.addEventListener('click', () => {
+          if (desktop.matches && pinned) {
+            pinned = false;
+            setAgendaPreference('menu-pinned', 'no');
+            dismiss();
+            return;
+          }
+          open = !open;
+          render();
+          if (open) (desktop.matches ? pin : close).focus();
+        });
+        sidebar.addEventListener('pointerenter', event => {
+          if (desktop.matches && event.pointerType === 'mouse') { open = true; render(); }
+        });
+        sidebar.addEventListener('pointerleave', () => {
+          if (desktop.matches && !sidebar.contains(document.activeElement)) dismiss();
+        });
+        sidebar.addEventListener('focusin', () => {
+          if (desktop.matches) { open = true; render(); }
+        });
+        sidebar.addEventListener('focusout', event => {
+          if (desktop.matches && !sidebar.contains(event.relatedTarget) && !sidebar.matches(':hover')) dismiss();
+        });
+        close.addEventListener('click', () => dismiss(true));
+        backdrop.addEventListener('click', () => dismiss(true));
+        desktop.addEventListener?.('change', () => dismiss());
+        document.addEventListener('keydown', event => {
+          if (!open || event.defaultPrevented || document.querySelector('dialog[open]')) return;
+          if (event.key === 'Escape') { event.preventDefault(); dismiss(true); return; }
+          if (desktop.matches || event.key !== 'Tab') return;
+          const items = Array.from(sidebar.querySelectorAll('a[href], button:not([disabled])')).filter(item => item.getClientRects().length);
+          if (!items.length) return;
+          if (!sidebar.contains(document.activeElement) || (event.shiftKey ? document.activeElement === items[0] : document.activeElement === items.at(-1))) {
+            event.preventDefault();
+            (event.shiftKey ? items.at(-1) : items[0]).focus();
+          }
+        });
+        render();
+      }
+      document.getElementById('agendaTodayNoteBtn')?.addEventListener('click', () => {
+        showView('calendarView');
+        selectCalendarDate(today());
+      });
+      const city = document.getElementById('agendaWeatherCity');
+      if (!city) return;
+      city.insertAdjacentHTML('beforeend', Object.keys(agendaWeatherCities).sort((a, b) => a.localeCompare(b, 'tr')).map(name =>
+        `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join(''));
+      city.value = agendaPreference('weather-city');
+      city.addEventListener('change', () => {
+        setAgendaPreference('weather-city', city.value);
+        void refreshAgendaWeather(true);
+      });
+      void refreshAgendaWeather(true);
+    }
+
+    function agendaPreference(key) {
+      try { return localStorage.getItem(`kemalOgretmenAjandasi.ui.${key}`) || ''; } catch { return ''; }
+    }
+
+    function setAgendaPreference(key, value) {
+      try { localStorage.setItem(`kemalOgretmenAjandasi.ui.${key}`, value); } catch { /* UI preference only */ }
+    }
+
+    const agendaWeatherCities = {
+      Adana:[37,35.3], Adıyaman:[37.8,38.3], Afyonkarahisar:[38.8,30.5], Ağrı:[39.7,43.1], Aksaray:[38.4,34],
+      Amasya:[40.7,35.8], Ankara:[39.9,32.9], Antalya:[36.9,30.7], Ardahan:[41.1,42.7], Artvin:[41.2,41.8],
+      Aydın:[37.8,27.8], Balıkesir:[39.7,27.9], Bartın:[41.6,32.3], Batman:[37.9,41.1], Bayburt:[40.3,40.2],
+      Bilecik:[40.1,30], Bingöl:[38.9,40.5], Bitlis:[38.4,42.1], Bolu:[40.7,31.6], Burdur:[37.7,30.3],
+      Bursa:[40.2,29.1], Çanakkale:[40.1,26.4], Çankırı:[40.6,33.6], Çorum:[40.6,35], Denizli:[37.8,29.1],
+      Diyarbakır:[37.9,40.2], Düzce:[40.8,31.2], Edirne:[41.7,26.6], Elazığ:[38.7,39.2], Erzincan:[39.7,39.5],
+      Erzurum:[39.9,41.3], Eskişehir:[39.8,30.5], Gaziantep:[37.1,37.4], Giresun:[40.9,38.4], Gümüşhane:[40.5,39.5],
+      Hakkâri:[37.6,43.7], Hatay:[36.2,36.2], Iğdır:[39.9,44.1], Isparta:[37.8,30.6], İstanbul:[41,29],
+      İzmir:[38.4,27.1], Kahramanmaraş:[37.6,36.9], Karabük:[41.2,32.6], Karaman:[37.2,33.2], Kars:[40.6,43.1],
+      Kastamonu:[41.4,33.8], Kayseri:[38.7,35.5], Kırıkkale:[39.8,33.5], Kırklareli:[41.7,27.2], Kırşehir:[39.1,34.2],
+      Kilis:[36.7,37.1], Kocaeli:[40.8,29.9], Konya:[37.9,32.5], Kütahya:[39.4,30], Malatya:[38.4,38.3],
+      Manisa:[38.6,27.4], Mardin:[37.3,40.7], Mersin:[36.8,34.6], Muğla:[37.2,28.4], Muş:[38.7,41.5],
+      Nevşehir:[38.6,34.7], Niğde:[38,34.7], Ordu:[41,37.9], Osmaniye:[37.1,36.2], Rize:[41,40.5],
+      Sakarya:[40.8,30.4], Samsun:[41.3,36.3], Siirt:[37.9,41.9], Sinop:[42,35.2], Sivas:[39.7,37],
+      Şanlıurfa:[37.2,38.8], Şırnak:[37.5,42.5], Tekirdağ:[41,27.5], Tokat:[40.3,36.6], Trabzon:[41,39.7],
+      Tunceli:[39.1,39.5], Uşak:[38.7,29.4], Van:[38.5,43.4], Yalova:[40.7,29.3], Yozgat:[39.8,34.8], Zonguldak:[41.5,31.8]
+    };
+
+    async function refreshAgendaWeather(force = false) {
+      const display = document.getElementById('agendaWeather');
+      const city = document.getElementById('agendaWeatherCity')?.value;
+      if (!display || (!force && (!city || Date.now() - weatherUpdatedAt < 30 * 60000))) return;
+      const request = ++weatherRequest;
+      if (!Object.hasOwn(agendaWeatherCities, city)) { display.textContent = 'Şehir seçilmedi.'; return; }
+      const [lat, lon] = agendaWeatherCities[city];
+      const remote = window.location.protocol === 'file:' || document.documentElement.classList.contains('kemal-native');
+      const origin = remote ? 'https://kemalogretmenim.com.tr' : '';
+      display.textContent = 'Tahmin yükleniyor…';
+      weatherUpdatedAt = Date.now();
+      try {
+        const response = await fetch(`${origin}/.netlify/functions/agenda-weather?lat=${lat}&lon=${lon}`, {
+          credentials: 'omit', signal: AbortSignal.timeout(8000)
+        });
+        if (!response.ok) throw new Error('Forecast unavailable');
+        const forecast = await response.json();
+        if (!Number.isFinite(forecast.temperature)) throw new Error('Temperature unavailable');
+        const symbol = String(forecast.symbol || '');
+        const conditions = /thunder/.test(symbol) ? 'Gök gürültülü' : /snow|sleet/.test(symbol) ? 'Kar veya sulu kar' :
+          /rain/.test(symbol) ? 'Yağmurlu' : /fog/.test(symbol) ? 'Sisli' : /partlycloudy/.test(symbol) ? 'Parçalı bulutlu' :
+            /cloudy/.test(symbol) ? 'Bulutlu' : /clearsky|fair/.test(symbol) ? 'Açık' : '';
+        if (request === weatherRequest) display.textContent = `${Math.round(forecast.temperature)} °C${conditions ? ' · ' + conditions : ''}`;
+      } catch {
+        if (request === weatherRequest) display.textContent = 'Hava durumu alınamadı.';
+      }
+    }
+
     function bindAgendaTracking() {
       if (!els.agendaTaskForm) return;
       els.attendanceDate.value = today();
@@ -1492,12 +1796,12 @@
         select.addEventListener("change", () => updateAttendanceBulkButton());
       }
       try {
-        const preferences = JSON.parse(localStorage.getItem(ATTENDANCE_DISPLAY_KEY) || "{}");
+        const preferences = JSON.parse(agendaStorage.getItem(ATTENDANCE_DISPLAY_KEY) || "{}");
         if (attendanceLayouts.includes(preferences?.layout)) attendanceLayout = preferences.layout;
         els.attendanceSort.value = preferences?.sort === "name" ? "name" : "number";
       } catch { /* The current view still works without browser preferences. */ }
       const changeDisplay = () => {
-        try { localStorage.setItem(ATTENDANCE_DISPLAY_KEY, JSON.stringify({ layout: attendanceLayout, sort: els.attendanceSort.value })); } catch {}
+        try { agendaStorage.setItem(ATTENDANCE_DISPLAY_KEY, JSON.stringify({ layout: attendanceLayout, sort: els.attendanceSort.value })); } catch {}
         renderAgendaTracking();
       };
       document.querySelectorAll("[data-attendance-layout]").forEach(button => button.addEventListener("click", () => {
@@ -4206,6 +4510,7 @@
 
     function queueManualExamSave() {
       manualDraftDirty = true;
+      try { agendaStorage.setItem(`${STORE_KEY}.dirty`, '1'); } catch {}
       if (manualOptical()) {
         clearFormSave('exam');
         els.manualExamStatus.textContent = 'Kaydedilmemiş değişiklikler';
@@ -4951,6 +5256,216 @@
       toast("Sınav silindi.");
     }
 
+    function isBookAssessment(exam) {
+      return exam?.category === 'book' && exam.type === bookAssessmentType;
+    }
+
+    function activeBookAssessments() {
+      return state.exams.filter(exam => exam.classId === state.activeClassId && isBookAssessment(exam))
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)) ||
+          String(b.importedAt || '').localeCompare(String(a.importedAt || '')) || compareFeedbackExams(b, a));
+    }
+
+    function bookAssessmentCounts(questions, correct, wrong) {
+      if (![questions, correct, wrong].every(value => typeof value === 'number' && Number.isSafeInteger(value)) ||
+        questions < 1 || questions > 1000 || correct < 0 || wrong < 0 || correct + wrong > questions) return null;
+      return { d: correct, y: wrong, b: questions - correct - wrong };
+    }
+
+    function bindBookAssessments() {
+      const $ = id => document.getElementById(id);
+      const panel = $('bookAssessmentPanel');
+      const dialog = $('bookAssessmentDialog');
+      if (!panel || !dialog) return;
+      const open = () => {
+        panel.hidden = false;
+        $('openBookAssessments').setAttribute('aria-expanded', 'true');
+        renderBookAssessments();
+        $('bookAssessmentHeading').focus();
+      };
+      $('openBookAssessments').addEventListener('click', () => {
+        if (panel.hidden) open();
+        else { panel.hidden = true; $('openBookAssessments').setAttribute('aria-expanded', 'false'); }
+      });
+      $('agendaBooksShortcut').addEventListener('click', () => { showView('examsView'); open(); });
+      $('addBookAssessment').addEventListener('click', () => openBookAssessmentForm());
+      $('bookStudentFilter').addEventListener('change', renderBookAssessments);
+      $('reportBookMode').addEventListener('change', () => { renderReportOptions(); buildReport(); });
+      $('closeBookAssessment').addEventListener('click', () => dialog.close());
+      dialog.addEventListener('close', () => { bookDraft = null; });
+      $('bookAssessmentForm').addEventListener('input', updateBookAssessmentPreview);
+      $('bookAssessmentForm').addEventListener('submit', event => { event.preventDefault(); saveBookAssessment(); });
+      $('bookAssessmentHistory').addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        if (button.dataset.bookEdit) openBookAssessmentForm(button.dataset.bookEdit);
+        if (button.dataset.bookDelete) {
+          const exam = activeBookAssessments().find(item => item.id === button.dataset.bookDelete);
+          if (exam && confirm('Değerlendirme silinsin mi? Daha önce velilere gönderilen kopyaları Paylaşım Geçmişi’nden geri çekebilirsiniz.')) {
+            const previous = state.exams;
+            state.exams = state.exams.filter(item => item !== exam);
+            if (!saveState()) state.exams = previous;
+            renderBookAssessments();
+            buildReport();
+          }
+        }
+        if (button.dataset.bookShare) {
+          const exam = activeBookAssessments().find(item => item.id === button.dataset.bookShare);
+          if (exam) document.getElementById('familyShareBtn').dispatchEvent(new CustomEvent('agenda-book-share', {
+            detail: { studentId: exam.targetStudentId, examId: exam.id }
+          }));
+        }
+      });
+    }
+
+    function openBookAssessmentForm(id) {
+      const $ = key => document.getElementById(`bookAssessment${key}`);
+      const students = activeStudents();
+      if (!students.length) { toast('Önce sınıfa bir öğrenci ekleyin.'); return; }
+      const exam = id && activeBookAssessments().find(item => item.id === id);
+      if (id && !exam) return;
+      const filter = document.getElementById('bookStudentFilter').value;
+      const total = exam?.results?.[exam.targetStudentId]?.total;
+      bookDraft = { id, classId: state.activeClassId, owner: cloudSync.userId };
+      $('Student').innerHTML = students.map(student => `<option value="${escapeHtml(student.id)}">${escapeHtml(fullName(student))}</option>`).join('');
+      $('Student').value = exam?.targetStudentId || filter || students[0].id;
+      $('Student').disabled = !!exam;
+      $('Date').value = exam?.date || today();
+      $('Name').value = exam?.name || '';
+      $('Questions').value = total?.questionCount ?? '';
+      $('Correct').value = total?.d ?? '';
+      $('Wrong').value = total?.y ?? '';
+      $('Include').checked = exam?.includeInAcademic === true;
+      $('DialogTitle').textContent = exam ? 'Kitap Değerlendirmesini Düzenle' : 'Yeni Kitap Değerlendirmesi';
+      updateBookAssessmentPreview();
+      $('Dialog').showModal();
+      $('Name').focus();
+    }
+
+    function bookCountsFromForm() {
+      const fields = ['Questions', 'Correct', 'Wrong'].map(key => document.getElementById(`bookAssessment${key}`).value);
+      return fields.some(value => value.trim() === '') ? null : bookAssessmentCounts(...fields.map(Number));
+    }
+
+    function updateBookAssessmentPreview() {
+      const counts = bookCountsFromForm();
+      document.getElementById('bookAssessmentPreview').textContent = counts
+        ? `${counts.b} boş · ${formatPercent(100 * counts.d / (counts.d + counts.y + counts.b))} başarı`
+        : 'Doğru ve yanlış toplamı soru sayısını aşamaz.';
+    }
+
+    function saveBookAssessment() {
+      const $ = key => document.getElementById(`bookAssessment${key}`);
+      if (bookDraft?.classId !== state.activeClassId || bookDraft?.owner !== cloudSync.userId) { toast('Sınıf veya hesap değişti. Formu yeniden açın.'); return; }
+      const student = activeStudents().find(item => item.id === $('Student').value);
+      const existing = bookDraft.id && activeBookAssessments().find(item => item.id === bookDraft.id);
+      const date = $('Date').value;
+      const counts = bookCountsFromForm();
+      const name = $('Name').value.trim();
+      if (!student || (bookDraft.id && (!existing || existing.targetStudentId !== student.id)) || !name || name.length > 160 || !parseDateValue(date) || !counts) {
+        toast('Kitap adını, tarihi ve geçerli soru sayılarını kontrol edin.');
+        return;
+      }
+      const result = makeResult({ [bookSubject]: counts }, { maxScore: 100 });
+      const exam = {
+        ...existing, id: existing?.id || uid('book'), classId: state.activeClassId, name, date,
+        type: bookAssessmentType, category: 'book', targetStudentId: student.id, includeInAcademic: $('Include').checked,
+        sourceFile: bookAssessmentType, subjects: [bookSubject], results: { [student.id]: result },
+        scoring: normalizeScoringOptions({ maxScore: 100 }), showRankings: false, scope: 'class',
+        importedAt: existing?.importedAt || new Date().toISOString(), updatedAt: new Date().toISOString()
+      };
+      const previous = state.exams;
+      state.exams = existing ? previous.map(item => item === existing ? exam : item) : [...previous, exam];
+      if (!saveState()) { state.exams = previous; return; }
+      $('Dialog').close();
+      document.getElementById('bookStudentFilter').value = student.id;
+      renderBookAssessments();
+      buildReport();
+      toast('Kitap değerlendirmesi kaydedildi.');
+    }
+
+    function bookHistory(studentId, includedOnly = false) {
+      return activeBookAssessments().filter(exam => exam.targetStudentId === studentId &&
+        isFiniteNumber(exam.results?.[studentId]?.total?.percent) && (!includedOnly || exam.includeInAcademic === true)).reverse();
+    }
+
+    function reportBookMode() {
+      return document.getElementById('reportBookMode')?.value || 'academic';
+    }
+
+    function selectedExamsForFamily() {
+      const mode = els.reportType.value === 'academic' ? reportBookMode() : 'academic';
+      const ids = mode === 'books' ? [] : selectedExamSet().map(exam => exam.id);
+      if (mode !== 'academic') {
+        const student = els.reportStudent.value;
+        ids.push(...activeBookAssessments().filter(exam =>
+          (student === '__all__' || exam.targetStudentId === student) && (mode === 'books' || exam.includeInAcademic === true)).map(exam => exam.id));
+      }
+      return ids;
+    }
+
+    function bookProgressChart(exams, studentId) {
+      const points = exams.map((exam, index) => {
+        const percent = clampPercent(exam.results[studentId].total.percent);
+        return { x: exams.length === 1 ? 189 : 38 + index * 302 / (exams.length - 1), y: 112 - 94 * percent / 100, exam, index };
+      });
+      return `<div class="book-trend"><svg viewBox="0 0 356 136" role="img" aria-label="Kitap değerlendirmelerinde başarı yüzdesinin tarihe göre değişimi">
+        ${[0,25,50,75,100].map(percent => {
+          const y = 112 - 94 * percent / 100;
+          return `<path d="M38 ${y}H340" stroke="#dce6ec"/><text x="33" y="${y + 4}" text-anchor="end" fill="#415565" font-size="13">%${percent}</text>`;
+        }).join('')}
+        <polyline fill="none" stroke="#187667" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${points.map(p => `${p.x},${p.y}`).join(' ')}"/>
+        ${points.map(p => `<circle cx="${p.x}" cy="${p.y}" r="4.5" fill="#187667" stroke="#fff" stroke-width="1.5"><title>${escapeHtml(p.exam.name)} · ${formatDate(p.exam.date)} · ${formatPercent(p.exam.results[studentId].total.percent)}</title></circle><text x="${p.x}" y="129" text-anchor="middle" font-size="13" fill="#415565">${p.index + 1}</text>`).join('')}
+        </svg></div>`;
+    }
+
+    function bookReportSections(exams, studentId, academicPercent) {
+      const latest = exams.at(-1).results[studentId].total;
+      const previous = exams.at(-2)?.results?.[studentId]?.total;
+      const delta = previous ? latest.percent - previous.percent : null;
+      const trend = delta === null ? 'Bu ilk kayıt; değişimi izlemek için bir sonraki değerlendirmeyi bekleyelim.' :
+        Math.abs(delta) < 0.05 ? 'Son iki kitapta başarı yüzdesi aynı düzeyde.' :
+          `Bir önceki kitaba göre ${formatNumber(Math.abs(delta))} yüzde puan ${delta > 0 ? 'artış' : 'düşüş'} var.`;
+      const focus = latest.d === latest.questionCount ? 'Bir sonraki kitapta da cevabını metinden bir örnekle desteklemesini isteyebilirsiniz.' :
+        latest.b > latest.y ? 'Bir sonraki kitapta önce kısa ve net soruları yanıtlayıp sonra boş kalanlara dönmeyi deneyebilir.' :
+          'Bir sonraki okumada yanlış cevaplardan birini seçip doğrusunu metindeki bir ipucuyla birlikte bulabilirsiniz.';
+      const bridge = !isFiniteNumber(academicPercent) ? '' : latest.percent >= academicPercent + 15 ?
+        'Kitap sorularında iyi giden yöntemi ders sorularında da deneyebilirsiniz: önce soruyu kendi sözleriyle anlatsın, sonra yanıtını gerekçelendirsin.' :
+        latest.percent <= academicPercent - 15 ?
+          'Bu hafta ders tekrarının yanı sıra kısa bir okuma bölümü seçip metne bakarak bir soruya cevap vermesini isteyebilirsiniz.' : '';
+      return Array.from({ length: Math.ceil(exams.length / 12) }, (_, index) => {
+        const group = exams.slice(index * 12, (index + 1) * 12);
+        const last = (index + 1) * 12 >= exams.length;
+        return `<section data-book-section><h3 class="report-section-title">Kitap Gelişimi${exams.length > 12 ? ` · ${index + 1}` : ''}</h3>
+          ${bookProgressChart(group, studentId)}<div class="book-report-table"><table class="report-table"><thead><tr><th>Kitap / Tarih</th><th>Soru</th><th>D</th><th>Y</th><th>B</th><th>Başarı</th></tr></thead><tbody>
+          ${group.map((exam, i) => {
+            const t = exam.results[studentId].total;
+            return `<tr><td><strong>${i + 1}. ${escapeHtml(exam.name)}</strong><br><small>${formatDate(exam.date)}</small></td><td>${t.questionCount}</td><td>${t.d}</td><td>${t.y}</td><td>${t.b}</td><td>${formatPercent(t.percent)}</td></tr>`;
+          }).join('')}</tbody></table></div>
+          ${last ? `<div class="book-report-feedback"><h4>${isFiniteNumber(academicPercent) ? 'Akademik ve Okuma Dönütü' : 'Okuma Dönütü'}</h4>
+          <p>${isFiniteNumber(academicPercent) ? `Seçili akademik sınavlarda başarı ${formatPercent(academicPercent)}, son kitap değerlendirmesinde ${formatPercent(latest.percent)}. İki sonuç ayrı hesaplandı. ` : `Son kitapta başarı ${formatPercent(latest.percent)}. `}${trend} ${bridge || focus}</p></div>` : ''}
+        </section>`;
+      }).join('');
+    }
+
+    function renderBookAssessments() {
+      const filter = document.getElementById('bookStudentFilter');
+      const history = document.getElementById('bookAssessmentHistory');
+      if (!filter || !history) return;
+      const previous = filter.value;
+      const students = activeStudents();
+      filter.innerHTML = students.map(student => `<option value="${escapeHtml(student.id)}">${escapeHtml(fullName(student))}</option>`).join('');
+      if (students.some(student => student.id === previous)) filter.value = previous;
+      const exams = bookHistory(filter.value);
+      history.innerHTML = exams.length ? bookProgressChart(exams.slice(-12), filter.value) + exams.slice().reverse().map(exam => {
+        const result = exam.results[filter.value].total;
+        return `<div class="exam-row"><div><h4>${escapeHtml(exam.name)}</h4><p>${formatDate(exam.date)} · ${result.d} doğru / ${result.y} yanlış / ${result.b} boş · ${formatPercent(result.percent)}${exam.includeInAcademic ? ' · Karneye dahil' : ''}</p></div>
+          <div class="actions"><button class="ghost-btn" type="button" data-book-edit="${escapeHtml(exam.id)}">Düzenle</button>
+          <button class="ghost-btn" type="button" data-book-share="${escapeHtml(exam.id)}">Veliyle Paylaş</button>
+          <button class="danger-btn" type="button" data-book-delete="${escapeHtml(exam.id)}">Sil</button></div></div>`;
+      }).join('') : `<div class="empty">${students.length ? 'Bu öğrencinin kitap değerlendirmesi yok.' : 'Bu sınıfta öğrenci yok.'}</div>`;
+    }
+
     function activeScheduleItems() {
       return (state.scheduleItems || []).filter((item) => item.classId === state.activeClassId);
     }
@@ -5595,18 +6110,26 @@
     function renderTopClock() {
       if (!els.topClockTime || !els.topClockDate) return;
       const now = new Date();
-      els.topClockTime.textContent = now.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
-      els.topClockDate.textContent = now.toLocaleDateString("tr-TR", {
+      const time = now.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+      const date = now.toLocaleDateString("tr-TR", {
         weekday: "long",
         day: "2-digit",
         month: "long",
         year: "numeric"
       });
+      els.topClockTime.textContent = time;
+      els.topClockDate.textContent = date;
+      const morning = document.getElementById('agendaMorningTime');
+      if (morning) { morning.textContent = time; document.getElementById('agendaMorningDate').textContent = date; }
     }
 
     function startClock() {
       if (clockTimer) return;
-      clockTimer = setInterval(() => { renderTopClock(); checkAutomaticLessonWeek(); }, 30000);
+      clockTimer = setInterval(() => {
+        renderTopClock(); checkAutomaticLessonWeek();
+        if (today() !== lastDashboardDay) renderDashboard();
+        if (document.body.dataset.agendaView === 'dashboardView') void refreshAgendaWeather();
+      }, 30000);
       window.addEventListener('focus', checkAutomaticLessonWeek);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAutomaticLessonWeek(); });
     }
@@ -5665,6 +6188,7 @@
     }
 
     function handleLessonPlannerMessage(event) {
+      if (!agendaSessionCurrent()) return;
       if (event.source !== els.lessonPlannerFrame?.contentWindow || event.origin !== window.location.origin) return;
       const data = event.data || {};
       if(data.type==='kemal-lesson-planner-height') {
@@ -5832,7 +6356,7 @@
       const tools = window.KemalAgendaHolidays;
       if (!tools || !tools.validDate(key)) return [];
       let raw;
-      try { raw = localStorage.getItem(LESSON_PLANNER_STORE_KEY); } catch { raw = null; }
+      try { raw = agendaStorage.getItem(LESSON_PLANNER_STORE_KEY); } catch { raw = null; }
       if (raw !== holidayPlannerCache.raw) {
         let planner;
         try { planner = JSON.parse(raw); } catch { planner = null; }
@@ -6278,18 +6802,21 @@
     function renderReportOptions() {
       const type = els.reportType?.value || "academic";
       const usesAcademicSelectors = ['academic', 'comparison', 'classAnalysis'].includes(type);
+      const bookOptions = document.getElementById('reportBookOptions');
+      if (bookOptions) bookOptions.hidden = type !== 'academic';
+      const onlyBooks = type === 'academic' && reportBookMode() === 'books';
       if (els.classAnalysisOptions) els.classAnalysisOptions.hidden = type !== 'classAnalysis';
-      if (els.reportSubjectOptions) els.reportSubjectOptions.hidden = !usesAcademicSelectors;
-      if (els.analysisOverview) els.analysisOverview.hidden = !usesAcademicSelectors;
+      if (els.reportSubjectOptions) els.reportSubjectOptions.hidden = !usesAcademicSelectors || onlyBooks;
+      if (els.analysisOverview) els.analysisOverview.hidden = !usesAcademicSelectors || onlyBooks;
       els.refreshReportBtn.textContent = type === 'classAnalysis' ? 'Analizi Oluştur' : type === 'rankingList' ? 'Listeyi Oluştur' : 'Karneyi Oluştur';
-      els.downloadAnalysisExcelBtn.style.display = usesAcademicSelectors ? '' : 'none';
+      els.downloadAnalysisExcelBtn.style.display = usesAcademicSelectors && !onlyBooks ? '' : 'none';
       els.shareWhatsappBtn.style.display = ['classAnalysis', 'rankingList'].includes(type) ? 'none' : '';
       document.querySelectorAll('[data-report-mode]').forEach(button => {button.setAttribute('aria-selected',String(button.dataset.reportMode === type));});
-      els.reportExamPicker.hidden = !usesAcademicSelectors || els.reportExam.value !== '__selected__';
+      els.reportExamPicker.hidden = !usesAcademicSelectors || onlyBooks || els.reportExam.value !== '__selected__';
       document.querySelectorAll(".report-option-panel").forEach((panel) => panel.classList.remove("active"));
       [els.reportStudent, els.reportExam, els.subjectPicker].forEach((element) => {
         const field = element?.closest(".field");
-        if (field) field.style.display = usesAcademicSelectors ? "" : "none";
+        if (field) field.style.display = usesAcademicSelectors && (!onlyBooks || element === els.reportStudent) ? "" : "none";
       });
       if (type === 'classAnalysis') els.reportStudent.closest('.field').style.display = 'none';
       if (type === "classList") els.classListOptions.classList.add("active");
@@ -7181,6 +7708,7 @@
     function buildReport() {
       const type = els.reportType?.value || "academic";
       if (els.reportTopicBtn) els.reportTopicBtn.hidden = !['academic', 'comparison'].includes(type) ||
+        (type === 'academic' && reportBookMode() === 'books') ||
         !reportTopicExams(els.reportStudent.value, selectedExamSet()).length;
       renderAnalysisOverview();
       if (type === 'classAnalysis') return buildClassAnalysisReport();
@@ -7190,7 +7718,7 @@
       if (type === "studentSummary") return buildStudentSummaryReport();
       const students = els.reportStudent.value === '__all__' ? activeStudents() : activeStudents().filter(student => student.id === els.reportStudent.value);
       els.reportCard.className = 'report-card';
-      if (!students.length || !selectedExamSet().length) {
+      if (!students.length || (!selectedExamSet().length && !(type === 'academic' && reportBookMode() !== 'academic'))) {
         els.reportCard.innerHTML = `<div class="empty">Karne için öğrenci ve en az bir sınav seçin.</div>`;
         return;
       }
@@ -7349,7 +7877,13 @@
     function academicReportHtml(student) {
       const subjects = selectedSubjects();
       const exams = selectedExamSet().filter(exam => projectReportResult(exam, exam.results?.[student.id], subjects));
-      if (!exams.length) return `<div class="empty">${escapeHtml(fullName(student))}: seçili sınavlarda kayıtlı sonuç yok.</div>`;
+      const mode = reportBookMode();
+      const books = mode === 'academic' ? [] : bookHistory(student.id, mode === 'combined');
+      if (mode === 'books' || !exams.length) {
+        if (!books.length) return `<div class="empty">${escapeHtml(fullName(student))}: ${mode === 'academic' ? 'seçili sınavlarda kayıtlı sonuç yok.' : 'bu karneye eklenebilecek kitap sonucu yok.'}</div>`;
+        return `<div class="report-header"><div><h2>${escapeHtml(fullName(student))}</h2><p>Kitap Gelişim Karnesi · ${escapeHtml(activeClass()?.name || '')}</p></div><div class="report-photo">${avatarHtml(student)}</div></div>
+          ${bookReportSections(books, student.id)}${reportFooterHtml()}`;
+      }
 
       const report = aggregateStudentReport(student.id, exams, subjects);
       const currentClass = activeClass();
@@ -7458,6 +7992,7 @@
           </table>
         </div>
         ${feedback}
+        ${books.length ? bookReportSections(books, student.id, report.total.percent) : ''}
         ${reportFooterHtml()}
       `;
     }
@@ -8132,7 +8667,7 @@
     }
 
     function studentReportExportPages(report) {
-      const sections = report.querySelectorAll('[data-comparison-section], [data-feedback-section]');
+      const sections = report.querySelectorAll('[data-comparison-section], [data-feedback-section], [data-book-section]');
       if (!sections.length) return [report];
       const hasComparison = Boolean(report.querySelector('[data-comparison-section]'));
       const content = [];
@@ -8155,9 +8690,9 @@
         }
       });
       const pages = [];
-      if (!hasComparison) {
+      if (!hasComparison && report.querySelector('.report-kpis')) {
         const overview = report.cloneNode(true);
-        overview.querySelectorAll('[data-feedback-section], .report-footer').forEach(node => node.remove());
+        overview.querySelectorAll('[data-feedback-section], [data-book-section], .report-footer').forEach(node => node.remove());
         pages.push(overview);
       }
       content.forEach((section, index) => {
@@ -8186,6 +8721,7 @@
       const student = activeStudents().find((item) => item.id === els.reportStudent.value);
       const reportOwner = els.reportStudent.value === '__all__' ? activeClass()?.name || 'sinif' : fullName(student || {});
       if (type === "comparison") return `${reportOwner}-karsilastirmali-karne`;
+      if (type === 'academic' && reportBookMode() === 'books') return `${reportOwner}-kitap-gelisim-karnesi`;
       const exam = state.exams.find((item) => item.id === els.reportExam.value);
       const filter = { __selected__: 'secili-sinavlar', __trials__: 'tum-denemeler' }[els.reportExam.value];
       return `${reportOwner}-${exam?.name || filter || 'tum-sinavlar'}`;
@@ -8228,7 +8764,7 @@
 
     function readLessonPlannerBackup() {
       try {
-        const raw = localStorage.getItem(LESSON_PLANNER_STORE_KEY);
+        const raw = agendaStorage.getItem(LESSON_PLANNER_STORE_KEY);
         return raw ? JSON.parse(raw) : null;
       } catch (error) {
         console.warn(error);
@@ -8237,9 +8773,10 @@
     }
 
     function restoreLessonPlannerBackup(data) {
+      if (!agendaSessionCurrent()) return;
       if (!data) return;
       try {
-        localStorage.setItem(LESSON_PLANNER_STORE_KEY, JSON.stringify(data));
+        agendaStorage.setItem(LESSON_PLANNER_STORE_KEY, JSON.stringify(data));
         failedPlannerBackup = null;
         notifyPlannerRestored(data);
       } catch (error) {
@@ -8276,8 +8813,8 @@
           const next = normalizeState(imported);
           ensureAgendaClass(next);
           next.updatedAt = new Date().toISOString();
-          const entries = [[STORE_KEY, localStorage.getItem(STORE_KEY), JSON.stringify(next)]];
-          if (lessonPlannerBackup) entries.push([LESSON_PLANNER_STORE_KEY, localStorage.getItem(LESSON_PLANNER_STORE_KEY), JSON.stringify(lessonPlannerBackup)]);
+          const entries = [[STORE_KEY, agendaStorage.getItem(STORE_KEY), JSON.stringify(next)]];
+          if (lessonPlannerBackup) entries.push([LESSON_PLANNER_STORE_KEY, agendaStorage.getItem(LESSON_PLANNER_STORE_KEY), JSON.stringify(lessonPlannerBackup)]);
           persistCloudDownload(entries);
           state = next;
           if (lessonPlannerBackup) notifyPlannerRestored(lessonPlannerBackup);
@@ -8294,7 +8831,7 @@
 
     function clearAllData() {
       if (!confirm("Tarayıcıdaki tüm ajanda verisi silinsin mi? Önce yedek aldığınızdan emin olun.")) return;
-      localStorage.removeItem(STORE_KEY);
+      agendaStorage.removeItem(STORE_KEY);
       state = loadState();
       ensureInitialClass();
       renderAll();
@@ -8306,6 +8843,7 @@
       flushFormSaves();
       const changed = document.body.dataset.agendaView !== viewId;
       document.body.dataset.agendaView=viewId;
+      agendaMenu?.afterNavigation();
       document.querySelectorAll(".content-view").forEach((view) => view.classList.toggle("active", view.id === viewId));
       document.querySelectorAll(".nav button").forEach((button) => {
         const active = button.dataset.view === viewId;
@@ -8321,6 +8859,7 @@
         syncLessonPlannerFrame();
       }
       if (viewId === "weeklyPlanView") renderWeeklyPlan();
+      if (viewId === "dashboardView") void refreshAgendaWeather();
       if (changed) window.scrollTo?.({ top: 0, behavior: "instant" });
     }
 

@@ -60,13 +60,18 @@
     { id: 'penguin', name: 'Penguen', file: 'penguen.png', detail: 'Yüzgeçleriyle çevikçe yüzer', size: 148 },
     { id: 'mermaid', name: 'Deniz kızı', file: 'deniz-kizi.png', detail: 'Masal dostumuz sevinince el sallar ve öpücük gönderir', size: 184 },
     { id: 'piriltop', name: 'Pırıltop', file: 'piriltop.png', detail: 'Hayalî sedef balığı sevinince renkli parıltılar saçar', size: 138 },
+    { id: 'blobfish', name: 'Damla balığı', file: 'damla-baligi.png', detail: 'Referans fotoğraftan esinlenen, yumuşak burunlu sakin dost', size: 143 },
+    { id: 'cloudlet', name: 'Bulutçuk', file: 'bulutcuk.png', detail: 'Bulut yüzgeçli özgün masal balığı, sevinince baloncuklar çıkarır', size: 130 },
     { id: 'spongebob', name: 'SüngerBob', file: 'sungerbob.png', detail: 'Akvaryumun neşeli sünger dostu', size: 152, unlockAt: 100, category: 'character' },
     { id: 'patrick', name: 'Patrick', file: 'patrick.png', detail: 'Gülümseyen pembe denizyıldızı', size: 148, unlockAt: 100, category: 'character' },
     { id: 'mrkrabs', name: 'Bay Yengeç', file: 'bay-yengec.png', detail: 'Kıskaçlarıyla neşeyle selam verir', size: 150, unlockAt: 100, category: 'character' },
     { id: 'plankton', name: 'Plankton', file: 'plankton.svg', detail: 'Antenlerini oynatır, sevinince küçük bir zafer dansı yapar', size: 110, unlockAt: 100, category: 'character' },
     { id: 'gary', name: 'Gary · Salyangoz', file: 'gary.svg', detail: 'Kabuklu dostumuz gözlerini uzatıp baloncuklarla selam verir', size: 136, unlockAt: 100, category: 'character' },
     { id: 'squidward', name: 'Squidward', file: 'squidward.svg', detail: 'Kollarını ve ayaklarını oynatır, sevinince zarifçe dans eder', size: 152, unlockAt: 100, category: 'character' },
-    { id: 'sandy', name: 'Sandy', file: 'sandy.svg', detail: 'Kasklı sincap dostumuz sevinince zıplar ve el sallar', size: 154, unlockAt: 100, category: 'character' }
+    { id: 'sandy', name: 'Sandy', file: 'sandy.svg', detail: 'Kasklı sincap dostumuz sevinince zıplar ve el sallar', size: 154, unlockAt: 100, category: 'character' },
+    { id: 'captainotter', name: 'Kaptan Köpük', file: 'kaptan-kopuk.png', detail: 'Özgün deniz samuru kaptanımız sevinince patilerini çırpar', size: 151, unlockAt: 100, category: 'character' },
+    { id: 'coralchef', name: 'Mercan Şef', file: 'mercan-sef.png', detail: 'Özgün ahtapot şefimiz kollarıyla neşeli bir dans yapar', size: 148, unlockAt: 100, category: 'character' },
+    { id: 'pearljelly', name: 'İnci Perisi', file: 'inci-perisi.png', detail: 'Özgün denizanası dostumuz sevinince inci gibi ışıldar', size: 139, unlockAt: 100, category: 'character' }
   ];
   const THEMES = [
     { id: 'reef', name: 'Mercan resifi', file: 'mercan-resifi.jpg', description: 'Güneşli, turkuaz bir dünya' },
@@ -87,10 +92,10 @@
   const validScore = value => typeof value==='number' && validPoints(Math.abs(value));
   const taskPoints = task => task.points === undefined ? 1 : task.points;
   const MAX_BEHAVIORS = 100;
-  const SPECIES_CATALOG_VERSION = 5;
+  const SPECIES_CATALOG_VERSION = 6;
   const MAX_DAILY_TASKS = 2000;
   function newClass(name = 'Sınıfım') {
-    return { id: uid(), name: clean(name), theme: 'reef', seasonStartedOn: dayKey(), seasons: [], customization:Cosmetics.config(), students: [], tasks: ['Kitabımı okudum', 'Ödevimi tamamladım', 'Sorumluluğumu yerine getirdim'].map(title => ({ id: uid(), title, icon: '', points: 1 })) };
+    return { id: uid(), name: clean(name), theme: 'reef', seasonStartedOn: dayKey(), seasons: [], familyCustomization:false, customization:Cosmetics.config(), students: [], tasks: ['Kitabımı okudum', 'Ödevimi tamamladım', 'Sorumluluğumu yerine getirdim'].map(title => ({ id: uid(), title, icon: '', points: 1 })) };
   }
   function newStudent(name, kind = 'clown') {
     const chosen=species(kind).unlockAt ? 'clown' : species(kind).id;
@@ -394,7 +399,7 @@
       cls.students = c.students.map(s => {
         if (!s || !clean(s.name) || !s.days || typeof s.days !== 'object' || Array.isArray(s.days) || Object.keys(s.days).length > 4000 || !Array.isArray(s.feeds) || s.feeds.length > 80000) throw new Error('Öğrenci kaydı geçersiz.');
         const student = { id: identifier(s.id), name: clean(s.name), species: species(s.species).id, cosmetics:Cosmetics.normalize(s.cosmetics,s.species), days: {}, feeds: [] };
-        if([2,3,4,SPECIES_CATALOG_VERSION].includes(s.speciesCatalogVersion))student.speciesCatalogVersion=s.speciesCatalogVersion;
+        if([2,3,4,5,SPECIES_CATALOG_VERSION].includes(s.speciesCatalogVersion))student.speciesCatalogVersion=s.speciesCatalogVersion;
         if(s.agendaStudentId===null || validAgendaStudentId(s.agendaStudentId))student.agendaStudentId=s.agendaStudentId;
         if(s.birthday != null) {
           if(!validBirthday(s.birthday)) throw new Error('Doğum günü için geçerli bir gün ve ay girin.');
@@ -453,13 +458,14 @@
       if(c.teacher !== undefined) {
         if (!c.teacher || !clean(c.teacher.name) || typeof c.teacher.enabled !== 'boolean') throw new Error('Öğretmen balığı kaydı geçersiz.');
         cls.teacher = {name:clean(c.teacher.name), species:species(c.teacher.species).id, enabled:c.teacher.enabled};
-        if([2,3,4,SPECIES_CATALOG_VERSION].includes(c.teacher.speciesCatalogVersion))cls.teacher.speciesCatalogVersion=c.teacher.speciesCatalogVersion;
+        if([2,3,4,5,SPECIES_CATALOG_VERSION].includes(c.teacher.speciesCatalogVersion))cls.teacher.speciesCatalogVersion=c.teacher.speciesCatalogVersion;
       }
       if(c.goal !== undefined) cls.goal = validateGoal(c.goal);
       if(c.reefCollection!==undefined)cls.reefCollection=Reef.validate(c.reefCollection);
       if(cls.goal?.reefId&&cls.reefCollection?.id!==cls.goal.reefId)throw Error('Resif koleksiyonu ve hedefi eşleşmiyor.');
       if(c.newspaper!==undefined)cls.newspaper=Newspaper.validate(c.newspaper,cls.students.map(s=>s.id));
       cls.customization=Cosmetics.config(c.customization);
+      cls.familyCustomization=c.familyCustomization===true;
       return cls;
     });
     return { version: 1, classes, activeClassId: classes.some(c => c.id === raw.activeClassId) ? raw.activeClassId : classes[0].id, settings: settingsOf(raw.settings) };

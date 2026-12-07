@@ -244,7 +244,7 @@ test('every selectable creature ships lightweight transparent artwork with a ras
   assert.equal(data.toString('ascii',8,12),'WEBP',s.id);
   assert.ok(data.length<120000,s.id+' transfer budget');
  }
- // Two more <100 KB portraits; the larger greeting sheet loads only when a
+ // New <100 KB portraits; the larger greeting sheet loads only when a
  // mermaid is actually in the scene and is shared by every mermaid there.
- assert.ok(bytes<3400000,'complete catalogue transfer budget');
+ assert.ok(bytes<3700000,'complete catalogue transfer budget');
 });

@@ -14,12 +14,107 @@
   var authRefreshTimer = 0;
   var activityTimer = 0;
   var lastActivityTick = 0;
+  var refreshPromise = null;
+  var refreshEpoch = 0;
+  var profileVerifiedAt = 0;
+  var recoveryTimer = 0;
+  var recoveryAttempts = 0;
+  var lastRecovery = 0;
+  var PROFILE_RECHECK_MS = 60000;
+  var RECOVERY_DELAYS = [3000, 10000, 30000];
+  var AGENDA_EXIT_KEY = 'kemal.agenda.session-ended.v1';
+  var signOutGuards = new Set();
+  var agendaCleanup = Promise.resolve();
+  var signOutPromise = null;
   var state = {
     ready: false,
     session: null,
     user: null,
     profile: null,
   };
+
+  function agendaDeviceKey(key) {
+    return /^(kemalOgretmenAjandasi\.v1(?:\.|$)|ogretmen_plan_v2$|kemal\.mobile\.(?:agenda\.|account\.))/.test(key) ||
+      /^(kemal_exam_admin_karne_result_v1|kemal_hizli_okuma_karne_result_v1|kemal_okuma_karne_selected_result_v1)$/.test(key) ||
+      /^okuma_(?:metin|kullanici|sure_sn|wpm|cevaplar|attempt_id|son_oturum|secili_akis|karne_|baslangic_tarihi)/.test(key);
+  }
+
+  function clearAgendaStorage(storage) {
+    if (!storage) return;
+    var keys = [];
+    for (var i = 0; i < storage.length; i++) {
+      var key = storage.key(i);
+      if (key && agendaDeviceKey(key)) keys.push(key);
+    }
+    keys.forEach(function(key) {
+      storage.removeItem(key);
+      if (storage.getItem(key) !== null) throw new Error('Cihazdaki ajanda kopyası temizlenemedi.');
+    });
+  }
+
+  function agendaHasUnconfirmedEdits() {
+    var storage = window.localStorage;
+    if (!storage) return false;
+    if (storage.getItem('kemalOgretmenAjandasi.v1.dirty')) return true;
+    var raw = storage.getItem('kemalOgretmenAjandasi.v1');
+    if (!raw && !storage.getItem('ogretmen_plan_v2')) return false;
+    try {
+      var receipt = JSON.parse(storage.getItem('kemalOgretmenAjandasi.v1.synced') || 'null');
+      var document = JSON.parse(raw || 'null');
+      return !receipt || receipt.owner !== storage.getItem('kemalOgretmenAjandasi.v1.owner') || receipt.updatedAt !== document?.updatedAt;
+    } catch { return true; }
+  }
+
+  function clearAgendaRecovery() {
+    if (!window.indexedDB) return Promise.resolve();
+    return new Promise(function(resolve, reject) {
+      var request = window.indexedDB.deleteDatabase('kemal-ogretmen-ajandasi-recovery');
+      var timer = window.setTimeout(function() { reject(new Error('Ajanda yedeği temizlenemedi. Açık ajanda sekmelerini kapatıp yeniden çıkış yapın.')); }, 5000);
+      request.onsuccess = function() { window.clearTimeout(timer); resolve(); };
+      request.onerror = function() { window.clearTimeout(timer); reject(new Error('Ajanda yedeği temizlenemedi.')); };
+      // Open agenda connections close themselves on versionchange. Do not
+      // report a blocked deletion as a successful sign-out cleanup.
+    });
+  }
+
+  function concealPrivateAccountPage() {
+    var pathname = window.location && window.location.pathname || '';
+    if (!/\/(?:(?:ogretmen|ogrenci|veli)-paneli|hizli-okuma\/karne|sinav_sitesi\/ogrenci-karne)(?:\.html)?\/?$/.test(pathname)) return null;
+    var style = document.createElement('style');
+    style.textContent = 'html[data-kemal-account-locked] body > :not(#kemalSignedOutNotice){display:none!important} #kemalSignedOutNotice{max-width:640px;margin:40px auto;padding:24px;}';
+    document.head.appendChild(style);
+    document.documentElement.setAttribute('data-kemal-account-locked','');
+    var notice = document.createElement('section'); notice.id = 'kemalSignedOutNotice'; notice.setAttribute('role','status');
+    var title = document.createElement('h1'); title.textContent = 'Oturum kapandı';
+    var message = document.createElement('p'); message.textContent = 'Bu cihazdaki ajanda kopyaları temizleniyor.';
+    notice.appendChild(title); notice.appendChild(message); document.body.replaceChildren(notice);
+    return { notice: notice, message: message };
+  }
+
+  function endAgendaSession(broadcast) {
+    window.dispatchEvent(new CustomEvent('kemal-agenda-session-ending'));
+    var lockedPage = concealPrivateAccountPage();
+    try {
+      if (broadcast && window.localStorage) window.localStorage.setItem(AGENDA_EXIT_KEY, String(Date.now()) + ':' + Math.random());
+      clearAgendaStorage(window.localStorage);
+      clearAgendaStorage(window.sessionStorage);
+      agendaCleanup = clearAgendaRecovery();
+    } catch (error) { agendaCleanup = Promise.reject(error); }
+    // Auth callbacks cannot await storage cleanup while holding Supabase's lock.
+    agendaCleanup.then(function() {
+      if (!lockedPage) return;
+      lockedPage.message.textContent = 'Hesabınızı açmak için yeniden giriş yapın.';
+      var link = document.createElement('a'); link.href = '/giris.html'; link.textContent = 'Giriş Yap'; lockedPage.notice.appendChild(link);
+    }, function(error) {
+      console.warn(error.message);
+      if (lockedPage) lockedPage.message.textContent = error.message;
+    });
+    return agendaCleanup;
+  }
+
+  window.addEventListener('storage', function(event) {
+    if (event.key === AGENDA_EXIT_KEY && event.newValue) void endAgendaSession(false);
+  });
 
   function getConfig() {
     if (!window.kemalSiteStore || typeof window.kemalSiteStore.getConfig !== 'function') {
@@ -212,7 +307,17 @@
     }));
   }
 
-  async function refresh() {
+  function refresh() {
+    if (refreshPromise && refreshEpoch === refreshRevision) return refreshPromise;
+    var work = performRefresh();
+    refreshEpoch = refreshRevision;
+    refreshPromise = work;
+    var clear = function() { if (refreshPromise === work) refreshPromise = null; };
+    work.then(clear, clear);
+    return work;
+  }
+
+  async function performRefresh() {
     var revision = ++refreshRevision;
     var nextUser, nextSession;
     try {
@@ -223,8 +328,11 @@
       nextUser = nextSession ? nextSession.user : null;
       var nextProfile = nextUser ? await withDeadline(loadProfile(nextUser, revision)) : null;
       if (revision !== refreshRevision) return getState();
+      if (state.user && state.user.id !== (nextUser && nextUser.id)) endAgendaSession(true);
       state.session = nextSession; state.user = nextUser; state.profile = nextProfile;
       state.error = ''; state.ready = true;
+      profileVerifiedAt = nextProfile ? Date.now() : 0;
+      window.clearTimeout(recoveryTimer); recoveryTimer = 0; recoveryAttempts = 0;
       startActivityTracking(); emit(CHANGE_EVENT);
       return getState();
     } catch (error) {
@@ -239,40 +347,53 @@
     }
   }
 
-  async function refreshWithRetry() {
-    var lastError;
-    for (var attempt = 0; attempt < 3; attempt += 1) {
-      try { return await refresh(); }
-      catch (error) {
-        lastError = error;
-        if (error && error.code === 'AUTH_TIMEOUT') break;
-        if (attempt < 2) await new Promise(function(resolve) { window.setTimeout(resolve, 350 * (attempt + 1)); });
+  function scheduleRecovery() {
+    if (!state.error || recoveryTimer || recoveryAttempts >= RECOVERY_DELAYS.length || document.hidden || window.navigator && window.navigator.onLine === false) return;
+    recoveryTimer = window.setTimeout(function() {
+      recoveryTimer = 0;
+      if (!state.error || document.hidden || window.navigator && window.navigator.onLine === false) return;
+      recoveryAttempts++; lastRecovery = Date.now(); readyPromise = null;
+      void ready();
+    }, RECOVERY_DELAYS[recoveryAttempts]);
+  }
+
+  function installAuthSubscription() {
+    if (authSubscriptionInstalled || !client) return;
+    getClient().auth.onAuthStateChange(function(event, session) {
+      if (event === 'INITIAL_SESSION') return;
+      ++refreshRevision;
+      window.clearTimeout(authRefreshTimer);
+      var nextUser = session && session.user;
+      var sameUser = !!nextUser && state.user && state.user.id === nextUser.id;
+      if (event === 'SIGNED_OUT' || !nextUser) {
+        endAgendaSession(true);
+        window.clearTimeout(recoveryTimer); recoveryTimer = 0; recoveryAttempts = 0;
+        state.session = null; state.user = null; state.profile = null;
+        profileVerifiedAt = 0; state.ready = true; state.error = '';
+        startActivityTracking(); emit(CHANGE_EVENT);
+        return; // An explicit sign-out needs no further session/profile query.
       }
-    }
-    throw lastError;
+      if (state.user && !sameUser) endAgendaSession(true);
+      state.session = session; state.user = nextUser;
+      if (!sameUser) { state.profile = null; profileVerifiedAt = 0; state.error = ''; }
+      state.ready = !!state.profile;
+      startActivityTracking(); emit(CHANGE_EVENT);
+      // A token rotation is not a new login. Repeated SIGNED_IN events can also
+      // occur on focus. Keep the fresh token and share one bounded profile check.
+      var recent = state.profile && !state.error && !refreshPromise && Date.now() - profileVerifiedAt < PROFILE_RECHECK_MS;
+      if (recent && (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN')) return;
+      // Never call Supabase methods inside its auth callback/lock.
+      authRefreshTimer = window.setTimeout(function() { refresh().catch(scheduleRecovery); }, 0);
+    });
+    authSubscriptionInstalled = true;
   }
 
   function ready() {
     if (!readyPromise) {
       readyPromise = ensureSupabase().then(async function() {
         // Initialize once before subscribing; Supabase API calls must not run inside auth callbacks.
-        await refreshWithRetry();
-        if (!authSubscriptionInstalled) { getClient().auth.onAuthStateChange(function(event, session) {
-          if (event === 'INITIAL_SESSION') return;
-          ++refreshRevision;
-          window.clearTimeout(authRefreshTimer);
-          var nextUser = session && session.user;
-          if (event === 'SIGNED_OUT' || !nextUser || !state.user || state.user.id !== nextUser.id) {
-            state.session = session || null; state.user = nextUser || null; state.profile = null;
-            state.ready = !nextUser; state.error = ''; startActivityTracking(); emit(CHANGE_EVENT);
-          } else {
-            // Keep the persisted token current immediately, even while the
-            // profile refresh runs after a tab wakes from sleep.
-            state.session = session; state.user = nextUser; state.ready = true; state.error = '';
-            emit(CHANGE_EVENT);
-          }
-          authRefreshTimer = window.setTimeout(function() { refresh().catch(function() {}); }, 0);
-        }); authSubscriptionInstalled = true; }
+        await refresh();
+        installAuthSubscription();
         return getState();
       }).then(function(result) { emit(READY_EVENT); return result; })
         .catch(function() {
@@ -281,6 +402,8 @@
           emit(READY_EVENT); emit(CHANGE_EVENT);
           // Allow the next attempt to recover without reloading or signing out.
           readyPromise = null;
+          installAuthSubscription();
+          scheduleRecovery();
           return getState();
         });
     }
@@ -288,9 +411,19 @@
   }
 
   function retryReady() {
+    window.clearTimeout(recoveryTimer); recoveryTimer = 0; recoveryAttempts = 0;
     readyPromise = null;
     return ready();
   }
+
+  function resumeRecovery() {
+    if (!state.error || document.hidden || window.navigator && window.navigator.onLine === false) return;
+    if (Date.now() - lastRecovery > 60000) recoveryAttempts = 0;
+    scheduleRecovery();
+  }
+  window.addEventListener('online', resumeRecovery);
+  window.addEventListener('pageshow', resumeRecovery);
+  document.addEventListener('visibilitychange', resumeRecovery);
 
   function getState() {
     return {
@@ -540,9 +673,38 @@
   }
 
   async function signOut() {
+    if (signOutPromise) return signOutPromise;
+    signOutPromise = performSignOut().finally(function() { signOutPromise = null; });
+    return signOutPromise;
+  }
+
+  async function prepareDeviceSignOut() {
+    for (var guard of signOutGuards) {
+      if (await guard() === false) {
+        var cancelled = new Error('Çıkış iptal edildi. Kaydedilmemiş ajanda değişikliklerinizi kontrol edin.');
+        cancelled.code = 'AUTH_SIGNOUT_CANCELLED'; throw cancelled;
+      }
+    }
+    // This also protects sign-out initiated from another page on this device.
+    if (agendaHasUnconfirmedEdits() &&
+        !window.confirm('Ajandada buluta gönderilmemiş değişiklikler olabilir. Çıkışta bu cihazdaki ajanda ve kurtarma yedekleri silinecek. Yedeğinizi indirmediyseniz Vazgeç seçin. Yine de çıkış yapılsın mı?')) {
+      var pending = new Error('Çıkış iptal edildi. Önce ajandanızı buluta kaydedin veya yedeğini indirin.');
+      pending.code = 'AUTH_SIGNOUT_CANCELLED'; throw pending;
+    }
+  }
+
+  async function performSignOut() {
+    await prepareDeviceSignOut();
     await ensureSupabase();
-    await getClient().auth.signOut();
-    await refresh();
+    // Signing out on this computer must not revoke the tablet/board sessions.
+    var result = await getClient().auth.signOut({ scope: 'local' });
+    if (result && result.error) throw result.error;
+    await endAgendaSession(true);
+    ++refreshRevision;
+    window.clearTimeout(recoveryTimer); recoveryTimer = 0; recoveryAttempts = 0;
+    state.session = null; state.user = null; state.profile = null;
+    state.ready = true; state.error = ''; profileVerifiedAt = 0;
+    readyPromise = null; startActivityTracking(); emit(CHANGE_EVENT);
   }
 
   async function signInWithGoogle(redirectTo) {
@@ -608,6 +770,9 @@
     getActivitySummary: getActivitySummary,
     getReactionVisitorId: getReactionVisitorId,
     signOut: signOut,
+    registerSignOutGuard: function(guard) { signOutGuards.add(guard); return function() { signOutGuards.delete(guard); }; },
+    prepareDeviceSignOut: prepareDeviceSignOut,
+    clearAgendaDeviceData: function() { return endAgendaSession(true); },
     signInWithGoogle: signInWithGoogle,
     requestPasswordReset: requestPasswordReset,
     updateProfile: updateProfile,

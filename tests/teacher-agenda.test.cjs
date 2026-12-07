@@ -242,7 +242,7 @@ function planner() {
   let now = '2026-10-26T09:00:00+03:00';
   class ClockDate extends Date { constructor(...args) { super(...(args.length ? args : [now])); } }
   window.parent = window;
-  window.location = {search: ''};
+  window.location = {search: '', replace() {}};
   const context = vm.createContext({window,document,Date:ClockDate,URLSearchParams,console,localStorage:{getItem:()=>null,setItem(){}},setInterval(){}});
   const run = code => vm.runInContext(code, context);
   run(source.replace(/\ninit\(\);/, '\n'));
@@ -338,6 +338,42 @@ test('new-device default class never overwrites an older real cloud agenda', asy
   await h.run('reconcileCloudState({silent:true})');
   assert.equal(h.run('state.students[0].id'),'cloud-student');
   assert.equal(h.run('state.updatedAt'),'2026-01-01T00:00:00Z','cloud hydration preserves client edit timestamp');
+});
+
+test('a clean acknowledged device copy automatically hydrates the current cloud record without a manual load or a prompt',async()=>{
+  const h=agenda();
+  h.run(`state.updatedAt='2090-01-01T00:00:00Z';cloudSync.userId='teacher';cloudSync.enabled=true;
+    agendaStorage.setItem(STORE_KEY+'.owner','teacher');markAgendaSynced();
+    confirm=()=>{throw new Error('Clean copies must not need confirmation');};
+    const remote={agenda_state:{...JSON.parse(JSON.stringify(state)),students:[{id:'latest-cloud-student',classId:'c1'}],updatedAt:'2026-12-06T00:00:00Z'},updated_at:'latest-server-revision'};
+    fetchCloudRow=async()=>remote;cloudSync.client={from:()=>{throw new Error('Login must never upload the older saved device copy');}};`);
+  await h.run('reconcileCloudState({silent:true})');
+  assert.equal(h.run('state.students[0].id'),'latest-cloud-student');
+  assert.equal(h.run('cloudSync.ready'),true);
+  assert.equal(h.run('cloudSync.rowVersion'),'latest-server-revision');
+  assert.equal(h.run('cloudSync.status'),'Buluttan yüklendi');
+});
+
+test('a changed or dirty device copy cannot use an old acknowledgement to discard unsent work',async()=>{
+  for(const edit of ["agendaStorage.setItem(STORE_KEY+'.dirty','1')", "state.updatedAt='2091-01-01T00:00:00Z'"]){
+    const h=agenda();
+    h.run(`state.updatedAt='2090-01-01T00:00:00Z';cloudSync.userId='teacher';cloudSync.enabled=true;
+      agendaStorage.setItem(STORE_KEY+'.owner','teacher');markAgendaSynced();${edit};
+      fetchCloudRow=async()=>({agenda_state:{...JSON.parse(JSON.stringify(state)),students:[],updatedAt:'2026-01-01T00:00:00Z'},updated_at:'changed-cloud'});`);
+    await h.run('reconcileCloudState({silent:true})');
+    assert.equal(h.run('state.students.length'),3);
+    assert.equal(h.run('cloudSync.ready'),false);
+    assert.match(h.run('cloudSync.lastError'),/sürümü doğrulanamadı/);
+  }
+});
+
+test('an identical cloud snapshot does not erase the pending form-change warning on another page',async()=>{
+  const h=agenda();
+  h.run(`cloudSync.userId='teacher';agendaStorage.setItem(STORE_KEY+'.dirty','1');pendingFormSaves.set('fixture',{save:()=>false});
+    fetchCloudRow=async()=>({agenda_state:JSON.parse(JSON.stringify(state)),lesson_planner_state:null,updated_at:'matching'});`);
+  await h.run('reconcileCloudState({silent:true})');
+  assert.equal(h.run("agendaStorage.getItem(STORE_KEY+'.dirty')"),'1');
+  assert.equal(h.run('pendingFormSaves.size'),1);
 });
 
 test('a stale cloud save is rejected and preserves the local agenda', async () => {

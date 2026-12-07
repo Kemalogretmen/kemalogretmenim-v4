@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <script src="/js/site-theme.js?v=20261029" data-site-theme-bootstrap></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="1, 2 ve 3. sınıflar için tablet uyumlu 24 BİLSEM hazırlık denemesi, sesli yönerge ve deneme karnesi.">
+  <meta name="description" content="1, 2 ve 3. sınıflar için tablet uyumlu BİLSEM hazırlık denemeleri, fotoğraflı sorular, sesli yönerge ve deneme karnesi.">
   <title>BİLSEM Denemeleri | Kemal Öğretmenim</title>
   <link rel="canonical" href="https://kemalogretmenim.com.tr/bilsem/index.html">
   <link rel="stylesheet" href="/css/style.css?v=20260926-dock-size-buttons">
@@ -14,9 +14,9 @@
   <script defer src="/js/site-data.js"></script>
   <script defer src="/js/site.js?v=20261129-bilsem"></script>
   <script defer src="/bilsem/artwork.js?v=3"></script>
-  <script defer src="/bilsem/bank.js?v=4"></script>
+  <script defer src="/bilsem/bank.js?v=5"></script>
   <script defer src="/bilsem/karne.js?v=3"></script>
-  <script defer src="/bilsem/catalog.js?v=3"></script>
+  <script defer src="/bilsem/catalog.js?v=4"></script>
 </head>
 <body class="bilsem-page">
   <main class="bilsem-shell" id="main-content">
@@ -24,7 +24,7 @@
       <div class="bilsem-hero-copy">
         <p class="bilsem-hero-kicker">Kemal Öğretmenim · BİLSEM Hazırlık Akademisi</p>
         <h1 id="hub-title">BİLSEM Hazırlık Denemeleri</h1>
-        <p class="bilsem-hero-lead">1, 2 ve 3. sınıflar için kolaydan zora ilerleyen <strong>24 özgün deneme</strong>, <strong>1.068 benzersiz soru</strong>, sesli yönerge ve her sınav sonunda <strong>detaylı bilişsel gelişim karnesi</strong>.</p>
+        <p class="bilsem-hero-lead">1, 2 ve 3. sınıflar için <strong id="hub-exam-count">özgün denemeler</strong> ve <strong id="hub-question-count">görsel sorular</strong>. Her denemede sesli yönerge ve sonuç karnesi.</p>
         <ul class="bilsem-hero-badges">
           <li>Tablet uyumlu soru ekranı</li>
           <li>🧩 12 Farklı Yetenek Alanı</li>
@@ -53,25 +53,25 @@
     <section class="bilsem-pick" aria-labelledby="grade-title">
       <div class="section-head">
         <h2 id="grade-title">1. Adım: Sınıfını Seç</h2>
-        <p>Her sınıf düzeyi kendi yaş grubuna uygun olarak Seviye 1’den Seviye 8’e doğru aşamalı zorlaşır.</p>
+        <p>Sınıfını seç. İlk 8 denemeyi sırayla çözebilir veya yeni soru biçimlerini içeren ek provalardan birini açabilirsin.</p>
       </div>
       <div class="bilsem-grades">
         <a class="bilsem-grade-card grade-1" data-grade-card="1" href="?sinif=1">
           <div class="grade-num"><strong>1.</strong><span>Sınıf</span></div>
           <p class="grade-desc">Görsel eşleştirme, temel hafıza, nesne ilişkileri, basit örüntü ve gölgelerle güçlü başlangıç.</p>
-          <small data-grade-progress>8 aşamalı deneme · 30–60 soru</small>
+          <small data-grade-progress>30–60 soru</small>
           <span class="grade-cta">Denemeleri Gör →</span>
         </a>
         <a class="bilsem-grade-card grade-2" data-grade-card="2" href="?sinif=2">
           <div class="grade-num"><strong>2.</strong><span>Sınıf</span></div>
           <p class="grade-desc">3×3 matrisler, gizli şifreler, desen tamamlama, çoklu simetri ve uzamsal 3B düşünme.</p>
-          <small data-grade-progress>8 aşamalı deneme · 30–60 soru</small>
+          <small data-grade-progress>30–60 soru</small>
           <span class="grade-cta">Denemeleri Gör →</span>
         </a>
         <a class="bilsem-grade-card grade-3" data-grade-card="3" href="?sinif=3">
           <div class="grade-num"><strong>3.</strong><span>Sınıf</span></div>
           <p class="grade-desc">Çift kurallı Raven matrisleri, 2 katlı kâğıt açılımı, ileri döndürme ve tam 60 soruluk final.</p>
-          <small data-grade-progress>8 aşamalı deneme · 30–60 soru</small>
+          <small data-grade-progress>30–60 soru</small>
           <span class="grade-cta">Denemeleri Gör →</span>
         </a>
       </div>
@@ -83,11 +83,12 @@
           <h2 id="catalog-title" tabindex="-1"></h2>
           <p id="catalog-subtitle" class="catalog-subtitle"></p>
         </div>
-        <div class="difficulty-filters" id="difficulty-filters" role="group" aria-label="Zorluk filtresi">
-          <button type="button" class="is-active" data-tier="all" aria-pressed="true">Tümü (8)</button>
+        <div class="difficulty-filters" id="difficulty-filters" role="group" aria-label="Deneme filtresi">
+          <button type="button" class="is-active" data-tier="all" aria-pressed="true">Tümü</button>
           <button type="button" data-tier="basic" aria-pressed="false">Temel (1–2)</button>
           <button type="button" data-tier="mid" aria-pressed="false">Orta (3–4)</button>
           <button type="button" data-tier="adv" aria-pressed="false">İleri (5–8)</button>
+          <button type="button" data-tier="practice" aria-pressed="false">Ek Provalar</button>
         </div>
       </div>
 

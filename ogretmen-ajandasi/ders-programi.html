@@ -1268,8 +1268,9 @@ function updateEducationYearLabel() {
 }
 
 function loadFromStorage() {
+  if (!plannerSessionActive()) return;
   try {
-    const saved = localStorage.getItem('ogretmen_plan_v2');
+    const saved = plannerDeviceStorage().getItem('ogretmen_plan_v2');
     lastPlannerStorageValue = saved;
     if (saved) {
       const parsed = JSON.parse(saved);
@@ -1299,11 +1300,12 @@ function loadFromStorage() {
 }
 
 function saveToStorage() {
+  if (!plannerSessionActive()) return;
   if (restoringPlannerState) return;
   try {
     state.version = DATA_VERSION;
     const serialized = JSON.stringify(state);
-    localStorage.setItem('ogretmen_plan_v2', serialized);
+    plannerDeviceStorage().setItem('ogretmen_plan_v2', serialized);
     lastPlannerStorageValue = serialized;
     notifyParentDataChanged();
   } catch(e) {
@@ -3449,6 +3451,7 @@ function showTab(tabId, trigger) {
 }
 
 function restorePlannerState(data, focusDate) {
+  if (!plannerSessionActive()) return false;
   if (!data || typeof data !== 'object' || Array.isArray(data) ||
       !Array.isArray(data.siniflar) || !data.programs || typeof data.programs !== 'object' || Array.isArray(data.programs)) return false;
   const incoming = JSON.parse(JSON.stringify(data));
@@ -3461,7 +3464,7 @@ function restorePlannerState(data, focusDate) {
     // A previously queued focus message can run after the parent writes its
     // cloud snapshot. Restore storage as well, without sending an edit echo.
     const serialized = JSON.stringify(incoming);
-    localStorage.setItem('ogretmen_plan_v2', serialized);
+    plannerDeviceStorage().setItem('ogretmen_plan_v2', serialized);
     lastPlannerStorageValue = serialized;
     state = { ...createInitialState(), ...incoming };
     state.yillikPlanlar = state.yillikPlanlar || {};
@@ -3488,6 +3491,7 @@ function restorePlannerState(data, focusDate) {
 }
 
 window.addEventListener('message', (event) => {
+  if (!plannerSessionActive()) return;
   if (event.source !== window.parent || event.origin !== window.location.origin) return;
   const data = event.data || {};
   if (data.type === 'kemal-ajanda-restore-planner') {
@@ -3498,7 +3502,7 @@ window.addEventListener('message', (event) => {
   // A focus message can already be queued when the parent receives its cloud
   // result. Read an externally replaced snapshot before any focus save runs.
   try {
-    const saved = localStorage.getItem('ogretmen_plan_v2');
+    const saved = plannerDeviceStorage().getItem('ogretmen_plan_v2');
     if (saved && saved !== lastPlannerStorageValue && !restorePlannerState(JSON.parse(saved), data.date)) return;
   } catch (error) {
     return;
@@ -3530,7 +3534,27 @@ function renderLegend() {
 // ============================================================
 // INIT
 // ============================================================
-init();
+function plannerSessionActive() {
+  try { return window.parent !== window && window.parent.KemalAgendaSession?.isActive() === true; }
+  catch { return false; }
+}
+function plannerDeviceStorage() {
+  return window.parent.__KEMAL_AGENDA_DEVICE_STORAGE__ || localStorage;
+}
+function bootPlannerSession() {
+  if (plannerSessionActive()) init();
+  else if (window.parent && window.parent !== window) {
+    document.documentElement.style.visibility = 'hidden';
+    window.parent.addEventListener('kemal-agenda-unlocked', () => {
+      if (!plannerSessionActive()) return;
+      init(); document.documentElement.style.visibility = '';
+    }, { once: true });
+  } else {
+    document.body.replaceChildren();
+    window.location.replace('/ogretmen-ajandasi/?mobileView=scheduleView');
+  }
+}
+document.addEventListener('DOMContentLoaded', bootPlannerSession, { once: true });
 </script>
 <script src="../js/site-data.js"></script>
 <script>

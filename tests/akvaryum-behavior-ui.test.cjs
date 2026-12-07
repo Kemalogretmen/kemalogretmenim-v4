@@ -291,7 +291,7 @@ async function harness({absent=false,sound=true,reduced=false,extraNames=[],dele
   const day=C.ensureDay(s,cls);day.absent=absent;
   state.settings.points=true;state.settings.classPoints=true;state.settings.feedSound=sound;
   configure?.(state,cls,s);
-  let saved=JSON.stringify(state),backup=null,deleteCalls=0,sounds=0,negativeSounds=0,directDocumentWrites=0;const intervals=[],intervalPeriods=[],frames=[],resizeObservers=[],zeroTimers=[];let timerNow=Date.now(),frameNow=0,rafId=0,syncNow=Date.now();
+  let saved=JSON.stringify(state),backup=null,deleteCalls=0,sounds=0,negativeSounds=0,directDocumentWrites=0;const intervals=[],intervalPeriods=[],frames=[],resizeObservers=[],zeroTimers=[];let timerNow=Date.now(),frameNow=0,rafId=0,syncNow=Date.now(),authReloads=0;
   const cloudStorage=new Map([['kemal_class_aquarium_v1_test-teacher',saved]]);
   const durableRows=new Map(),clone=value=>value==null?null:JSON.parse(JSON.stringify(value));
   window.AquariumStorage={create:()=>({
@@ -344,16 +344,16 @@ async function harness({absent=false,sound=true,reduced=false,extraNames=[],dele
   const app=document.getElementById('aquariumApp');
   app.requestFullscreen=async()=>{document.fullscreenElement=app;document.dispatchEvent(new window.Event('fullscreenchange'));};
   document.exitFullscreen=async()=>{document.fullscreenElement=null;document.dispatchEvent(new window.Event('fullscreenchange'));};
-  const context={window,document,navigator:{share:webShare,clipboard:{writeText:async value=>clipboard?.(value)}},location:{search,pathname:'/ogretmen/akvaryum.html',origin:'http://localhost'},URL,URLSearchParams,AbortController,performance:{now:()=>frameNow},console,
+  const context={window,document,navigator:{share:webShare,clipboard:{writeText:async value=>clipboard?.(value)}},location:{search,pathname:'/ogretmen/akvaryum.html',origin:'http://localhost',reload(){authReloads++;}},URL,URLSearchParams,AbortController,performance:{now:()=>frameNow},console,
     localStorage:{getItem:key=>key.startsWith('kemal_reef_games_v1_')?(cloudStorage.get(key)||null):key==='kemal_aquarium_display_size'?String(displaySize):key==='kemal_aquarium_creature_mode'?creatureMode:key.endsWith('_seasonal_dismissals')?(cloudStorage.get(key)||null):key.endsWith("_beforeClassDelete")?backup:cloudFactory?(cloudStorage.get(key)||null):saved,setItem:(key,value)=>{if(key.startsWith('kemal_class_aquarium_v1')&&!key.endsWith('_seasonal_dismissals')){directDocumentWrites++;if(localQuota)throw Error('QuotaExceededError');}if(key.startsWith('kemal_reef_games_v1_'))cloudStorage.set(key,value);else if(key==='kemal_aquarium_display_size')displaySize=Number(value);else if(key==='kemal_aquarium_creature_mode')creatureMode=value;else if(key.endsWith('_seasonal_dismissals'))cloudStorage.set(key,value);else if(key.endsWith("_beforeClassDelete"))backup=value;else if(cloudFactory){cloudStorage.set(key,value);if(key==='kemal_class_aquarium_v1_test-teacher')saved=value;}else saved=value;}},
-    setTimeout:(fn,ms)=>{if(ms===0)zeroTimers.push(fn);if(ms===12000&&timeoutAuth)Promise.resolve().then(fn);return 1;},clearTimeout(){},clearInterval(){},setInterval:(fn,ms)=>{intervals.push(fn);intervalPeriods.push(ms);return intervals.length;},requestAnimationFrame:fn=>{const callback=now=>{frameNow=now;fn(now);};callback.id=++rafId;frames.push(callback);return callback.id;},cancelAnimationFrame:id=>{const index=frames.findIndex(fn=>fn.id===id);if(index>=0)frames.splice(index,1);},ResizeObserver:class{constructor(callback){this.callback=callback;}observe(element){resizeObservers.push({element,callback:this.callback});}},
+    setTimeout:(fn,ms)=>{if(ms===0)zeroTimers.push(fn);if(ms===20000&&timeoutAuth)Promise.resolve().then(fn);return 1;},clearTimeout(){},clearInterval(){},setInterval:(fn,ms)=>{intervals.push(fn);intervalPeriods.push(ms);return intervals.length;},requestAnimationFrame:fn=>{const callback=now=>{frameNow=now;fn(now);};callback.id=++rafId;frames.push(callback);return callback.id;},cancelAnimationFrame:id=>{const index=frames.findIndex(fn=>fn.id===id);if(index>=0)frames.splice(index,1);},ResizeObserver:class{constructor(callback){this.callback=callback;}observe(element){resizeObservers.push({element,callback:this.callback});}},
     FormData:class {constructor(form){this.form=form;}get(name){const fields=[...this.form.querySelectorAll('[name="'+name+'"]')];return (fields.find(f=>f.type==='radio'&&f.checked)||fields[0])?.value;}}};
   await vm.runInNewContext(fs.readFileSync('js/akvaryum.js','utf8'),context);
   if(raySurface)for(const img of document.querySelectorAll('.fish[data-species="ray"] .fish-body-image'))Object.defineProperties(img,{complete:{value:true},naturalWidth:{value:640},naturalHeight:{value:360}});
   if(expressiveSurface)for(const img of document.querySelectorAll('.fish .fish-body-image'))if(window.AquariumExpressive.supports(img.closest('.fish').dataset.species))Object.defineProperties(img,{complete:{value:true},naturalWidth:{value:640},naturalHeight:{value:426}});
   const click=selector=>{const el=typeof selector==='string'?document.querySelector(selector):selector;assert.ok(el,selector);el.dispatchEvent(new window.Event('click',{bubbles:true}));};
   const submit=form=>form.dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));
-  return {advanceSync:ms=>syncNow+=ms,motionSpeeds:()=>motionSpeeds,rayPaints,expressionPaints,directDocumentWrites:()=>directDocumentWrites,flushWrites:async()=>{let count=0;while(zeroTimers.length){assert.ok(count++<10,'writes must settle');await zeroTimers.shift()();}},pollCloud:()=>intervals[intervalPeriods.indexOf(3000)](),window,document,waterPaints,modal,click,submit,intervals,frames,resizeScene:(w,h)=>{sceneWidth=w;sceneHeight=h;resizeObservers.filter(o=>o.element===area).forEach(o=>o.callback());},resizePearl:rect=>{shellRect=rect;resizeObservers.filter(o=>o.element===shell).forEach(o=>o.callback());},advanceTimer:ms=>{timerNow+=ms;intervals[1]();},saved:()=>JSON.parse(saved),sounds:()=>sounds,negativeSounds:()=>negativeSounds,backup:()=>JSON.parse(backup),deleteCalls:()=>deleteCalls,modelCalls,modelCreates:()=>modelCreates,modelDisposes:()=>modelDisposes,failModels:()=>{modelFail=true;},creatureMode:()=>creatureMode,displaySize:()=>displaySize};
+  return {authReloads:()=>authReloads,advanceSync:ms=>syncNow+=ms,motionSpeeds:()=>motionSpeeds,rayPaints,expressionPaints,directDocumentWrites:()=>directDocumentWrites,flushWrites:async()=>{let count=0;while(zeroTimers.length){assert.ok(count++<10,'writes must settle');await zeroTimers.shift()();}},pollCloud:()=>intervals[intervalPeriods.indexOf(3000)](),window,document,waterPaints,modal,click,submit,intervals,frames,resizeScene:(w,h)=>{sceneWidth=w;sceneHeight=h;resizeObservers.filter(o=>o.element===area).forEach(o=>o.callback());},resizePearl:rect=>{shellRect=rect;resizeObservers.filter(o=>o.element===shell).forEach(o=>o.callback());},advanceTimer:ms=>{timerNow+=ms;intervals[1]();},saved:()=>JSON.parse(saved),sounds:()=>sounds,negativeSounds:()=>negativeSounds,backup:()=>JSON.parse(backup),deleteCalls:()=>deleteCalls,modelCalls,modelCreates:()=>modelCreates,modelDisposes:()=>modelDisposes,failModels:()=>{modelFail=true;},creatureMode:()=>creatureMode,displaySize:()=>displaySize};
 }
 test('board magnification stays device-local and preserves young fish growth, points and lightweight motion',async()=>{
  const options={ageDays:0,growth:true,sceneWidth:1240,sceneHeight:242,extraNames:Array.from({length:23},(_,i)=>'Öğrenci '+i),lite:true};
@@ -1501,6 +1501,28 @@ test('a stalled auth request ends with retry and a visible demo link; it never o
  assert.equal(d.body.classList.contains('access-pending'),true);assert.match(d.getElementById('accessMessage').textContent,/Oturum kontrolü tamamlanamadı/);
  assert.equal(d.getElementById('accessRetry').hidden,false);assert.equal(d.querySelector('.preview-access a').getAttribute('href'),'?demo=1');
  assert.equal(d.querySelectorAll('.fish').length,0);assert.equal(h.saved().classes[0].students.length,1);
+});
+test('a recovered stored session resumes a blocked aquarium once without asking for another login',async()=>{
+ let session={ready:true,error:'temporary connection error',user:{id:'test-teacher'},profile:null};
+ const h=await harness({agendaFixture:window=>{window.kemalUserAuth.getState=()=>session;}}),d=h.document;
+ assert.equal(d.querySelectorAll('.fish').length,0);assert.equal(d.getElementById('accessLinks').hidden,true);assert.equal(h.authReloads(),0);
+ session={...session,error:'',profile:{role:'teacher',approval_status:'active',active:true}};
+ for(let i=0;i<3;i++)h.window.dispatchEvent(new h.window.Event('kemal-user-auth-changed'));
+ assert.equal(h.authReloads(),1);assert.equal(d.querySelectorAll('.fish').length,0,'only a fresh authorized boot may render the private classroom');
+});
+test('family appearance permission is an explicit per-class teacher control and survives validation',async()=>{
+ const h=await harness(),d=h.document;assert.equal(h.saved().classes[0].familyCustomization,false);
+ h.click('[data-action="settings"]');const control=d.getElementById('familyCustomizationToggle');assert.ok(control);control.checked=true;control.dispatchEvent(new h.window.Event('change',{bubbles:true}));
+ assert.equal(h.saved().classes[0].familyCustomization,true);assert.equal(C.validate(h.saved()).classes[0].familyCustomization,true);
+ control.checked=false;control.dispatchEvent(new h.window.Event('change',{bubbles:true}));assert.equal(h.saved().classes[0].familyCustomization,false);
+});
+test('background recovery cannot open an inactive account or resurrect an expired session',async()=>{
+ for(const recovered of [{ready:true,user:null,error:''},{ready:true,user:{id:'test-teacher'},error:'',profile:{role:'teacher',approval_status:'active',active:false}}]){
+  let session={ready:true,error:'temporary connection error'};
+  const h=await harness({agendaFixture:window=>{window.kemalUserAuth.getState=()=>session;}});
+  session=recovered;h.window.dispatchEvent(new h.window.Event('kemal-user-auth-changed'));
+  assert.equal(h.authReloads(),0);assert.equal(h.document.querySelectorAll('.fish').length,0);assert.equal(h.document.getElementById('accessLinks').hidden,false);assert.equal(h.document.getElementById('accessRetry').hidden,true);
+ }
 });
 
 test('feeding one resting pupil never reassigns the sand slots of other hungry or absent fish',async()=>{

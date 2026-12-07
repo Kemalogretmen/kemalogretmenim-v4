@@ -1574,7 +1574,7 @@
       return Promise.resolve(window.kemalUserAuth);
     }
     if (!userAuthScriptPromise) {
-      userAuthScriptPromise = ensureScript('/js/user-auth.js?v=20261005-auth-fix', 'kemalUserAuth')
+      userAuthScriptPromise = ensureScript('/js/user-auth.js?v=20261204-session', 'kemalUserAuth')
         .catch(function() {
           return null;
         });
@@ -1980,7 +1980,7 @@
               if (/\/(ogrenci-paneli|ogretmen-paneli)\.html$/.test(window.location.pathname)) {
                 window.location.href = '/giris.html';
               }
-            });
+            }).catch(function(error) { window.alert(error.message || 'Çıkış tamamlanamadı. Yeniden deneyin.'); });
           }
         });
       });

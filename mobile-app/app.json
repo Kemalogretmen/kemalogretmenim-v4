@@ -2,7 +2,7 @@
   "expo": {
     "name": "Kemal Öğretmenim",
     "slug": "kemal-ogretmenim",
-    "version": "0.6.3",
+    "version": "0.6.4",
     "scheme": "kemalogretmenim",
     "orientation": "default",
     "icon": "./assets/logo.png",
@@ -27,7 +27,7 @@
     },
     "android": {
       "package": "com.kemalogretmenim.app",
-      "versionCode": 9,
+      "versionCode": 10,
       "adaptiveIcon": {
         "foregroundImage": "./assets/logo.png",
         "backgroundColor": "#F7F8FC"

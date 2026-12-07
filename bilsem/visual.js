@@ -7,6 +7,10 @@
   const SHAPES = ART.SHAPES;
   const COLORS = ART.COLORS;
   const OBJECT_META = ART.OBJECT_META;
+  const BANK = root.BilsemBank || (typeof require === 'function' ? require('./bank.js') : null);
+  const PHOTO_NAMES = BANK.PHOTO_NAMES;
+  const PHOTO_CELL = 200;
+  let photoAtlas;
 
   function poly(ctx, pts, fill, stroke, lw = 1.6) {
     ctx.beginPath();
@@ -206,6 +210,10 @@
     }
 
     if (axis) drawMirrorBar(ctx, axis, left, top, gridW, gridH);
+    if (pic.frontEdge) {
+      ctx.fillStyle = INK;
+      ctx.fillRect(left, top + gridH - 1, gridW, 5);
+    }
   }
 
   function drawPatternBoard(ctx, pic, w, h) {
@@ -395,9 +403,10 @@
   }
 
   function drawBlocks(ctx, pic, w, h) {
-    const { size, heights, view } = pic;
-    const origin = [w / 2, h * 0.6];
-    const unit = Math.min((w - 86) / (size * 2.7), (h - 42) / (2.5 * size + 1.4));
+    const { size, heights, view, topColors, frontEdge } = pic;
+    const origin = [w / 2, h * (frontEdge ? 0.56 : 0.6)];
+    const heightUnits = frontEdge ? 1.25 * size + 1.8 : 2.5 * size + 1.4;
+    const unit = Math.min((w - 86) / (size * 2.7), (h - 42) / heightUnits);
     const pt = (x, y, z = 0) => [
       origin[0] + (x - y) * unit * 1.24,
       origin[1] + ((x + y - size + 1) * 0.48 - z * 0.84) * unit
@@ -409,16 +418,21 @@
       const x = i % size, y = Math.floor(i / size);
       poly(ctx, [pt(x - 0.5, y - 0.5), pt(x + 0.5, y - 0.5), pt(x + 0.5, y + 0.5), pt(x - 0.5, y + 0.5)], '#f1f5f9', '#cbd5e1', 1.2);
     });
+    if (frontEdge) {
+      const near = size - 0.5;
+      poly(ctx, [pt(-0.5, near), pt(near, near), pt(near, near + 0.09), pt(-0.5, near + 0.09)], INK, INK, 3);
+    }
 
     // Draw towers back-to-front
     const towers = heights.map((amount, i) => ({ amount, x: i % size, y: Math.floor(i / size) }))
       .sort((a, b) => (a.x + a.y) - (b.x + b.y));
     towers.forEach(({ amount, x, y }) => {
       const a = x - 0.32, b = x + 0.32, c = y - 0.32, d = y + 0.32;
+      const color = topColors && PAL[topColors[y * size + x]];
       for (let z = 0; z < amount; z++) {
-        poly(ctx, [pt(a, d, z), pt(b, d, z), pt(b, d, z + 1), pt(a, d, z + 1)], shades[2], '#0f172a', 1.3);
-        poly(ctx, [pt(b, c, z), pt(b, d, z), pt(b, d, z + 1), pt(b, c, z + 1)], shades[1], '#0f172a', 1.3);
-        poly(ctx, [pt(a, c, z + 1), pt(b, c, z + 1), pt(b, d, z + 1), pt(a, d, z + 1)], shades[0], '#0f172a', 1.3);
+        poly(ctx, [pt(a, d, z), pt(b, d, z), pt(b, d, z + 1), pt(a, d, z + 1)], color?.light || shades[2], '#0f172a', 1.3);
+        poly(ctx, [pt(b, c, z), pt(b, d, z), pt(b, d, z + 1), pt(b, c, z + 1)], color?.dark || shades[1], '#0f172a', 1.3);
+        poly(ctx, [pt(a, c, z + 1), pt(b, c, z + 1), pt(b, d, z + 1), pt(a, d, z + 1)], color?.fill || shades[0], '#0f172a', 1.3);
       }
     });
 
@@ -596,10 +610,123 @@
     }
   }
 
+  function drawPhotoVisual(ctx, pic, w, h) {
+    function paint(atlas, unavailable = false) {
+      ctx.clearRect(0, 0, w, h);
+      const draw = (id, x, y, size, crop = PHOTO_CELL, selected = false) => {
+        const margin = (PHOTO_CELL - crop) / 2;
+        roundBox(ctx, x, y, size, size, 8, '#fff', selected ? '#b45309' : '#90a4ae', selected ? 5 : 1.5);
+        if (atlas) {
+          const side = size - 12;
+          ctx.drawImage(atlas, id % 4 * PHOTO_CELL + margin, Math.floor(id / 4) * PHOTO_CELL + margin,
+            crop, crop, x + 6, y + 6, side, side);
+        } else if (unavailable) {
+          txt(ctx, crop === PHOTO_CELL ? PHOTO_NAMES[id] : 'Görsel yok', x + size / 2, y + size / 2,
+            Math.min(15, size / 8), '#475569');
+        }
+      };
+
+      if (pic.kind === 'photo') {
+        const size = Math.min(w - 18, h - 12);
+        draw(pic.id, (w - size) / 2, (h - size) / 2, size, pic.crop);
+      } else if (pic.kind === 'photoGrid') {
+        const rows = Math.ceil(pic.items.length / pic.cols);
+        const gap = 8;
+        const s = Math.min((w - 14 - gap * (pic.cols - 1)) / pic.cols, (h - 14 - gap * (rows - 1)) / rows, 128);
+        const left = (w - s * pic.cols - gap * (pic.cols - 1)) / 2;
+        const top = (h - s * rows - gap * (rows - 1)) / 2;
+        pic.items.forEach((id, i) => draw(id, left + i % pic.cols * (s + gap),
+          top + Math.floor(i / pic.cols) * (s + gap), s, PHOTO_CELL, pic.marked.includes(i)));
+      } else {
+        const s = Math.min(74, (w - 30) / pic.items.length);
+        const legendX = (w - pic.entries.length * s) / 2;
+        pic.entries.forEach(([id, token], i) => {
+          const x = legendX + i * s;
+          draw(id, x + 3, 8, s - 6);
+          txt(ctx, token, x + s / 2, s + 23, 24, '#0f172a');
+        });
+        ctx.fillStyle = '#89a7ad';
+        ctx.fillRect(20, h * 0.54, w - 40, 2);
+        const rowX = (w - pic.items.length * s) / 2;
+        pic.items.forEach((id, i) => draw(id, rowX + i * s + 3, h * 0.58, s - 6));
+      }
+    }
+
+    // Paint the whole card from one local asset so a strip never mixes loading and loaded tiles.
+    if (!photoAtlas && root.Image) {
+      photoAtlas = new root.Image();
+      photoAtlas.src = '/bilsem/nesne-fotograflari.webp';
+    }
+    if (!photoAtlas || photoAtlas.complete) {
+      paint(photoAtlas?.naturalWidth ? photoAtlas : null, true);
+      return;
+    }
+    paint(null);
+    photoAtlas.addEventListener('load', () => paint(photoAtlas), { once: true });
+    photoAtlas.addEventListener('error', () => paint(null, true), { once: true });
+  }
+
+  function drawCubeNet(ctx, { positions, faces, highlighted }, w, h) {
+    const cols = Math.max(...positions.map(([x]) => x)) + 1;
+    const rows = Math.max(...positions.map(([, y]) => y)) + 1;
+    const s = Math.min((w - 24) / cols, (h - 22) / rows, 78);
+    const left = (w - cols * s) / 2;
+    const top = (h - rows * s) / 2;
+    positions.forEach(([x, y], i) => {
+      const a = left + x * s;
+      const b = top + y * s;
+      const selected = highlighted.includes(i);
+      ctx.fillStyle = selected ? '#ffedc6' : '#ffffff';
+      ctx.fillRect(a, b, s, s);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(a, b, s, s);
+      ART.drawSymbol(ctx, faces[i], a + s / 2, b + s / 2, s * 0.54);
+    });
+  }
+
+  function drawNumberCells(ctx, cells, cols, w, h) {
+    const rows = Math.ceil(cells.length / cols);
+    const gap = 4;
+    const s = Math.min((w - 12 - gap * (cols - 1)) / cols, (h - 14 - gap * (rows - 1)) / rows, 69);
+    const left = (w - s * cols - gap * (cols - 1)) / 2;
+    const top = (h - s * rows - gap * (rows - 1)) / 2;
+    cells.forEach((value, i) => {
+      const x = left + i % cols * (s + gap);
+      const y = top + Math.floor(i / cols) * (s + gap);
+      const missing = value === '?';
+      roundBox(ctx, x, y, s, s, 5, missing ? '#ffedc6' : '#fff', missing ? '#b45309' : '#7794a0', 1.8);
+      txt(ctx, value, x + s / 2, y + s / 2, s * 0.65, missing ? '#92400e' : '#173842');
+    });
+  }
+
   function describe(pic) {
     if (!pic) return '';
     if (pic.kind === 'text') return pic.text;
     if (pic.kind === 'questionMark') return 'Soru işareti';
+    if (pic.kind === 'photo') return pic.crop ? 'Bir nesne fotoğrafından ayrıntı' : PHOTO_NAMES[pic.id];
+    if (pic.kind === 'photoGrid') {
+      return pic.items.map((id, i) =>
+        `${1 + Math.floor(i / pic.cols)}. satır ${1 + i % pic.cols}. sütun: ${PHOTO_NAMES[id]}${pic.marked.includes(i) ? ' (çerçeveli)' : ''}`
+      ).join(', ');
+    }
+    if (pic.kind === 'photoCode') {
+      return `Anahtar: ${pic.entries.map(([id, token]) => PHOTO_NAMES[id] + ' ' + token).join(', ')}. Sıra: ${pic.items.map(id => PHOTO_NAMES[id]).join(', ')}`;
+    }
+    if (pic.kind === 'cubeNet') {
+      return 'Küp açınımı: ' + pic.positions.map(([x, y], i) =>
+        `${y + 1}. satır, ${x + 1}. sütun: ${SHAPES[pic.faces[i].shape]}`).join('; ');
+    }
+    if (pic.kind === 'tokenStrip') return pic.tokens.join(', ');
+    if (pic.kind === 'numberTable') {
+      return [0, 3, 6].map((start, i) => `${i + 1}. satır: ${pic.cells.slice(start, start + 3).join(', ')}`).join('; ');
+    }
+    const plan = pic.topColors || (pic.frontEdge && pic.cells);
+    if (plan) {
+      const cols = pic.size || pic.cols;
+      return plan.map((c, i) =>
+        `${1 + Math.floor(i / cols)}. satır ${1 + i % cols}. sütun: ${COLORS[c] || 'boş'}`).join(', ') + '. Koyu kenar önde.';
+    }
     if (pic.kind === 'object') {
       const meta = OBJECT_META[pic.objectId];
       return `${meta ? meta.label : pic.objectId}${pic.silhouette ? ' gölgesi' : ''}`;
@@ -674,10 +801,16 @@
       else if (pic.kind === 'miniMatrix') { width = 360; height = 224; }
       else if (pic.kind === 'tangramParts') { width = 440; height = 176; }
       else if (pic.kind === 'questionMark') { width = 340; height = 190; }
+      else if (pic.kind === 'tokenStrip') { width = 470; height = 116; }
+      else if (pic.kind === 'photoCode') { width = 415; height = 205; }
+      else if (pic.kind === 'numberTable') { width = 252; height = 220; }
       else { width = 380; height = 218; }
     } else {
       if (pic.kind === 'symbols' && pic.strip) { width = 236; height = 112; }
       else if (pic.kind === 'objectScene') { width = 236; height = 122; }
+      else if (pic.kind === 'tokenStrip') { width = pic.tokens.length * 39 + 16; height = 60; }
+      else if (pic.kind === 'photo') { width = 132; }
+      else if (pic.kind === 'photoGrid') { width = pic.cols === 3 ? 185 : 144; }
     }
 
     const ratio = Math.max(1, Math.min(3, root.devicePixelRatio || 2));
@@ -694,6 +827,20 @@
     ctx.scale(ratio, ratio);
 
     switch (pic.kind) {
+      case 'photo':
+      case 'photoGrid':
+      case 'photoCode':
+        drawPhotoVisual(ctx, pic, width, height);
+        break;
+      case 'cubeNet':
+        drawCubeNet(ctx, pic, width, height);
+        break;
+      case 'tokenStrip':
+        drawNumberCells(ctx, pic.tokens, pic.tokens.length, width, height);
+        break;
+      case 'numberTable':
+        drawNumberCells(ctx, pic.cells, 3, width, height);
+        break;
       case 'questionMark':
         txt(ctx, '?', width / 2, height / 2 + 8, Math.min(width, height) * 0.72, '#111827', 900);
         break;

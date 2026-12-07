@@ -12,6 +12,6 @@ struct NavigationPolicy {
         guard !raw.contains("%"), !raw.contains("\\"), !raw.contains("//"), !raw.split(separator: "/").contains(".."), !raw.split(separator: "/").contains(".") else { return .blocked }
         var path = raw.isEmpty ? "/" : raw
         if path.hasSuffix("/") && path.count > 1 { path.removeLast() }
-        return ["/ogretmen/akvaryum", "/ogretmen/akvaryum.html", "/giris", "/giris.html"].contains(path) ? .internalPage : .externalPage
+        return ["/ogretmen/akvaryum", "/ogretmen/akvaryum.html", "/ogretmen/akvaryum-giris", "/ogretmen/akvaryum-giris.html", "/giris", "/giris.html"].contains(path) ? .internalPage : .externalPage
     }
 }

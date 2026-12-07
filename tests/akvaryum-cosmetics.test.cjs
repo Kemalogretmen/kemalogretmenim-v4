@@ -62,3 +62,33 @@ test('two separate offline awards reaching a shared goal unlock the collection a
  assert.equal(local.classes[0].customization.collectionUnlocked,false);assert.equal(remote.classes[0].customization.collectionUnlocked,false);
  assert.equal(Sync.reconcile(base,local,remote).classes[0].customization.collectionUnlocked,true);
 });
+test('expanded styles cover twelve measured profiles while protecting eyes, alpha, white markings and dark outlines',()=>{
+ assert.equal(Object.keys(K.PROFILES).length,12);assert.equal(K.ACCESSORIES.length,12);assert.equal(K.PALETTES.length,7);
+ for(const [species,profile] of Object.entries(K.PROFILES))for(const palette of ['rose','mint','violet']){
+  const w=200,h=200,pixels=new Uint8ClampedArray(w*h*4);for(let i=0;i<pixels.length;i+=4)pixels.set([140,100,70,255],i);
+  const at=(x,y)=>(Math.floor(y*h)*w+Math.floor(x*w))*4;
+  const eye=at(profile.eye[0],profile.eye[1]),body=at(profile.body[0],profile.body[1]);
+  pixels.set([140,100,70,0],body);const saved=new Uint8ClampedArray(pixels);K.tintPixels(pixels,w,h,species,palette);
+  assert.deepEqual(pixels.slice(eye,eye+4),saved.slice(eye,eye+4));assert.deepEqual(pixels.slice(body,body+4),saved.slice(body,body+4));
+  for(let i=3;i<pixels.length;i+=4)assert.equal(pixels[i],saved[i]);
+  for(const color of [[250,250,250,255],[10,10,10,255]]){pixels.set(color,body);K.tintPixels(pixels,w,h,species,palette);assert.deepEqual([...pixels.slice(body,body+4)],color);}
+ }
+ for(const accessory of ['beanie','coralbow','coralclip','pearlcrown','mooncrown']){
+  assert.match(K.svg(accessory),/^<svg /);assert.ok(!/script|foreignObject|href=|onload/i.test(K.svg(accessory)));
+  assert.equal(K.available(accessory,false),!['pearlcrown','mooncrown'].includes(accessory));assert.equal(K.available(accessory,true),true);
+ }
+});
+test('tint cache evicts settled least-recently-used images and never loses pending completion callbacks',()=>{
+ const images=[],doc={createElement(tag){if(tag==='canvas')return {getContext:()=>null};const img={};images.push(img);return img;}};
+ const painter=K.createPainter(doc);let notified=0;
+ for(let i=0;i<40;i++)painter.source('/'+i+'.webp','cloudlet','mint',()=>notified++);
+ assert.equal(images.length,40);images.forEach(img=>img.onload());assert.equal(notified,40);
+ painter.source('/39.webp','cloudlet','mint');assert.equal(images.length,40,'newest entry remains cached');
+ painter.source('/0.webp','cloudlet','mint');assert.equal(images.length,41,'old settled entry is evicted');images.at(-1).onload();
+});
+test('teacher scene and family preview share the same measured accessory placement',()=>{
+ for(const species of Object.keys(K.PROFILES))for(const accessory of K.ACCESSORIES.filter(a=>a.id!=='none')){
+  const p=K.placement(species,accessory.id);assert.equal(p.x,K.PROFILES[species].x);assert.equal(p.y,K.PROFILES[species].y);assert.ok(p.width>=.14&&p.width<=.22);
+ }
+ assert.equal(K.placement('ray','beanie'),null);assert.equal(K.placement('cloudlet','none'),null);assert.equal(K.placement('__proto__','constructor'),null);
+});

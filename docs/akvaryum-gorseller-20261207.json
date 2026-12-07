@@ -1,0 +1,39 @@
+{
+  "tool": "Built-in image generation",
+  "date": "2026-12-07",
+  "reference": "User-supplied blobfish photo, shape guidance only",
+  "assets": [
+    {
+      "id": "blobfish",
+      "prompt": "Use case: stylized-concept. Asset type: production 3:2 landscape transparent sprite for an existing children's classroom aquarium game. ONE isolated full-body character, centered with 8% clear transparent margin, facing RIGHT with head at x=72% y=40%, rear body and tail flowing LEFT, all limbs inside frame. Polished tactile 3D animated-film CGI, appealing expressive eyes, gentle soft underwater-style lighting, clean readable silhouette. Genuine alpha transparency. No scenery, floor, bubbles, particles, baked effects, shadow on ground, words, lettering, logos or watermark. 1536x1024. Reference image role: shape guidance ONLY. Create a newly rendered friendly blobfish based on the supplied rounded pale-pink fish: preserve its bulbous drooping nose, big soft forehead, small dark eyes and broad droopy lips, but make it an appealing living game character with a mild curious expression, not distressed, not dead or wrinkled/gruesome. Pale blush pink smooth soft gelatinous skin with subtle translucency, small visible pectoral fin at lower center and short fish tail on left. Show a 3/4 RIGHT side view with nose pointing right, one main eye visible at x=75% y=43%, keep entire cheek/nose/body connected. No invented human limbs or clothing. Recognizably the same type of goofy rounded fish as reference; this is a stylized game interpretation, not scientific underwater anatomy.",
+      "source": "/Users/kemalkocar/.codex/generated_images/01a0f6d0-06e4-7f41-b908-f1e9fdc5ce0b/exec-dbd14f7e-2c68-4d5a-ac37-f0b4f8c95ac8.png",
+      "final": "assets/akvaryum/canlilar/damla-baligi.png"
+    },
+    {
+      "id": "cloudlet",
+      "prompt": "Use case: stylized-concept. Asset type: production 3:2 landscape transparent sprite for an existing children's classroom aquarium game. ONE isolated full-body character, centered with 8% clear transparent margin, facing RIGHT with head at x=72% y=40%, rear body and tail flowing LEFT, all limbs inside frame. Polished tactile 3D animated-film CGI, appealing expressive eyes, gentle soft underwater-style lighting, clean readable silhouette. Genuine alpha transparency. No scenery, floor, bubbles, particles, baked effects, shadow on ground, words, lettering, logos or watermark. 1536x1024. Invent an original adorable fish named Bulutçuk: plump pearl-white fish with a soft sky-blue/lilac back, a rounded water-droplet-shaped little dorsal crest, expressive deep violet eye, tiny smiling mouth, small apricot pectoral fins, and a broad translucent lavender fan tail. Soft cloud-like flowing fin edges but solid coherent FISH anatomy, no literal cloud body, no legs or arms, no hat. Iridescent sheen very subtle, distinct from a spiny pufferfish. Head right, tail left. Warm, friendly and funny.",
+      "source": "/Users/kemalkocar/.codex/generated_images/01a0f6d0-06e4-7f41-b908-f1e9fdc5ce0b/exec-dc3bf9c8-320e-46c1-8524-837d0212284c.png",
+      "final": "assets/akvaryum/canlilar/bulutcuk.png"
+    },
+    {
+      "id": "captainotter",
+      "prompt": "Use case: stylized-concept. Asset type: production 3:2 landscape transparent sprite for an existing children's classroom aquarium game. ONE isolated full-body character, centered with 8% clear transparent margin, facing RIGHT with head at x=72% y=40%, rear body and tail flowing LEFT, all limbs inside frame. Polished tactile 3D animated-film CGI, appealing expressive eyes, gentle soft underwater-style lighting, clean readable silhouette. Genuine alpha transparency. No scenery, floor, bubbles, particles, baked effects, shadow on ground, words, lettering, logos or watermark. 1536x1024. An original cartoon marine character called Kaptan Köpük: adorable sea otter swimming horizontally in a gently curved pose, fluffy light-brown fur, pale cream round muzzle, dark shiny eyes, small charcoal nose and friendly smile. Tiny navy sailor vest and mint neckerchief, no hat. Head and paws on the RIGHT, tapered body and strong little otter tail to the LEFT. Both small front paws clearly visible in front of chest ready for a delighted clap, rear flippers attached and visible. Believable sea otter anatomy adapted to an appealing animated character. No objects held. Do not imitate an existing franchise character.",
+      "source": "/Users/kemalkocar/.codex/generated_images/01a0f6d0-06e4-7f41-b908-f1e9fdc5ce0b/exec-95cd29dc-3a46-4052-8a05-136d5f9f4c20.png",
+      "final": "assets/akvaryum/canlilar/kaptan-kopuk.png"
+    },
+    {
+      "id": "coralchef",
+      "prompt": "Use case: stylized-concept. Asset type: production 3:2 landscape transparent sprite for an existing children's classroom aquarium game. ONE isolated full-body character, centered with 8% clear transparent margin, facing RIGHT with head at x=72% y=40%, rear body and tail flowing LEFT, all limbs inside frame. Polished tactile 3D animated-film CGI, appealing expressive eyes, gentle soft underwater-style lighting, clean readable silhouette. Genuine alpha transparency. No scenery, floor, bubbles, particles, baked effects, shadow on ground, words, lettering, logos or watermark. 1536x1024. An original cartoon sea character called Mercan Şef: an adorable coral-orange octopus wearing a small soft white chef hat and tiny seafoam neckerchief, cheerful expressive aquamarine eyes and gentle smile. Head on RIGHT at x=70%, y=32%, compact rounded mantle. Eight clearly attached curling tentacles fan to lower left and lower center with subtle peach suckers, no hands or extra legs. Keep head, face and hat firmly together, tentacles naturally curled and coherent, readable at small size. No kitchen props or held objects. Friendly original character, not an existing franchise.",
+      "source": "/Users/kemalkocar/.codex/generated_images/01a0f6d0-06e4-7f41-b908-f1e9fdc5ce0b/exec-6a00a80f-06b0-439d-8494-72de210ed51a.png",
+      "final": "assets/akvaryum/canlilar/mercan-sef.png"
+    },
+    {
+      "id": "pearljelly",
+      "prompt": "Use case: stylized-concept. Asset type: production 3:2 landscape transparent sprite for an existing children's classroom aquarium game. ONE isolated full-body character, centered with 8% clear transparent margin, facing RIGHT with head at x=72% y=40%, rear body and tail flowing LEFT, all limbs inside frame. Polished tactile 3D animated-film CGI, appealing expressive eyes, gentle soft underwater-style lighting, clean readable silhouette. Genuine alpha transparency. No scenery, floor, bubbles, particles, baked effects, shadow on ground, words, lettering, logos or watermark. 1536x1024. An original cartoon sea character called İnci Perisi: a small very cute jellyfish with translucent opalescent lavender bell, warm rosy cheeks, large friendly sapphire eyes on the bell's RIGHT front at x=70%, y=37%, and a little smiling mouth. A delicate tiny three-pearl headband integrated on top, a few natural peach freckles. Flowing softly luminous aqua and pale-lilac tentacles sweep down and toward the LEFT, all attached to the bell; no arms or human body, no wings, no wand. Beautiful, joyful and recognizable jellyfish anatomy with clean silhouette, believable soft translucency. Original marine fairy character, not an existing franchise.",
+      "source": "/Users/kemalkocar/.codex/generated_images/01a0f6d0-06e4-7f41-b908-f1e9fdc5ce0b/exec-6f78fe7c-a6a6-40d4-b59b-54f38272feda.png",
+      "final": "assets/akvaryum/canlilar/inci-perisi.png"
+    }
+  ],
+  "biologySource": "https://australian.museum/learn/animals/fishes/fathead-psychrolutes-aka-mr-blobby/",
+  "note": "The blobfish sprite is a reference-inspired game interpretation, not a literal depiction of its natural deep-water body shape."
+}

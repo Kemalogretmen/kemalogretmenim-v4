@@ -10,7 +10,13 @@
     yellowtang:{x:.79,y:.32,tilt:-12,eye:[.815,.43,.045,.07],body:[.54,.49,.30,.34]},
     betta:{x:.83,y:.37,tilt:-7,eye:[.87,.45,.045,.065],body:[.67,.47,.18,.17]},
     goldfish:{x:.81,y:.35,tilt:-10,eye:[.834,.515,.045,.07],body:[.62,.51,.22,.29]},
-    guppy:{x:.85,y:.41,tilt:-6,eye:[.88,.45,.045,.065],body:[.66,.48,.22,.15]}
+    guppy:{x:.85,y:.41,tilt:-6,eye:[.88,.45,.045,.065],body:[.66,.48,.22,.15]},
+    discus:{x:.71,y:.32,tilt:-7,eye:[.74,.48,.065,.08],body:[.55,.52,.25,.32]},
+    parrot:{x:.79,y:.31,tilt:-6,eye:[.85,.45,.06,.08],body:[.54,.51,.27,.27]},
+    puffer:{x:.80,y:.29,tilt:-5,eye:[.865,.416,.065,.08],body:[.53,.53,.27,.30]},
+    piriltop:{x:.75,y:.25,tilt:-5,eye:[.77,.45,.08,.11],body:[.49,.53,.23,.28]},
+    blobfish:{x:.67,y:.22,tilt:-3,eye:[.66,.44,.075,.09],body:[.43,.56,.25,.27]},
+    cloudlet:{x:.73,y:.25,tilt:-6,eye:[.80,.45,.08,.10],body:[.49,.54,.24,.28]}
   };
   const ACCESSORIES=[
     {id:'none',name:'Aksesuarsız',collection:'basic'},
@@ -19,15 +25,28 @@
     {id:'leaf',name:'Deniz yaprağı',collection:'basic'},
     {id:'shell',name:'İnci toka',collection:'basic'},
     {id:'star',name:'Deniz yıldızı',collection:'together'},
-    {id:'ribbon',name:'Deniz mavisi fiyonk',collection:'together'}
+    {id:'ribbon',name:'Deniz mavisi fiyonk',collection:'together'},
+    {id:'beanie',name:'Minik bere',collection:'basic'},
+    {id:'coralbow',name:'Mercan fiyonk',collection:'basic'},
+    {id:'coralclip',name:'Mercan tokası',collection:'basic'},
+    {id:'pearlcrown',name:'İnci tacı',collection:'together'},
+    {id:'mooncrown',name:'Ay ışığı tacı',collection:'together'}
   ];
   const PALETTES=[
     {id:'original',name:'Özgün renk',swatch:'#b6d5cf'},
     {id:'warm',name:'Gün ışığı',swatch:'#dfad83'},
     {id:'cool',name:'Lagün',swatch:'#7eafbd'},
-    {id:'pearl',name:'Sedef',swatch:'#b6b9cc'}
+    {id:'pearl',name:'Sedef',swatch:'#b6b9cc'},
+    {id:'rose',name:'Gül mercanı',swatch:'#d8a6b2'},
+    {id:'mint',name:'Deniz nanesi',swatch:'#9bc9b3'},
+    {id:'violet',name:'Lavanta ışığı',swatch:'#b5a4d4'}
   ];
   const SHAPES={
+    beanie:'<path d="M20 48Q18 15 50 13Q82 15 80 48Z" fill="url(#green)" stroke="#567b75" stroke-width="2"/><path d="M28 40Q29 22 40 20M43 40V18M57 40V18M72 40Q71 22 62 20" fill="none" stroke="#d0dfcc" stroke-width="2"/><rect x="17" y="40" width="66" height="17" rx="7" fill="#8bb7a5" stroke="#567b75" stroke-width="2"/><circle cx="50" cy="12" r="8" fill="#bdcdb6"/>',
+    coralbow:'<path d="M43 35Q17 11 15 29L19 56Q25 64 43 45M57 35Q83 11 85 29L81 56Q75 64 57 45" fill="url(#petal)" stroke="#ab7987" stroke-width="2"/><path d="M43 44L34 65L47 59L50 47L58 63L69 65L57 44" fill="#cf9ba5"/><rect x="42" y="29" width="16" height="22" rx="6" fill="#efc4bc" stroke="#b88992" stroke-width="2"/>',
+    coralclip:'<path d="M50 65V22M49 44L31 31L24 17M49 51L70 38L78 23M32 32L15 31M68 39L66 19M49 30L61 16" stroke="#c38a8f" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M50 63V25M33 33L26 19M68 39L76 25" stroke="#ecc5b7" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="49" cy="64" rx="15" ry="5" fill="#c4ad80"/>',
+    pearlcrown:'<path d="M22 35L28 61Q50 69 72 61L78 35L63 45L50 24L37 45Z" fill="url(#sand)" stroke="#b39768" stroke-width="2" stroke-linejoin="round"/><path d="M29 57Q50 63 71 57" stroke="#f5e7c4" stroke-width="4" fill="none"/><g fill="url(#cloth)" stroke="#aaa58f" stroke-width="1.5"><circle cx="22" cy="33" r="6"/><circle cx="50" cy="23" r="7"/><circle cx="78" cy="33" r="6"/></g>',
+    mooncrown:'<path d="M29 57Q50 46 73 57L72 65Q50 57 30 65Z" fill="url(#blue)" stroke="#6c8798" stroke-width="2"/><path d="M61 13A21 21 0 1 0 67 49A18 18 0 0 1 61 13Z" fill="url(#sand)" stroke="#b6a071" stroke-width="2"/><path d="M77 21L80 28L87 31L80 34L77 41L74 34L67 31L74 28Z" fill="#e5d6b5"/>',
     sailor:'<path d="M19 45Q10 25 27 18Q50 5 73 18Q90 25 81 45Z" fill="url(#cloth)" stroke="#87999a" stroke-width="2"/><path d="M18 40Q50 49 82 40L80 54Q50 61 20 54Z" fill="#284b60"/><path d="M25 45Q50 51 75 45" fill="none" stroke="#9ebfc1" stroke-width="2"/><path d="M50 17V35M45 22H55M42 29Q50 40 58 29" fill="none" stroke="#496376" stroke-width="2.5" stroke-linecap="round"/>',
     flower:'<path d="M48 53Q42 43 28 45Q27 61 48 62" fill="#729a7c"/><g fill="url(#petal)" stroke="#b1878e" stroke-width="1.2"><ellipse cx="50" cy="23" rx="11" ry="16"/><ellipse cx="33" cy="35" rx="16" ry="11" transform="rotate(25 33 35)"/><ellipse cx="39" cy="52" rx="11" ry="16" transform="rotate(30 39 52)"/><ellipse cx="61" cy="52" rx="11" ry="16" transform="rotate(-30 61 52)"/><ellipse cx="67" cy="35" rx="16" ry="11" transform="rotate(-25 67 35)"/></g><circle cx="50" cy="38" r="10" fill="#d9ba70"/><circle cx="47" cy="35" r="3" fill="#efdeb0"/>',
     leaf:'<path d="M28 58Q13 20 72 12Q85 47 28 58Z" fill="url(#green)" stroke="#527766" stroke-width="2"/><path d="M27 60L66 20M36 48L34 32M45 39L62 38" fill="none" stroke="#c0c9a0" stroke-width="2" stroke-linecap="round"/>',
@@ -42,6 +61,11 @@
   // Resource URLs are generated solely from the static catalog, never from saved input.
   const urls=new Map();
   function accessoryURL(id){if(!Object.hasOwn(SHAPES,id))return '';if(!urls.has(id))urls.set(id,'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg(id)));return urls.get(id);}
+  function placement(species,id){
+    if(!Object.hasOwn(PROFILES,species)||!ACCESSORIES.some(a=>a.id===id)||id==='none')return null;
+    const p=PROFILES[species],width=id==='sailor'?.22:id==='beanie'?.20:['ribbon','coralbow','pearlcrown','mooncrown'].includes(id)?.18:.14;
+    return {x:p.x,y:p.y,tilt:p.tilt,width};
+  }
   function normalize(raw,species){
     if(!Object.hasOwn(PROFILES,species))return {accessory:'none',palette:'original'};
     return {accessory:ACCESSORIES.some(x=>x.id===raw?.accessory)?raw.accessory:'none',palette:PALETTES.some(x=>x.id===raw?.palette)?raw.palette:'original'};
@@ -54,7 +78,7 @@
   // The source and dimensions are unchanged, so articulated pieces still meet exactly.
   function tintPixels(pixels,width,height,species,palette){
     if(!Object.hasOwn(PROFILES,species)||!PALETTES.some(p=>p.id===palette))return pixels;
-    const p=PROFILES[species],color={warm:[220,164,110],cool:[91,160,178],pearl:[180,174,200]}[palette];
+    const p=PROFILES[species],color={warm:[220,164,110],cool:[91,160,178],pearl:[180,174,200],rose:[207,138,166],mint:[112,185,153],violet:[161,137,204]}[palette];
     if(!p||!color)return pixels;
     const [cx,cy,rx,ry]=p.body,[ex,ey,erx,ery]=p.eye;
     for(let y=0;y<height;y++)for(let x=0;x<width;x++){
@@ -67,13 +91,14 @@
     }
     return pixels;
   }
-  // At most 6 species × 3 tints, generated once and shared by every pupil.
+  // Share generated tints across pupils; bound settled URLs on older boards.
   function createPainter(doc){
     const cache=new Map();
+    function trim(){for(const [key,value] of cache){if(cache.size<=24)break;if(!value.waiting)cache.delete(key);}}
     function source(src,species,palette,notify){
       if(palette==='original'||!PROFILES[species])return src;
       const key=src+'|'+species+'|'+palette;let entry=cache.get(key);
-      if(entry){if(entry.waiting&&notify)entry.waiting.add(notify);return entry.url;}
+      if(entry){cache.delete(key);cache.set(key,entry);if(entry.waiting&&notify)entry.waiting.add(notify);return entry.url;}
       entry={url:src,waiting:new Set(notify?[notify]:[])};cache.set(key,entry);
       const img=doc.createElement('img');img.onload=()=>{
         try{
@@ -81,10 +106,10 @@
           const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('No canvas');
           ctx.drawImage(img,0,0);const data=ctx.getImageData(0,0,canvas.width,canvas.height);
           tintPixels(data.data,canvas.width,canvas.height,species,palette);ctx.putImageData(data,0,0);entry.url=canvas.toDataURL('image/png');
-        }catch(_){}const waiting=entry.waiting;entry.waiting=null;waiting.forEach(fn=>fn());
-      };let retried=false;img.onerror=()=>{if(!retried&&src.includes('/web-v1/')&&src.endsWith('.webp')){retried=true;img.src=src.replace('/web-v1/','/').replace(/\.webp$/,'.png');}else{entry.waiting=null;}};img.src=src;return src;
+        }catch(_){}const waiting=entry.waiting;entry.waiting=null;waiting.forEach(fn=>fn());trim();
+      };let retried=false;img.onerror=()=>{if(!retried&&src.includes('/web-v1/')&&src.endsWith('.webp')){retried=true;img.src=src.replace('/web-v1/','/').replace(/\.webp$/,'.png');}else{entry.waiting=null;trim();}};img.src=src;trim();return src;
     }
     return {source};
   }
-  return {PROFILES,ACCESSORIES,PALETTES,normalize,config,available,effective,styled,svg,accessoryURL,tintPixels,createPainter};
+  return {PROFILES,ACCESSORIES,PALETTES,placement,normalize,config,available,effective,styled,svg,accessoryURL,tintPixels,createPainter};
 });

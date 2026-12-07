@@ -1006,9 +1006,8 @@
     try {
       await ensureCurrentPageAccess(session);
     } catch (error) {
-      await getClient().auth.signOut().catch(function() {
-        return null;
-      });
+      // Deny this panel without revoking a valid site session. A transient
+      // permission lookup failure must never log out the teacher's other devices.
       clearAccessCache();
       throw error;
     }
@@ -1027,21 +1026,37 @@
       const profile = await ensureCurrentPageAccess(data.session);
       await recordAdminLogin(profile);
     } catch (accessError) {
-      await getClient().auth.signOut().catch(function() {
-        return null;
-      });
       clearAccessCache();
       throw accessError;
     }
     return data.session;
   }
 
+  async function getDeviceSignOutPrivacy() {
+    const supported = api => api && typeof api.prepareDeviceSignOut === 'function' && typeof api.clearAgendaDeviceData === 'function';
+    if (supported(window.kemalUserAuth)) return window.kemalUserAuth;
+    if (!window.localStorage && !window.indexedDB) return null;
+    await new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = '/js/user-auth.js?v=20261206-privacy';
+      const timer = window.setTimeout(() => reject(new Error('Güvenli cihaz temizliği yüklenemedi. Sayfayı yenileyip çıkışı yeniden deneyin.')), 8000);
+      script.onload = () => { window.clearTimeout(timer); resolve(); };
+      script.onerror = () => { window.clearTimeout(timer); reject(new Error('Güvenli cihaz temizliği yüklenemedi.')); };
+      document.head.appendChild(script);
+    });
+    if (!supported(window.kemalUserAuth)) throw new Error('Güvenli çıkış için sayfayı yenileyin.');
+    return window.kemalUserAuth;
+  }
+
   async function signOut() {
+    const privacy = await getDeviceSignOutPrivacy();
+    if (privacy) await privacy.prepareDeviceSignOut();
     clearAccessCache();
-    const { error } = await getClient().auth.signOut();
+    const { error } = await getClient().auth.signOut({ scope: 'local' });
     if (error) {
       throw error;
     }
+    if (privacy) await privacy.clearAgendaDeviceData();
   }
 
   async function updatePassword(newPassword) {

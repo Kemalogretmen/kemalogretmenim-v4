@@ -88,7 +88,7 @@ planner = planner.replace('<!--KEMAL_CHILD_HEAD_START-->', inlineScript(`(functi
 
 let html = bundle('ogretmen-ajandasi/index.html');
 let frameCount = 0;
-html = html.replace(/(<iframe\b[^>]*\bid="lessonPlannerFrame"[^>]*?)\bsrc="ders-programi.html"/g, (all, before) => {
+html = html.replace(/(<iframe\b[^>]*\bid="lessonPlannerFrame"[^>]*?)\bdata-planner-src="ders-programi.html"/g, (all, before) => {
   frameCount++;
   return before + `srcdoc="${htmlAttribute(planner)}"`;
 });

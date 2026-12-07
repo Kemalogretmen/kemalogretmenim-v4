@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
 <script src="/js/site-theme.js?v=20261029" data-site-theme-bootstrap></script>
-<script src="/js/platform-icons.js?v=20261030" data-platform-icons-script></script>
+<script src="/js/platform-icons.js?v=20261207" data-platform-icons-script></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kemal Öğretmen | Öğretmen Ajandası</title>
-  <meta name="description" content="Sınıf, öğrenci, deneme sınavı ve karne takibi için yerel çalışan öğretmen ajandası.">
+  <meta name="description" content="Öğretmen hesabınıza özel sınıf, öğrenci, deneme sınavı ve karne takibi.">
   <script src="vendor/xlsx.full.min.js"></script>
   <script src="vendor/html2canvas.min.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
@@ -2656,14 +2656,21 @@
 <link rel="stylesheet" href="analiz.css?v=20261202-optik">
 <link rel="stylesheet" href="ajanda-gorunum.css">
 <link rel="stylesheet" href="ajanda-tema.css?v=20261111">
-<link rel="stylesheet" href="ajanda-masa.css?v=3">
+<link rel="stylesheet" href="ajanda-masa.css?v=20261207">
 <link rel="stylesheet" href="haftalik-plan.css?v=20261111">
   <link rel="stylesheet" href="/css/site-release-notes.css?v=20261119">
   <script defer src="/js/site-release-notes.js?v=20261119" data-release-section="agenda"></script>
 </head>
 <body>
-  <div class="app">
-    <aside class="sidebar">
+  <style>.app[hidden], #agendaAccessGate[hidden] { display: none !important; } #agendaAccessGate { max-width: 640px; margin: 48px auto; padding: 24px; } #agendaAccessGate a { display: inline-block; margin-top: 16px; }</style>
+  <section id="agendaAccessGate" role="status" aria-live="polite">
+    <h1>Öğretmen Ajandası</h1>
+    <p data-agenda-access-message>Öğretmen oturumu doğrulanıyor.</p>
+    <a href="/giris.html">Giriş Yap</a>
+  </section>
+  <div class="app" hidden>
+    <button id="agendaMenuBackdrop" type="button" tabindex="-1" aria-hidden="true" hidden></button>
+    <aside class="sidebar" id="agendaSidebar" aria-label="Ajanda menüsü">
       <div class="brand">
         <div class="brand-mark"><img id="agendaBrandLogo" src="assets/kemal-kocar-logo-2025.png" alt=""></div>
         <div>
@@ -2672,6 +2679,10 @@
         </div>
       </div>
 
+      <div class="agenda-sidebar-tools">
+        <button class="icon-btn" id="agendaMenuPin" type="button" aria-pressed="false" title="Menüyü sabitle" aria-label="Menüyü sabitle"><span data-ui-icon="bookmark" aria-hidden="true"></span></button>
+        <button class="icon-btn" id="agendaMenuClose" type="button" title="Menüyü kapat" aria-label="Menüyü kapat"><span data-ui-icon="cross" aria-hidden="true"></span></button>
+      </div>
       <nav class="nav" aria-label="Ana menü">
         <button class="active" data-view="dashboardView" aria-current="page"><span data-ui-icon="home" aria-hidden="true"></span>Bugün</button>
         <button data-view="trackingView"><span data-ui-icon="clipboard" aria-hidden="true"></span>Sınıf Takibi</button>
@@ -2689,7 +2700,7 @@
         <strong>kemalogretmenim.com.tr</strong>
         <span class="badge cloud-local" id="cloudSyncBadge">Yerel mod</span>
         <div class="cloud-sync-card">
-          <p id="cloudSyncStatus">Giriş yapılmazsa veriler bu tarayıcıda kalır.</p>
+          <p id="cloudSyncStatus">Ajanda için öğretmen oturumu gerekir.</p>
           <p id="cloudSyncDetail">Kayıtlı öğretmenlerde bulut senkronu açılır.</p>
           <div class="cloud-sync-actions">
             <button id="cloudSaveNowBtn" type="button">Buluta Kaydet</button>
@@ -2702,10 +2713,13 @@
 
     <main class="main">
       <header class="topbar">
-        <div>
-          <h2 id="pageTitle">Bugün</h2>
-          <p id="pageSubtitle"></p>
-          <small id="agendaSaveStatus" role="status">Cihazda kayıt</small>
+        <div class="agenda-page-heading">
+          <button class="icon-btn" id="agendaMenuToggle" type="button" aria-expanded="false" aria-controls="agendaSidebar" title="Ajanda menüsü" aria-label="Ajanda menüsü"><span data-ui-icon="menu" aria-hidden="true"></span></button>
+          <div>
+            <h2 id="pageTitle">Bugün</h2>
+            <p id="pageSubtitle"></p>
+            <small id="agendaSaveStatus" role="status">Cihazda kayıt</small>
+          </div>
         </div>
         <div class="top-clock" aria-live="polite">
           <span>Bugün</span>
@@ -2739,6 +2753,35 @@
           </div>
         </div>
 
+        <div class="agenda-morning" aria-label="Günün özeti">
+          <section class="agenda-day-note">
+            <div><span data-ui-icon="calendar" aria-hidden="true"></span> <h4>Takvim Notu</h4></div>
+            <p id="agendaDayNote">Bugün takvim kaydı yok.</p>
+            <button class="ghost-btn" id="agendaTodayNoteBtn" type="button">Bugünün Takvimi</button>
+          </section>
+          <section class="agenda-weather">
+            <div><span data-ui-icon="cloud" aria-hidden="true"></span> <h4>Hava Durumu</h4></div>
+            <p id="agendaWeather" role="status">Şehir seçilmedi.</p>
+            <label class="agenda-weather-city"><select id="agendaWeatherCity" aria-label="Hava durumu şehri"><option value="">Şehir seçin</option></select></label>
+            <a href="https://www.met.no/" target="_blank" rel="noopener" class="agenda-weather-source">MET Norway tahmini</a>
+          </section>
+          <section class="agenda-morning-clock">
+            <div><span data-ui-icon="timer" aria-hidden="true"></span> <h4>Saat</h4></div>
+            <strong id="agendaMorningTime">--:--</strong>
+            <span id="agendaMorningDate"></span>
+          </section>
+        </div>
+        <nav class="agenda-shortcuts" aria-label="Ajanda kısa yolları">
+          <button class="ghost-btn" data-jump="studentsView"><span data-ui-icon="users" aria-hidden="true"></span><span>Öğrenciler</span></button>
+          <button class="ghost-btn" type="button" data-today-lessons><span data-ui-icon="grid" aria-hidden="true"></span><span>Bugünün Dersleri</span></button>
+          <button class="ghost-btn" data-jump="weeklyPlanView"><span data-ui-icon="clipboard" aria-hidden="true"></span><span>Haftalık Plan</span></button>
+          <button class="ghost-btn" data-jump="calendarView"><span data-ui-icon="calendar" aria-hidden="true"></span><span>Akademik Takvim</span></button>
+          <button class="ghost-btn" data-jump="examsView"><span data-ui-icon="chart" aria-hidden="true"></span><span>Sınavlar</span></button>
+          <button class="ghost-btn" id="agendaBooksShortcut" type="button"><span data-ui-icon="book" aria-hidden="true"></span><span>Kitap Değerlendirmesi</span></button>
+          <button class="ghost-btn" data-jump="reportsView"><span data-ui-icon="file" aria-hidden="true"></span><span>Karneler</span></button>
+          <button class="ghost-btn" data-jump="backupView"><span data-ui-icon="download" aria-hidden="true"></span><span>Yedek</span></button>
+        </nav>
+
         <div class="agenda-desk">
           <section class="agenda-desk-pane">
             <div class="dashboard-panel-head">
@@ -2762,12 +2805,6 @@
           </section>
         </div>
 
-        <div class="agenda-shortcuts" aria-label="Hızlı işlemler">
-          <button class="ghost-btn" data-jump="studentsView"><span data-ui-icon="users" aria-hidden="true"></span>Öğrenciler</button>
-          <button class="ghost-btn" type="button" data-today-lessons><span data-ui-icon="grid" aria-hidden="true"></span>Bugünün dersleri</button>
-          <button class="ghost-btn" data-jump="examsView"><span data-ui-icon="chart" aria-hidden="true"></span>Sınav ekle</button>
-          <button class="ghost-btn" data-jump="reportsView"><span data-ui-icon="file" aria-hidden="true"></span>Karneler</button>
-        </div>
         <div class="grid three" id="statsGrid"></div>
         <div class="grid two agenda-desk-secondary">
           <section class="agenda-desk-pane">
@@ -2879,8 +2916,17 @@
         <div class="exam-entry-bar">
           <button class="primary-btn" id="newOpticalExamBtn" type="button">Optik Sınav Oluştur</button>
           <button class="ghost-btn" id="openManualExamBtn" type="button">Doğru / Yanlış / Boş Girişi</button>
+          <button class="ghost-btn" id="openBookAssessments" type="button" aria-controls="bookAssessmentPanel" aria-expanded="false"><span data-ui-icon="book" aria-hidden="true"></span>Kitap Değerlendirmesi</button>
           <a class="exam-list-link" href="#savedExamsHeading">Kayıtlı Sınavlar</a>
         </div>
+        <section id="bookAssessmentPanel" class="book-assessment-panel" aria-labelledby="bookAssessmentHeading" hidden>
+          <div class="exam-list-heading">
+            <h3 id="bookAssessmentHeading" tabindex="-1">Kitap Değerlendirmesi</h3>
+            <button class="primary-btn" id="addBookAssessment" type="button">＋ Değerlendirme</button>
+          </div>
+          <div class="field book-student-filter"><label for="bookStudentFilter">Öğrenci</label><select id="bookStudentFilter"></select></div>
+          <div id="bookAssessmentHistory"></div>
+        </section>
         <div class="exam-upload-workspace">
           <div class="exam-upload-header"><h3>Sınav Sonuçlarını İçe Aktar</h3><span class="badge blue">XLSX · XLS · CSV</span></div>
           <div class="form-grid">
@@ -3054,7 +3100,7 @@
           </div>
         </div>
         <div class="embedded-tool-shell">
-          <iframe id="lessonPlannerFrame" class="embedded-tool-frame" src="ders-programi.html" title="Öğretmen Ders Planlama Sistemi"></iframe>
+          <iframe id="lessonPlannerFrame" class="embedded-tool-frame" data-planner-src="ders-programi.html" title="Öğretmen Ders Planlama Sistemi"></iframe>
         </div>
       </section>
 
@@ -3390,6 +3436,10 @@
           <div id="reportSubjectOptions" class="analysis-settings" hidden>
             <label class="check-chip"><input id="reportSubjectDetails" type="checkbox" checked> Ders bazlı ayrıntıları göster</label>
           </div>
+          <div id="reportBookOptions" class="analysis-settings" hidden>
+            <label for="reportBookMode">Karne içeriği</label>
+            <select id="reportBookMode"><option value="academic">Akademik sonuçlar</option><option value="combined">Akademik sonuçlar ve kitap gelişimi</option><option value="books">Yalnızca kitap gelişimi</option></select>
+          </div>
           <div id="classAnalysisOptions" class="analysis-settings" hidden><label for="analysisTarget">Hedef başarı (%)</label><input id="analysisTarget" type="number" min="0" max="100" value="70"><label class="check-chip"><input id="analysisStudentNames" type="checkbox" checked> Öğrenci ayrıntıları</label></div>
           <div class="actions" style="margin-top:12px">
             <button class="primary-btn" id="refreshReportBtn">Karneyi Oluştur</button>
@@ -3411,7 +3461,7 @@
       <section id="backupView" class="content-view">
         <div class="panel" style="margin-bottom:16px">
           <h3>Bulut Senkron</h3>
-          <p id="cloudBackupStatus">Giriş yapan aktif öğretmenlerde ajanda verisi Supabase üzerinde güvenli şekilde saklanır. Giriş yapılmadığında sistem yerel yedek mantığıyla çalışmaya devam eder.</p>
+          <p id="cloudBackupStatus">Ajanda öğretmen hesabına kaydedilir. Çıkışta bu cihazdaki ajanda ve kurtarma kopyaları temizlenir; buluttaki kayıtlar silinmez.</p>
           <div class="actions">
             <button class="primary-btn" id="cloudSaveNowBtnBackup" type="button">Şimdi Buluta Kaydet</button>
             <button class="ghost-btn" id="cloudLoadNowBtnBackup" type="button">Buluttaki Son Kaydı Yükle</button>
@@ -3790,6 +3840,22 @@
     </div>
   </dialog>
 
+  <dialog id="bookAssessmentDialog" aria-labelledby="bookAssessmentDialogTitle">
+    <form id="bookAssessmentForm">
+      <div class="modal-head"><h3 id="bookAssessmentDialogTitle">Kitap Değerlendirmesi</h3><button class="icon-btn" id="closeBookAssessment" type="button" aria-label="Kapat">✕</button></div>
+      <div class="modal-body form-grid">
+        <div class="field"><label for="bookAssessmentStudent">Öğrenci</label><select id="bookAssessmentStudent" required></select></div>
+        <div class="field"><label for="bookAssessmentDate">Değerlendirme tarihi</label><input id="bookAssessmentDate" type="date" required></div>
+        <div class="field full"><label for="bookAssessmentName">Kitap adı</label><input id="bookAssessmentName" type="text" maxlength="160" required></div>
+        <div class="field"><label for="bookAssessmentQuestions">Soru sayısı</label><input id="bookAssessmentQuestions" type="number" inputmode="numeric" required min="1" max="1000" step="1"></div>
+        <div class="field"><label for="bookAssessmentCorrect">Doğru</label><input id="bookAssessmentCorrect" type="number" inputmode="numeric" required min="0" max="1000" step="1"></div>
+        <div class="field"><label for="bookAssessmentWrong">Yanlış</label><input id="bookAssessmentWrong" type="number" inputmode="numeric" required min="0" max="1000" step="1"></div>
+        <p class="full book-form-status" id="bookAssessmentPreview" role="status"></p>
+        <div class="field full"><label class="check-chip"><input id="bookAssessmentInclude" type="checkbox"> Akademik karneye dahil et</label></div>
+      </div>
+      <div class="modal-foot"><button class="primary-btn" type="submit">Değerlendirmeyi Kaydet</button></div>
+    </form>
+  </dialog>
   <dialog id="weeklyPlanShareDialog" class="weekly-plan-share-dialog">
     <div class="modal-head">
       <strong>Haftalık Planı Veliyle Paylaş</strong>
@@ -3812,11 +3878,11 @@
 
   <script src="../js/site-data.js"></script>
   <script src="../js/site.js?v=20261030-icons"></script>
-  <script src="../js/user-auth.js"></script>
+  <script src="../js/user-auth.js?v=20261206-privacy"></script>
   <script src="resmi-tatiller-veri.js"></script>
   <script src="resmi-tatiller.js"></script>
-  <script src="../js/agenda-family-view.js?v=20261206"></script>
-  <script src="veli-paylasim.js?v=20261206"></script>
-  <script src="app.js?v=20261206-veli-karne"></script>
+  <script src="../js/agenda-family-view.js?v=20261207"></script>
+  <script src="veli-paylasim.js?v=20261207"></script>
+  <script src="app.js?v=20261207-desk-books"></script>
 </body>
 </html>

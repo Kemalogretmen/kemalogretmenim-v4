@@ -6,7 +6,7 @@
 })(typeof window==='object'?window:this,function(){
   'use strict';
   // These sprites already have a 3:2 frame and each has its own stroke cadence.
-  const framedStrokeRates={catfish:1.65,megalodon:1.2,seal:1.85,penguin:2.4,plankton:1.7,gary:.85,squidward:1.3,sandy:1.6,mermaid:.85,piriltop:1.35};
+  const framedStrokeRates={catfish:1.65,megalodon:1.2,seal:1.85,penguin:2.4,plankton:1.7,gary:.85,squidward:1.3,sandy:1.6,mermaid:.85,piriltop:1.35,blobfish:1.1,cloudlet:1.25,captainotter:1.3,coralchef:1.05,pearljelly:.8};
   const species=Object.freeze(['eel','angler','mantis','crab','lina','spongebob','patrick','mrkrabs','hammerhead','axolotl',...Object.keys(framedStrokeRates)]);
   const supports=id=>species.includes(id),clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
@@ -33,7 +33,29 @@
       const a=angle*weight*Math.PI/180,c=Math.cos(a),s=Math.sin(a),px=x-cx,py=(y-cy)/1.5;
       dx+=px*c-py*s-px;dy+=(px*s+py*c-py)*1.5;
     };
-    if(id==='mermaid'){
+    if(id==='blobfish'){
+      dy+=Math.sin(t-x*4)*(.012+b*.014)*(1-smooth(.18,.46,x));
+      rotate(.39,.65,w*(5+b*10),region(x,y,.40,.73,.17,.16));
+    }else if(id==='cloudlet'){
+      const tail=1-smooth(.28,.55,x);
+      dy+=Math.sin(t-x*4.5)*(.03+b*.035)*tail;
+      rotate(.57,.59,-w*(5+b*8),region(x,y,.59,.69,.14,.16));
+    }else if(id==='captainotter'){
+      dy+=Math.sin(t-x*4.7)*(.022+b*.02)*(1-smooth(.25,.57,x));
+      rotate(.31,.61,-w*(4+b*6),region(x,y,.24,.75,.18,.15));
+      const paws=region(x,y,.86,.59,.10,.13);
+      rotate(.75,.65,w*(9+b*17),paws);
+      const clap=Math.cos(t*2)*(.006+b*.018)*paws;
+      dx+=clap*Math.tanh((x-.862)*23);dy+=clap*Math.tanh((y-.584)*23);
+    }else if(id==='coralchef'){
+      const arms=smooth(.48,.69,y);
+      dy+=Math.sin(t*1.3+x*7)*(.015+b*.025)*arms;
+      dx+=Math.sin(t*2+y*4)*(.012+b*.025)*arms*(x-.5);
+    }else if(id==='pearljelly'){
+      const fringe=(1-smooth(.56,.75,x))*smooth(.25,.64,y);
+      dy+=Math.sin(t-x*5)*(.028+b*.027)*fringe;
+      dx+=Math.sin(t+y*4)*(.012+b*.018)*fringe;
+    }else if(id==='mermaid'){
       // The head/torso stay pinned. Hair trails gently; a traveling bend flows
       // down the tail. The raised palm waves only during the greeting pose.
       const tail=(1-smooth(.33,.60,x))*smooth(.48,.72,y);
@@ -287,6 +309,16 @@
     const a=clamp(Number.isFinite(amount)?amount:0,0,1),t=Number.isFinite(phase)?phase:0,lines=[];
     if(a===0)return lines;
     const count=lite?6:12;
+    if(['blobfish','cloudlet','captainotter'].includes(id))for(let i=0;i<(lite?2:4);i++){
+      const age=((t*.13+i/4)%1+1)%1,cx=.58+age*.1+Math.sin(t*.5+i)*.025,cy=.48-age*.19,r=.009+age*.014,points=[];
+      for(let j=0;j<=20;j++){const angle=j/20*Math.PI*2;points.push({x:cx+Math.cos(angle)*r,y:cy+Math.sin(angle)*r*1.5});}
+      lines.push({points,color:id==='blobfish'?'#f9d6df':id==='cloudlet'?'#ded5ff':'#d1f6e9',alpha:a*Math.sin(Math.PI*age)*.6,width:1.1,glow:2});
+    }
+    if(['coralchef','pearljelly'].includes(id))for(let i=0;i<(lite?3:6);i++){
+      const age=((t*.12+i/6)%1+1)%1,cx=.32+(i%3)*.13+Math.sin(t*.5+i)*.018,cy=.53-age*.21,r=.008+age*.012,points=[];
+      for(let j=0;j<=8;j++){const angle=j/8*Math.PI*2,reach=j%2?.3:1;points.push({x:cx+Math.cos(angle)*r*reach,y:cy+Math.sin(angle)*r*1.5*reach});}
+      lines.push({points,color:id==='coralchef'?['#ffe4b3','#ffd0bf'][i%2]:['#d9ceff','#cdf5ef'][i%2],alpha:a*Math.sin(Math.PI*age)*.65,width:1.25,glow:3});
+    }
     if(id==='mermaid'){
       const kiss=mermaidGesture(rewardElapsed).kiss;
       if(kiss>0)for(let i=0;i<(lite?2:3);i++){

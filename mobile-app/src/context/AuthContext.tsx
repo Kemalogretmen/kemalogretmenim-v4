@@ -11,6 +11,7 @@ import { bindNativeAuthRefresh, supabase } from '@/lib/supabase';
 import { authCallbackPayload, authMessage, createAuthIdentityGuard, schoolRecordId } from '@/lib/auth-guards';
 import { assertContentFields } from '@/lib/contentSafety';
 import type { Profile, UserRole } from '@/types/domain';
+import { agendaDeviceStorage } from '@/platform/agendaDeviceStorage';
 
 type AuthContextValue = {
   loading: boolean;
@@ -101,6 +102,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const acceptSession = useCallback((current: Session | null) => {
     const id = current?.user?.id || null;
+    agendaDeviceStorage.activate(id);
     if (identity.current.accept(id)) {
       profileRequest.current++; profileOwner.current = null; setProfile(null); setProfileError('');
     }
@@ -138,7 +140,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
       authEvents.current++;
       if (!mounted.current || (signingOut.current && event !== 'SIGNED_OUT')) return;
       if (event === 'PASSWORD_RECOVERY') setRecoveringPassword(true);
-      if (event === 'SIGNED_OUT') setRecoveringPassword(false);
+      if (event === 'SIGNED_OUT') {
+        setRecoveringPassword(false);
+        void agendaDeviceStorage.clear().catch(() => setError('Ajandanın cihaz kopyası temizlenemedi. Yeniden çıkış yapmayı deneyin.'));
+      }
       const id = acceptSession(nextSession ?? null);
       if (id && (profileOwner.current !== id || event === 'USER_UPDATED' || event === 'SIGNED_IN')) {
         const ticket = identity.current.ticket(id);
@@ -284,14 +289,21 @@ export function AuthProvider({ children }: PropsWithChildren) {
     },
     signOut: async () => {
       const currentUserId = userId;
+      if (currentUserId && await agendaDeviceStorage.hasPending(currentUserId)) {
+        throw new Error('Ajandada buluta gönderilmemiş değişiklikler var. Veri kaybını önlemek için önce bağlantıyı açıp ajandanızı eşitleyin.');
+      }
+      const deviceCleanup = agendaDeviceStorage.clear();
       signingOut.current = true; hydrationRequest.current++; identity.current.invalidate(); profileRequest.current++; profileOwner.current = null;
       handledAuthUrls.current.clear();
       setSession(null); setUserId(null); setEmail(''); setProfile(null); setProfileError(''); setLoading(false); setRecoveringPassword(false);
       try {
+        let cleanupError: unknown;
+        try { await deviceCleanup; } catch (caught) { cleanupError = caught; }
         // A failed push-token cleanup must never prevent device sign-out.
         if (currentUserId) await deactivatePushToken(currentUserId).catch(() => undefined);
         const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' });
         if (signOutError) setError('Cihaz oturumu kapatıldı; sunucu çıkışı doğrulanamadı.');
+        if (cleanupError) throw cleanupError;
       } finally {
         signingOut.current = false;
       }

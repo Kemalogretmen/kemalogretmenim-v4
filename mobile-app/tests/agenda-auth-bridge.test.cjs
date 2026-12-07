@@ -70,14 +70,17 @@ test('native owned agenda removes legacy session persistence and reads current a
 
 test('seed hydration is synchronous and appearance reinjection preserves subsequent local edits', () => {
   const h = environment(); h.run();
-  const agenda = JSON.parse(h.stored.get('kemalOgretmenAjandasi.v1'));
-  const planner = JSON.parse(h.stored.get('ogretmen_plan_v2'));
+  const volatile = h.window.__KEMAL_AGENDA_DEVICE_STORAGE__;
+  const agenda = JSON.parse(volatile.getItem('kemalOgretmenAjandasi.v1'));
+  const planner = JSON.parse(volatile.getItem('ogretmen_plan_v2'));
+  assert.equal(h.stored.has('kemalOgretmenAjandasi.v1'),false,'private documents must not enter persistent WebView storage');
+  assert.equal(h.stored.has('ogretmen_plan_v2'),false);
   assert.equal(agenda.classes[0].id, 'roster'); assert.equal(planner.siniflar[0].id, 'planner');
   assert.equal(h.window.__KEMAL_AGENDA_LOCAL_BASE__.revision, seed().updated_at);
   assert.equal(h.window.__KEMAL_AGENDA_LOCAL_BASE__.checked, true);
-  h.stored.set('kemalOgretmenAjandasi.v1', 'UNSAVED_LOCAL_EDIT');
+  volatile.setItem('kemalOgretmenAjandasi.v1', 'UNSAVED_LOCAL_EDIT');
   h.run({ dark: true });
-  assert.equal(h.stored.get('kemalOgretmenAjandasi.v1'), 'UNSAVED_LOCAL_EDIT');
+  assert.equal(volatile.getItem('kemalOgretmenAjandasi.v1'), 'UNSAVED_LOCAL_EDIT');
 });
 
 test('web preview requires the parent host handshake and cannot bootstrap on a rejected frame', () => {

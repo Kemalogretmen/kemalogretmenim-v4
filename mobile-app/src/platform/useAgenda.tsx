@@ -7,6 +7,7 @@ import { usePlatform } from './PlatformContext';
 import { AgendaChange, AgendaRow, AgendaState, agendaBytes, agendaCache, applyAgendaChanges, emptyAgendaRow, normalizeAgendaRow } from './agendaModel';
 import { reconcileAgendaReminders, reminderPermission } from '@/services/notifications';
 import { teacherAgendaReminders } from './reminderModel';
+import { agendaDeviceStorage } from './agendaDeviceStorage';
 
 export type AgendaSnapshot = AgendaState;
 type AgendaValue = { row: AgendaRow | null; snapshot: AgendaState | null; loading: boolean; syncing: boolean; error: string; pending: number; updatedAt: string; refresh: () => Promise<void>; change: (operation: AgendaChange) => Promise<boolean>; };
@@ -20,7 +21,7 @@ export async function fetchAgendaRow(userId: string): Promise<AgendaRow | null> 
 export function AgendaProvider({ children }: PropsWithChildren) {
   const { profile, userId } = useAuth();
   const { online } = usePlatform();
-  const teacher = !!userId && profile?.id === userId && profile.role === 'teacher' && profile.active !== false;
+  const teacher = !!userId && profile?.id === userId && profile.role === 'teacher' && profile.active !== false && (!profile.approval_status || profile.approval_status === 'active');
   const [loadedOwner, setLoadedOwner] = useState('');
   const [row, setRow] = useState<AgendaRow | null>(null);
   const [loading, setLoading] = useState(false), [syncing, setSyncing] = useState(false), [error, setError] = useState('');
@@ -45,7 +46,7 @@ export function AgendaProvider({ children }: PropsWithChildren) {
       if (!owns(uid, token)) return false;
       const next = transform(queue.current);
       // No operation becomes sendable/acknowledged until its whole outbox is durable.
-      await AsyncStorage.setItem(`kemal.mobile.agenda.v2.${uid}.pending`, JSON.stringify(next));
+      if (!await agendaDeviceStorage.write(uid, `kemal.mobile.agenda.v2.${uid}.pending`, JSON.stringify(next))) return false;
       if (!owns(uid, token)) return false;
       queue.current = next; setPending(next.length);
       return true;
@@ -103,7 +104,7 @@ export function AgendaProvider({ children }: PropsWithChildren) {
         if (!owns(uid, token)) return;
         server.current = latest;
         setRow(queue.current.length ? applyAgendaChanges(latest || emptyAgendaRow(profile?.full_name || 'Öğretmenim'), queue.current, false) : latest);
-        await AsyncStorage.setItem(`kemal.mobile.agenda.v2.${uid}.cache`, JSON.stringify(latest ? agendaCache(latest) : null));
+        await agendaDeviceStorage.write(uid, `kemal.mobile.agenda.v2.${uid}.cache`, JSON.stringify(latest ? agendaCache(latest) : null));
       } catch (caught) {
         if (!owns(uid, token)) return;
         const text = caught instanceof Error ? caught.message : String((caught as any)?.message || caught);

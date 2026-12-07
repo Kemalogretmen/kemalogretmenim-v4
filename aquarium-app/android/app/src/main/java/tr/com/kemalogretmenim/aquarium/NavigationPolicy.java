@@ -10,7 +10,7 @@ public final class NavigationPolicy {
     public enum Destination { INTERNAL, EXTERNAL, BLOCK }
     private final String host;
     private static final Set<String> INTERNAL_PATHS = new HashSet<>(Arrays.asList(
-        "/ogretmen/akvaryum", "/ogretmen/akvaryum.html", "/giris", "/giris.html"
+        "/ogretmen/akvaryum", "/ogretmen/akvaryum.html", "/ogretmen/akvaryum-giris", "/ogretmen/akvaryum-giris.html", "/giris", "/giris.html"
     ));
     public NavigationPolicy(String origin) { host = URI.create(origin).getHost(); }
     public boolean isSite(String value) {

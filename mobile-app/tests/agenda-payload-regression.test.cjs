@@ -52,7 +52,7 @@ function harness({ planner = null, startChild = false, queueMessages = false } =
   const childListeners = new Map();
   const queuedMessages = [];
   const childPosts = [];
-  const parentWindow = { location: { origin }, addEventListener() {}, postMessage(data) { childPosts.push(data); } };
+  const parentWindow = { location: { origin }, KemalAgendaSession: { isActive: () => true }, addEventListener() {}, postMessage(data) { childPosts.push(data); } };
   const childWindow = {
     location: { origin, search: '' }, parent: parentWindow,
     addEventListener(type, callback) {

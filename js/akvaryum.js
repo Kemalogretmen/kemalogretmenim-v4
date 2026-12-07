@@ -16,6 +16,7 @@
   let live=null,liveLastAccountCheck=0,livePickerPending=null,liveDrawPending=false;
   let cloudSettled=Promise.resolve();
   const Audio = window.AquariumAudio;
+  const Family=window.AquariumFamily;
   const conversations=window.AquariumSocial.create();
   const $ = id => document.getElementById(id);
   const water=window.AquariumWater?.create($('waterLight'),$('waterWaves'));
@@ -239,6 +240,17 @@
     applyWaterEffects();if(persist){save();scheduleShare();}return true;
   }
   const filterText = value => String(value).toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i');
+  let recoverAccessWhenReady=false,accessRecoveryReloading=false;
+  window.addEventListener('kemal-user-auth-changed',()=>{
+    if(!recoverAccessWhenReady||accessRecoveryReloading||viewing||demoOnly)return;
+    const auth=window.kemalUserAuth?.getState();
+    if(!auth?.ready||auth.error)return;
+    if(!auth.user){lockAccess('Bu cihazda geçerli bir öğretmen oturumu bulunamadı. Hesabınıza giriş yapabilirsiniz.');return;}
+    if(auth.profile?.role!=='teacher'||auth.profile?.approval_status!=='active'||auth.profile?.active===false){lockAccess('Hesap kontrolü tamamlandı. Bu ekranı yalnızca onaylı ve aktif öğretmen hesabı yönetebilir.');return;}
+    // Boot stopped at the access gate. A successful bounded background recovery
+    // can resume it once, without a new password or another login request.
+    recoverAccessWhenReady=false;accessRecoveryReloading=true;location.reload();
+  });
   function lockAccess(message, recoverable = false) {
     bubbleGameController?.close();
     $('reefShip')?.remove();$('reefUnlock')?.remove();
@@ -246,6 +258,7 @@
     document.body.classList.add('access-pending'); $('accessMessage').textContent = message;
     $('accessLinks').hidden = viewing || recoverable;
     $('accessRetry').hidden = !recoverable;
+    recoverAccessWhenReady=recoverable;
   }
   // A stalled CDN/session request must never leave the access gate spinning
   // forever. This only bounds waiting; it never grants teacher access.
@@ -254,7 +267,7 @@
     try {
       return await Promise.race([
         retry ? window.kemalUserAuth.retry() : window.kemalUserAuth.ready(),
-        new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error('Oturum kontrolü zaman aşımına uğradı.')),12000);})
+        new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error('Oturum kontrolü zaman aşımına uğradı.')),20000);})
       ]);
     } finally {clearTimeout(timeout);}
   }
@@ -311,10 +324,11 @@
     try { viewSnapshot = await readView(); } catch (e) { lockAccess(e.message); return; }
   } else if (!demoOnly) {
     try {
-      window.AquariumStartup?.phase('Öğretmen oturumu doğrulanıyor…');
+      window.AquariumStartup?.phase('Kayıtlı öğretmen oturumu açılıyor…',22000);
       await waitForAuth();
-      if(window.kemalUserAuth.getState().error) { lockAccess('Kayıtlı oturumunuz duruyor ancak hesap bilgileri geçici olarak alınamadı. Yeniden giriş yapmak yerine oturumu yeniden deneyin.',true); return; }
+      if(window.kemalUserAuth.getState().error) { lockAccess('Hesap kontrolü geçici olarak tamamlanamadı. Bağlantı arka planda yeniden denenecek; tekrar giriş yapmak yerine kayıtlı oturumunuz kullanılacak.',true); return; }
       const profile = window.kemalUserAuth.getProfile(), user = window.kemalUserAuth.getUser();
+      if(user&&profile?.active!==false&&['parent','student'].includes(profile?.role)){location.href='/ogretmen/akvaryum-giris.html';return;}
       if(user && profile?.role === 'teacher' && profile?.approval_status !== 'active') { lockAccess('Öğretmen hesabınız kayıtlı, ancak yönetici onayı bekliyor. Öğretmen panelinizden belge ve onay durumunu kontrol edebilirsiniz.'); return; }
       if (!user || profile?.role !== 'teacher' || profile?.approval_status !== 'active' || profile?.active === false) {
         lockAccess('Bu ekranı yalnızca onaylı öğretmen hesabı yönetebilir. Veli ve öğrenciler öğretmenin paylaştığı izleme bağlantısını kullanmalıdır.'); return;
@@ -644,11 +658,11 @@
   }
   function customizationControls(){
     const cfg=C.customization(classroom().customization);
-    return '<div class="settings-section"><h3>Deniz dostunu özelleştir</h3><label class="toggle-row">Bu sınıfta balık özelleştirmeyi aç<input id="customizationToggle" type="checkbox" '+(cfg.enabled?'checked':'')+'></label><p class="settings-note">Öğretmen gözetiminde küçük bir aksesuar ve doğal bir renk seçilebilir. Kapatınca özgün görünüm gösterilir; seçimler silinmez. Temel seçenekler herkes için aynıdır, puan harcanmaz. Ortak hedefi puan kazanarak tamamlayınca ek koleksiyon tüm sınıfa kalıcı olarak açılır.</p><button class="button" data-action="customize" '+(!cfg.enabled?'disabled':'')+'>Balıkları özelleştir</button><p class="settings-note">'+(cfg.collectionUnlocked?'Birlikte keşfettik koleksiyonu bütün sınıfa açık.':'Deniz yıldızı ve mavi fiyonk ortak sınıf hedefiyle açılır.')+'</p></div>';
+    return '<div class="settings-section"><h3>Deniz dostunu özelleştir</h3><label class="toggle-row">Bu sınıfta balık özelleştirmeyi aç<input id="customizationToggle" type="checkbox" '+(cfg.enabled?'checked':'')+'></label><p class="settings-note">Öğretmen gözetiminde küçük bir aksesuar ve doğal bir renk seçilebilir. Kapatınca özgün görünüm gösterilir; seçimler silinmez. Temel seçenekler herkes için aynıdır, puan harcanmaz. Ortak hedefi puan kazanarak tamamlayınca ek koleksiyon tüm sınıfa kalıcı olarak açılır.</p><label class="toggle-row">Öğrenci ve veli kendi balığını değiştirebilsin<input id="familyCustomizationToggle" type="checkbox" '+(classroom().familyCustomization?'checked':'')+'></label><p class="settings-note">Kişiye özel kod veya hesaba bağlanan balık için geçerlidir. Puan, yem ve sınıf yönetimi öğretmende kalır. Aksesuarlar için yukarıdaki özelleştirmeyi de açın.</p><button class="button" data-action="customize" '+(!cfg.enabled?'disabled':'')+'>Balıkları özelleştir</button><p class="settings-note">'+(cfg.collectionUnlocked?'Birlikte keşfettik koleksiyonu bütün sınıfa açık.':'Taçlar, deniz yıldızı ve mavi fiyonk ortak sınıf hedefiyle açılır.')+'</p></div>';
   }
   function positionAccessory(el,species,id){
-    const p=Cosmetics.PROFILES[species];if(!p||id==='none'){el.hidden=true;return;}
-    const width=id==='sailor' ? .22 : id==='ribbon' ? .18 : .14;
+    const p=Cosmetics.placement(species,id);if(!p){el.hidden=true;return;}
+    const width=p.width;
     el.hidden=false;const src=Cosmetics.accessoryURL(id);if(el.getAttribute('src')!==src)el.src=src;
     el.style.cssText='left:'+(p.x*100)+'%;top:'+(p.y*100)+'%;width:'+(width*100)+'%;transform:translate(-50%,-77%) rotate('+p.tilt+'deg)';
   }
@@ -658,7 +672,7 @@
     const cfg=C.customization(cls.customization),supported=!!Cosmetics.PROFILES[s.species];
     cosmeticDraft={classId:cls.id,studentId:s.id,species:s.species,...C.cosmetics(s.cosmetics,s.species)};
     const style=Cosmetics.effective(cosmeticDraft,s.species,cfg),eligible=cfg.enabled&&supported;
-    openModal('Deniz dostunu özelleştir','<p class="modal-intro">Küçük bir dokunuş, sana özel bir deniz dostu. Seçimini öğretmeninle birlikte yap.</p><label class="field">Öğrenci<select id="cosmeticStudent">'+[...cls.students].sort((a,b)=>a.name.localeCompare(b.name,'tr')).map(x=>'<option value="'+x.id+'" '+(x.id===s.id?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label><div class="cosmetic-layout"><div class="cosmetic-preview-stage" aria-label="Seçilen görünümün hareketli önizlemesi"><div class="cosmetic-preview-float"><span class="cosmetic-preview-art"><img id="cosmeticPreviewBody" class="cosmetic-preview-body" alt="'+esc(C.species(s.species).name)+'" src="'+image(s.species)+'"><img id="cosmeticPreviewAccessory" class="fish-accessory" alt="" hidden></span></div><span class="cosmetic-preview-label">'+esc(s.name)+'</span><p id="cosmeticPreviewDescription" role="status"></p></div><form id="cosmeticsForm"><p class="settings-note" '+(eligible?'hidden':'')+'>'+(cfg.enabled?'Bu türün özgün görünümü korunuyor. İlk koleksiyon palyaço, mavi cerrah, sarı cerrah, beta, Japon balığı ve lepistes için hazır.':'Öğretmen bu sınıf için Ayarlar → Deniz dostunu özelleştir bölümünden özelleştirmeyi açabilir.')+'</p><fieldset class="cosmetic-options" '+(!eligible?'disabled':'')+'><legend>Küçük aksesuar · Birini seç</legend><div class="cosmetic-accessories">'+Cosmetics.ACCESSORIES.map(a=>'<label class="cosmetic-option '+(!Cosmetics.available(a.id,cfg.collectionUnlocked)?'is-locked':'')+'"><input type="radio" name="accessory" value="'+a.id+'" '+(style.accessory===a.id?'checked':'')+' '+(!Cosmetics.available(a.id,cfg.collectionUnlocked)?'disabled':'')+'>'+(a.id==='none'?'<span class="cosmetic-none" aria-hidden="true">◌</span>':'<img src="'+Cosmetics.accessoryURL(a.id)+'" alt="">')+'<span>'+a.name+'</span>'+(!Cosmetics.available(a.id,cfg.collectionUnlocked)?'<small>Ortak hedefle açılır</small>':'')+'</label>').join('')+'</div></fieldset><fieldset class="cosmetic-options" '+(!eligible?'disabled':'')+'><legend>Doğal renk dokunuşu</legend><div class="cosmetic-palettes">'+Cosmetics.PALETTES.map(p=>'<label class="cosmetic-option"><input type="radio" name="palette" value="'+p.id+'" '+(style.palette===p.id?'checked':'')+'><i aria-hidden="true" style="background:'+p.swatch+'"></i><span>'+p.name+'</span></label>').join('')+'</div></fieldset><p class="settings-note">Renkler gövdede hafifçe değişir; gözler, beyaz çizgiler ve yüzgeçlerin özgün dokusu korunur. Aksesuarlı veya renkli balıklar 3D denemede de doğal görselleriyle yüzerek bütünlüğünü korur. Yumurtada aksesuar görünmez, yumurtadan çıkınca yerini alır.</p><p class="settings-note">'+(cfg.collectionUnlocked?'Birlikte keşfettik: ek koleksiyon herkese açık.':'Ortak sınıf hedefi tamamlanınca deniz yıldızı ve mavi fiyonk herkese açılır. Seçimler puan kesintisinde veya yeni sezonda kaybolmaz.')+'</p><p class="form-error" id="cosmeticError" role="alert"></p><div class="form-actions"><button type="button" class="button subtle" data-action="cosmetic-reset" '+(!eligible?'disabled':'')+'>Özgün görünüme dön</button><button type="submit" class="button primary" '+(!eligible?'disabled':'')+'>Görünümü kaydet</button></div><p class="settings-note">Kaydedene kadar yalnızca bu önizleme değişir.</p></form></div>');
+    openModal('Deniz dostunu özelleştir','<p class="modal-intro">Küçük bir dokunuş, sana özel bir deniz dostu. Seçimini öğretmeninle birlikte yap.</p><label class="field">Öğrenci<select id="cosmeticStudent">'+[...cls.students].sort((a,b)=>a.name.localeCompare(b.name,'tr')).map(x=>'<option value="'+x.id+'" '+(x.id===s.id?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label><div class="cosmetic-layout"><div class="cosmetic-preview-stage" aria-label="Seçilen görünümün hareketli önizlemesi"><div class="cosmetic-preview-float"><span class="cosmetic-preview-art"><img id="cosmeticPreviewBody" class="cosmetic-preview-body" alt="'+esc(C.species(s.species).name)+'" src="'+image(s.species)+'"><img id="cosmeticPreviewAccessory" class="fish-accessory" alt="" hidden></span></div><span class="cosmetic-preview-label">'+esc(s.name)+'</span><p id="cosmeticPreviewDescription" role="status"></p></div><form id="cosmeticsForm"><p class="settings-note" '+(eligible?'hidden':'')+'>'+(cfg.enabled?'Bu türün özgün görünümü korunuyor. Ölçülendirilmiş balıklarda küçük aksesuarlar ve doğal renk dokunuşları kullanılabilir.':'Öğretmen bu sınıf için Ayarlar → Deniz dostunu özelleştir bölümünden özelleştirmeyi açabilir.')+'</p><fieldset class="cosmetic-options" '+(!eligible?'disabled':'')+'><legend>Küçük aksesuar · Birini seç</legend><div class="cosmetic-accessories">'+Cosmetics.ACCESSORIES.map(a=>'<label class="cosmetic-option '+(!Cosmetics.available(a.id,cfg.collectionUnlocked)?'is-locked':'')+'"><input type="radio" name="accessory" value="'+a.id+'" '+(style.accessory===a.id?'checked':'')+' '+(!Cosmetics.available(a.id,cfg.collectionUnlocked)?'disabled':'')+'>'+(a.id==='none'?'<span class="cosmetic-none" aria-hidden="true">◌</span>':'<img src="'+Cosmetics.accessoryURL(a.id)+'" alt="">')+'<span>'+a.name+'</span>'+(!Cosmetics.available(a.id,cfg.collectionUnlocked)?'<small>Ortak hedefle açılır</small>':'')+'</label>').join('')+'</div></fieldset><fieldset class="cosmetic-options" '+(!eligible?'disabled':'')+'><legend>Doğal renk dokunuşu</legend><div class="cosmetic-palettes">'+Cosmetics.PALETTES.map(p=>'<label class="cosmetic-option"><input type="radio" name="palette" value="'+p.id+'" '+(style.palette===p.id?'checked':'')+'><i aria-hidden="true" style="background:'+p.swatch+'"></i><span>'+p.name+'</span></label>').join('')+'</div></fieldset><p class="settings-note">Renkler gövdede hafifçe değişir; gözler, beyaz çizgiler ve yüzgeçlerin özgün dokusu korunur. Aksesuarlı veya renkli balıklar 3D denemede de doğal görselleriyle yüzerek bütünlüğünü korur. Yumurtada aksesuar görünmez, yumurtadan çıkınca yerini alır.</p><p class="settings-note">'+(cfg.collectionUnlocked?'Birlikte keşfettik: ek koleksiyon herkese açık.':'Ortak sınıf hedefi tamamlanınca inci tacı, ay ışığı tacı, deniz yıldızı ve mavi fiyonk herkese açılır. Seçimler puan kesintisinde veya yeni sezonda kaybolmaz.')+'</p><p class="form-error" id="cosmeticError" role="alert"></p><div class="form-actions"><button type="button" class="button subtle" data-action="cosmetic-reset" '+(!eligible?'disabled':'')+'>Özgün görünüme dön</button><button type="submit" class="button primary" '+(!eligible?'disabled':'')+'>Görünümü kaydet</button></div><p class="settings-note">Kaydedene kadar yalnızca bu önizleme değişir.</p></form></div>');
     modal.classList.add('cosmetics-modal');modal.querySelector('.cosmetic-preview-stage').classList.toggle('is-still',!state.settings.motion||reduced.matches);updateCosmeticPreview();
   }
   function updateCosmeticPreview(){
@@ -1260,6 +1274,12 @@
       button.dataset.action='parent-history';button.textContent='Çocuğumun puanları';
       document.querySelector('.scene-controls').append(button);
     }
+    if(childViewing&&Family){
+      let button=$('familyFishButton');
+      if(!button){button=document.createElement('button');button.id='familyFishButton';button.className='button fullscreen-keep family-own-button';button.dataset.action='family-edit';button.textContent='Balığımı tasarla';document.querySelector('.scene-controls').append(button);}
+      button.hidden=viewSnapshot?.selfEdit?.allowed!==true;
+      if(!$('familyAccountButton')){const link=document.createElement('a');link.id='familyAccountButton';link.className='button fullscreen-keep';link.href='/ogretmen/akvaryum-giris.html';link.textContent='Hesabım ve balıklarım';document.querySelector('.scene-controls').append(link);}
+    }
   }
   let modelAllowed=false,modelStatus='';
   function updateCreatureStatus() {
@@ -1305,7 +1325,7 @@
     fish.modelCanvas=null;
     fish.rayCanvas=null;fish.lastRayPose=null;
     fish.expressiveCanvas=null;fish.lastExpressivePose=null;fish.expressiveEffects=null;
-    if(!fish.egg&&Expressive&&['eel','lina','axolotl','spongebob','patrick','mrkrabs','plankton','gary','squidward','sandy','mermaid','piriltop'].includes(fish.species)){
+    if(!fish.egg&&Expressive&&['eel','lina','axolotl','spongebob','patrick','mrkrabs','plankton','gary','squidward','sandy','mermaid','piriltop','blobfish','cloudlet','captainotter','coralchef','pearljelly'].includes(fish.species)){
       const effect=document.createElement('canvas');effect.className='expressive-effects';effect.setAttribute('aria-hidden','true');fish.side.append(effect);fish.expressiveEffects=effect;
     }
     if(expressiveSurface){
@@ -2061,8 +2081,9 @@
     // Explicit demo URL only: never apply a preview theme to a teacher account
     // or a parent/visitor snapshot, and never save it to the cloud.
     if(demoOnly && C.THEMES.some(t=>t.id===params.get('tema')))cls.theme=params.get('tema');
-    const newAnimalsDemo=demoOnly&&params.get('yeniler')==='1',collectionDemo=demoOnly&&params.get('koleksiyon')==='1',energyDemo=demoOnly&&params.get('beslenme')==='1';
-    const demoSpecies = newAnimalsDemo?['hammerhead','axolotl','catfish','megalodon','seal','penguin','mermaid','piriltop']:collectionDemo?['eel','angler','mantis','crab','lina','spongebob','patrick','mrkrabs','plankton','gary','squidward','sandy']:['clown', 'tang', 'butterfly', 'turtle', 'ray', 'seahorse', 'yellowtang', 'mandarin', 'puffer', 'octopus', 'jellyfish', 'dolphin'];
+    const recentDemo=demoOnly&&params.get('yeniler')==='2';
+    const newAnimalsDemo=demoOnly&&params.get('yeniler')==='1'||recentDemo,collectionDemo=demoOnly&&params.get('koleksiyon')==='1',energyDemo=demoOnly&&params.get('beslenme')==='1';
+    const demoSpecies = recentDemo?['blobfish','cloudlet','captainotter','coralchef','pearljelly']:newAnimalsDemo?['hammerhead','axolotl','catfish','megalodon','seal','penguin','mermaid','piriltop']:collectionDemo?['eel','angler','mantis','crab','lina','spongebob','patrick','mrkrabs','plankton','gary','squidward','sandy']:['clown', 'tang', 'butterfly', 'turtle', 'ray', 'seahorse', 'yellowtang', 'mandarin', 'puffer', 'octopus', 'jellyfish', 'dolphin'];
     const demoNames=newAnimalsDemo?demoSpecies.map(id=>C.species(id).name):collectionDemo?['Yılan','Fener','Mantis','Yengeç','Lina','SüngerBob','Patrick','Bay Yengeç','Plankton','Gary','Squidward','Sandy']:['Deniz', 'Ada', 'Ege', 'Duru', 'Mert', 'Elif', 'Arda', 'İpek', 'Can', 'Ece', 'Defne', 'Ali'];
     if(collectionDemo||energyDemo||newAnimalsDemo)state.settings.points=true;
     const birthdayDemo=demoOnly&&params.get('dogum-gunu')==='1'&&Calendar;
@@ -2387,6 +2408,9 @@
     }
     if(viewing && action!=='fullscreen') {
       if(!childViewing)return;
+      if(action==='family-edit'&&Family&&button.id==='familyFishButton'){
+        try{Family.openEditor({document,token:viewToken,snapshot:viewSnapshot,onSaved:data=>{viewSnapshot=data;state=viewState(data);render();toast('Deniz dostunun yeni görünümü kaydedildi.');}});}catch(error){toast(error.message);}return;
+      }
       if(action==='parent-history' && (button.id==='parentHistoryButton' || button.classList.contains('parent-child'))) {parentPeriod='day';parentPage=0;openParentHistory();}
       else if(modal.open && modalRoute?.key==='parent-history' && modal.contains(button)) {
         if(['close','modal-back'].includes(action))closeModal();
@@ -2639,7 +2663,7 @@
       }
       const style=C.cosmetics(cosmeticDraft,s.species);
       if(!Cosmetics.available(style.accessory,cfg.collectionUnlocked)){$('cosmeticError').textContent='Bu aksesuar ortak sınıf hedefiyle açılır.';return;}
-      s.cosmetics=style;closeModal();commit();toast('Görünüm kaydedildi. Puanların ve görevlerin korundu.');
+      s.cosmetics=style;s.speciesCatalogVersion=C.SPECIES_CATALOG_VERSION;closeModal();commit();toast('Görünüm kaydedildi. Puanların ve görevlerin korundu.');
     } else if (form.id === 'growthForm') {
       const enabled=data.get('mode')==='growth', thresholds=enabled ? Array.from({length:10},(_,i)=>Number(data.get('target'+i))) : (classroom().growth?.thresholds || C.defaultThresholds());
       if(!C.validThresholds(thresholds)) { $('formError').textContent='1–1.000.000 arasında, artan sırada 10 tam sayı girin.'; return; }
@@ -2764,6 +2788,7 @@
       classroom().customization={...C.customization(classroom().customization),enabled:input.checked};commit();
       const button=modal.querySelector('[data-action="customize"]');if(button)button.disabled=!input.checked;return;
     }
+    if(input.id==='familyCustomizationToggle'){classroom().familyCustomization=input.checked;commit();return;}
     if(input.id==='cosmeticStudent'){cosmeticsModal(input.value);$('cosmeticStudent')?.focus();return;}
     if(cosmeticDraft && input.closest('#cosmeticsForm') && ['accessory','palette'].includes(input.name)){
       if(input.name==='accessory'&&!Cosmetics.available(input.value,C.customization(classroom().customization).collectionUnlocked))return;

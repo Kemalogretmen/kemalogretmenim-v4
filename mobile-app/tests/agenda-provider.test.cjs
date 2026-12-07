@@ -41,9 +41,10 @@ async function harness({ cache = fixture(), pending = [], online = false, remote
   function load(relative){const file=path.resolve(__dirname,'../src',relative);if(modules.has(file))return modules.get(file).exports;const module={exports:{}};modules.set(file,module);const js=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
     vm.runInNewContext(js,{module,exports:module.exports,require:id=>id in mocks?mocks[id]:id.startsWith('./')?load(path.relative(path.resolve(__dirname,'../src'),path.resolve(path.dirname(file),id+(id.endsWith('useAgenda')?'.tsx':'.ts')))):require(id),Date,console,setInterval:()=>1,clearInterval:()=>{},Set,Map,TextEncoder:undefined});return module.exports;}
   const agenda=load('platform/useAgenda.tsx');
+  load('platform/agendaDeviceStorage.ts').agendaDeviceStorage.activate(uid);
   function Consumer(){state.observed=agenda.useAgenda();return null;}
   const container=document.createElement('div');document.body.appendChild(container);const root=createRoot(container);
-  const render=async()=>{await act(async()=>{root.render(React.createElement(agenda.AgendaProvider,null,React.createElement(Consumer)));});await flush();};
+  const render=async()=>{load('platform/agendaDeviceStorage.ts').agendaDeviceStorage.activate(state.auth.userId);await act(async()=>{root.render(React.createElement(agenda.AgendaProvider,null,React.createElement(Consumer)));});await flush();};
   const flush=async()=>{await act(async()=>{for(let i=0;i<8;i++)await new Promise(setImmediate);});};
   await render();
   return {state,disk,remote,writes,reads,notifications,key,render,flush,get value(){return state.observed;},async change(operation){let result;await act(async()=>{result=await state.observed.change(operation);});await flush();return result;},async refresh(){await act(async()=>{await state.observed.refresh();});await flush();},async close(){await act(async()=>root.unmount());container.remove();}};

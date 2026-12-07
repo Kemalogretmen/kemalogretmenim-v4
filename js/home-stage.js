@@ -2,7 +2,7 @@
   'use strict';
 
   const FALLBACK_SLIDES = [
-    { id: 'mobile-0-6-3', baslik: 'Kemal Öğretmenim mobil uygulaması', aciklama_html: 'Yenilenen giriş, öğrenci ve öğretmen panelleriyle <strong>Android 0.6.3</strong> hazır.', icerik_turu: 'image', kategori: 'MOBİL UYGULAMA', media_url: '/assets/vitrin-sade/learning.svg', media_fit: 'contain', link_url: 'https://github.com/Kemalogretmen/kemalogretmenim-v4/releases/download/mobile-v0.6.3/kemal-ogretmenim-0.6.3.apk', link_label: 'Android 0.6.3 indir', gecis_suresi_ms: 7000 },
+    { id: 'mobile-0-6-4', baslik: 'Kemal Öğretmenim mobil uygulaması', aciklama_html: 'Optik sınav girişi, kitap değerlendirmesi ve yenilenen öğretmen ajandasıyla <strong>Android 0.6.4</strong> hazır.', icerik_turu: 'image', kategori: 'MOBİL UYGULAMA', media_url: '/assets/vitrin-sade/learning.svg', media_fit: 'contain', link_url: 'https://github.com/Kemalogretmen/kemalogretmenim-v4/releases/download/mobile-v0.6.4/kemal-ogretmenim-0.6.4.apk', link_label: 'Android 0.6.4 indir', gecis_suresi_ms: 7000 },
     { id: 'reading', baslik: 'Her hikâye, yeni bir başlangıç.', aciklama_html: 'Metnini seç, okuma akıcılığını çalış ve gelişimini takip et.', icerik_turu: 'image', kategori: 'Okuma atölyesi', media_url: '/assets/vitrin-sade/reading.svg', media_fit: 'contain', link_url: '/hizli-okuma/index.html', link_label: 'Okumaya başla', gecis_suresi_ms: 6000 },
     { id: 'resources', baslik: 'Bir sonraki dersine yer aç.', aciklama_html: 'Çalışma kâğıtları, konu özetleri ve etkinlikleri sınıfına göre keşfet.', icerik_turu: 'image', kategori: 'Ders kaynakları', media_url: '/assets/vitrin-sade/resources.svg', media_fit: 'contain', link_url: '/sinif-kaynaklari.html', link_label: 'Kaynakları keşfet', gecis_suresi_ms: 6000 },
     { id: 'aquarium', baslik: 'Sınıfınızın yaşayan dünyası.', aciklama_html: 'Küçük sorumluluklar ve birlikte büyüyen bir sınıf. Örnek akvaryuma göz atın.', icerik_turu: 'image', kategori: 'Sınıf Akvaryumu', media_url: '/assets/vitrin-sade/aquarium.svg', media_fit: 'contain', link_url: '/ogretmen/akvaryum.html?demo=1', link_label: 'Örnek sınıfı keşfet', gecis_suresi_ms: 6000 }
@@ -265,7 +265,16 @@
     render(FALLBACK_SLIDES.slice(), false);
     fetchPublishedSlides().then(function(rows) {
       if (!rows.length) return;
-      // Keep every published CMS item; editorial defaults follow without hiding any.
+      // Preserve the position of the official Android card, even when its CMS row predates this release.
+      const android = FALLBACK_SLIDES[0];
+      const officialApk = /^https:\/\/github\.com\/Kemalogretmen\/kemalogretmenim-v4\/releases\/download\/[^/]+\/[^/]+\.apk$/i;
+      let seenAndroid = false;
+      rows = rows.flatMap(function(item) {
+        if (!officialApk.test(itemLink(item))) return [item];
+        if (seenAndroid) return [];
+        seenAndroid = true;
+        return [{ ...item, ...android }];
+      });
       const links = new Set(rows.map(itemLink).filter(Boolean));
       const defaults = FALLBACK_SLIDES.filter(function(item) { return !links.has(itemLink(item)); });
       render(rows.concat(defaults), interacted || hovered || focused || manualPaused);

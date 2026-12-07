@@ -25,8 +25,8 @@ test('startup watchdog has bounded phases and never overwrites a completed acces
  const blocked=fixture();blocked.document.getElementById('accessMessage').textContent='Hesap onay bekliyor.';blocked.api.blocked();blocked.error('error');assert.equal(blocked.document.getElementById('accessMessage').textContent,'Hesap onay bekliyor.');assert.equal(blocked.timers.size,0);
 });
 test('aquarium loads the pinned local auth library before account initialization and preserves ordinary access rules',()=>{
- const vendor='/js/vendor/supabase-2.118.0.min.js',auth='/js/user-auth.js?v=20261021-access-v5';
- assert.ok(html.indexOf(vendor)<html.indexOf(auth));assert.ok(fs.existsSync('.'+vendor));assert.match(fs.readFileSync('js/vendor/supabase-2.118.0.LICENSE','utf8'),/MIT License/);
+ const vendor='/js/vendor/supabase-2.118.0.min.js',auth='/js/user-auth.js';
+ assert.ok(html.indexOf(auth)>=0);assert.ok(html.indexOf(vendor)<html.indexOf(auth));assert.ok(fs.existsSync('.'+vendor));assert.match(fs.readFileSync('js/vendor/supabase-2.118.0.LICENSE','utf8'),/MIT License/);
  const source=fs.readFileSync('js/akvaryum.js','utf8');assert.match(source,/profile\?\.approval_status !== 'active'/);assert.match(source,/window\.AquariumStartup\?\.ready\(\)/);
  assert.doesNotMatch(guard,/localStorage|sessionStorage|fetch\(|getSession\(|getClient\(/);
 });

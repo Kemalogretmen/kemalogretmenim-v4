@@ -2,7 +2,7 @@ import { agendaDocumentSource } from './agendaDocumentSource';
 
 export const AGENDA_BASE_URL = 'https://kemalogretmenim.com.tr/ogretmen-ajandasi/';
 export const AGENDA_SUPABASE_ORIGIN = 'https://mwxcvlyrkptxrwgkmqum.supabase.co';
-export const AGENDA_DOCUMENT_POLICY = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob: https://mwxcvlyrkptxrwgkmqum.supabase.co; font-src data:; media-src data: blob:; connect-src https://mwxcvlyrkptxrwgkmqum.supabase.co wss://mwxcvlyrkptxrwgkmqum.supabase.co; frame-src about:; object-src 'none'; base-uri 'none'; form-action 'none'";
+export const AGENDA_DOCUMENT_POLICY = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob: https://mwxcvlyrkptxrwgkmqum.supabase.co; font-src data:; media-src data: blob:; connect-src https://mwxcvlyrkptxrwgkmqum.supabase.co wss://mwxcvlyrkptxrwgkmqum.supabase.co https://kemalogretmenim.com.tr/.netlify/functions/agenda-weather; frame-src about:; object-src 'none'; base-uri 'none'; form-action 'none'";
 
 type AgendaDocumentOptions = { bootstrap: string; nonce: string; dark: boolean; path: string };
 const views = new Set(['dashboardView', 'trackingView', 'studentsView', 'examsView', 'scheduleView', 'weeklyPlanView', 'calendarView', 'reportsView', 'backupView']);

@@ -123,6 +123,7 @@ function plannerHarness() {
   const html=fs.readFileSync('ogretmen-ajandasi/ders-programi.html','utf8');
   const source=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(match=>match[1]).find(code=>code.includes('function getDersSecenekleri'));
   const {window,document}=parseHTML(html);
+  window.parent = { KemalAgendaSession: { isActive: () => true }, postMessage() {} };
   const saved=new Map();
   const context=vm.createContext({window,document,URLSearchParams,console,alert(){},confirm:()=>true,
     localStorage:{getItem:key=>saved.get(key)||null,setItem:(key,value)=>saved.set(key,value)}});

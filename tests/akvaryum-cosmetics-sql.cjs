@@ -12,7 +12,7 @@ const C=require('../js/akvaryum-core.js'),{PGlite}=require(process.argv[2]||'@el
  select exists(select 1 from public.user_profiles where id=auth.uid() and role='teacher' and approval_status='active' and active)$$;
  insert into auth.users values('${owner}'),('${other}');insert into user_profiles values('${owner}','teacher','active',true),('${other}','teacher','active',true);
  create publication supabase_realtime;`);
- for(const file of ['supabase-akvaryum.sql','supabase-akvaryum-veli.sql','supabase-akvaryum-cloud.sql','supabase-akvaryum-veli-rapor.sql','supabase-akvaryum-paylasim-gorunumu.sql','supabase-akvaryum-anlik.sql','supabase-akvaryum-cakisma-duzeltme.sql','supabase-akvaryum-ozellestirme.sql','supabase-akvaryum-ozellestirme.sql','supabase-akvaryum-canlilar-20261028.sql','supabase-akvaryum-canlilar-20261111.sql','supabase-akvaryum-canlilar-20261111.sql','supabase-akvaryum-karakterler-20261117.sql','supabase-akvaryum-karakterler-20261117.sql','supabase-akvaryum-canlilar-20261203.sql','supabase-akvaryum-canlilar-20261203.sql'])await db.exec(fs.readFileSync(file,'utf8'));
+ for(const file of ['supabase-akvaryum.sql','supabase-akvaryum-veli.sql','supabase-akvaryum-cloud.sql','supabase-akvaryum-veli-rapor.sql','supabase-akvaryum-paylasim-gorunumu.sql','supabase-akvaryum-anlik.sql','supabase-akvaryum-cakisma-duzeltme.sql','supabase-akvaryum-ozellestirme.sql','supabase-akvaryum-ozellestirme.sql','supabase-akvaryum-canlilar-20261028.sql','supabase-akvaryum-canlilar-20261111.sql','supabase-akvaryum-canlilar-20261111.sql','supabase-akvaryum-karakterler-20261117.sql','supabase-akvaryum-karakterler-20261117.sql','supabase-akvaryum-canlilar-20261203.sql','supabase-akvaryum-canlilar-20261203.sql','supabase-akvaryum-aile-20261204.sql','supabase-akvaryum-canlilar-20261207.sql','supabase-akvaryum-canlilar-20261207.sql'])await db.exec(fs.readFileSync(file,'utf8'));
  for(const file of ['tests/akvaryum-rls.sql','tests/akvaryum-child-rls.sql','tests/akvaryum-cloud-rls.sql'])await db.exec(fs.readFileSync(file,'utf8'));
  const authenticate=async id=>{await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);await db.exec('set role authenticated');};
  const window={AquariumCore:C};vm.runInNewContext(fs.readFileSync('js/akvaryum-sharing.js','utf8'),{window});
@@ -40,7 +40,7 @@ const C=require('../js/akvaryum-core.js'),{PGlite}=require(process.argv[2]||'@el
  assert.deepEqual(view.students[1].appearance.cosmetics,{accessory:'star',palette:'pearl'});
  let parent=(await db.query('select public.view_aquarium_child($1) as data',[childToken])).rows[0].data;
  assert.equal(parent.students[0].points,1);assert.equal(parent.students[1].points,null);assert.equal(parent.classPoints,null);assert.equal(parent.students[1].appearance.trophy,false);
- assert.equal(parent.students[0].id,'my-child');assert.ok(!JSON.stringify(parent).includes('Kitabımı'));assert.ok(!JSON.stringify(parent).includes('collectionUnlocked'));
+ assert.equal(parent.students[0].id,'my-child');assert.ok(!JSON.stringify(parent).includes('Kitabımı'));assert.ok(!JSON.stringify({...parent,selfEdit:undefined}).includes('collectionUnlocked'));
  for(const sql of ['select * from aquarium_accounts',"select public.aquarium_cosmetic_style('{}','clown')",'select public.aquarium_share_keep_cosmetics()'])await assert.rejects(db.query(sql),e=>e.code==='42501');
  await authenticate(other);assert.equal((await db.query('select * from aquarium_accounts')).rows.length,0);
  await assert.rejects(db.query('select public.save_aquarium_account($1,2,$2,$3)',[JSON.stringify(preserved),'[]',owner]),e=>e.code==='42501');
@@ -61,8 +61,8 @@ const C=require('../js/akvaryum-core.js'),{PGlite}=require(process.argv[2]||'@el
   await db.exec('reset role;set role anon');view=(await db.query('select public.view_aquarium($1) as data',[token])).rows[0].data;
   assert.equal(view.students[0].species,kind);assert.ok(!JSON.stringify(view).includes('characterUnlocked'));await authenticate(owner);
  }
- for(const kind of ['hammerhead','axolotl','catfish','megalodon','seal','penguin','plankton','gary','squidward','sandy','mermaid','piriltop']){
-  const version=['mermaid','piriltop'].includes(kind)?5:['hammerhead','axolotl'].includes(kind)?2:['catfish','megalodon','seal','penguin'].includes(kind)?3:4;
+ for(const kind of ['hammerhead','axolotl','catfish','megalodon','seal','penguin','plankton','gary','squidward','sandy','mermaid','piriltop','blobfish','cloudlet','captainotter','coralchef','pearljelly']){
+  const version=['blobfish','cloudlet','captainotter','coralchef','pearljelly'].includes(kind)?6:['mermaid','piriltop'].includes(kind)?5:['hammerhead','axolotl'].includes(kind)?2:['catfish','megalodon','seal','penguin'].includes(kind)?3:4;
   const latest=await read(),pupil=latest.classes[0].students[0];C.selectSpecies(pupil,kind);
   pupil.speciesCatalogVersion=version;
   latest.classes[0].teacher={enabled:true,name:'Öğretmen',species:kind,speciesCatalogVersion:version};revision=await save(latest,revision);
@@ -84,6 +84,18 @@ const C=require('../js/akvaryum-core.js'),{PGlite}=require(process.argv[2]||'@el
   }
   const changed=await read();C.selectSpecies(changed.classes[0].students[0],'clown');changed.classes[0].teacher.species='clown';changed.classes[0].teacher.speciesCatalogVersion=C.SPECIES_CATALOG_VERSION;revision=await save(changed,revision);
   assert.equal((await read()).classes[0].students[0].species,'clown');assert.equal((await read()).classes[0].teacher.species,'clown');
+ }
+ // A v5 validator must not erase new styles or newly supported species. A
+ // deliberate v6 reset must still win; public projections mask locked crowns.
+ for(const [kind,style] of [['clown',{accessory:'beanie',palette:'rose'}],['parrot',{accessory:'sailor',palette:'cool'}],['cloudlet',{accessory:'pearlcrown',palette:'violet'}]]){
+  const current=await read(),p=current.classes[0].students[0];C.selectSpecies(p,kind);p.cosmetics=style;
+  revision=await save(current,revision);
+  const stale=JSON.parse(JSON.stringify(current)),q=stale.classes[0].students[0];q.speciesCatalogVersion=5;q.cosmetics={accessory:'none',palette:'original'};if(kind==='cloudlet')q.species='clown';
+  revision=await save(stale,revision);const kept=await read();assert.equal(kept.classes[0].students[0].species,kind);assert.deepEqual(kept.classes[0].students[0].cosmetics,style);assert.equal(kept.classes[0].students[0].speciesCatalogVersion,6);
+  await db.exec('reset role;set role anon');let projected=(await db.query('select public.view_aquarium($1) as data',[token])).rows[0].data;assert.deepEqual(projected.students[0].appearance.cosmetics,style);await authenticate(owner);
+  kept.classes[0].customization.collectionUnlocked=false;revision=await save(kept,revision);
+  await db.exec('reset role;set role anon');projected=(await db.query('select public.view_aquarium($1) as data',[token])).rows[0].data;assert.equal(projected.students[0].appearance.cosmetics.accessory,style.accessory==='pearlcrown'?'none':style.accessory);await authenticate(owner);
+  kept.classes[0].customization.collectionUnlocked=true;kept.classes[0].students[0].cosmetics={accessory:'none',palette:'original'};kept.classes[0].students[0].speciesCatalogVersion=6;revision=await save(kept,revision);assert.deepEqual((await read()).classes[0].students[0].cosmetics,{accessory:'none',palette:'original'});
  }
  const explicit=await read();explicit.classes[0].students[0].species='clown';revision=await save(explicit,revision);assert.equal((await read()).classes[0].students[0].species,'clown');
  await db.exec('reset role');const bad=(await db.query("select public.aquarium_cosmetic_style($1,'clown') as data",[JSON.stringify({accessory:'javascript:alert(1)',palette:'<script>',history:'PRIVATE'})])).rows[0].data;

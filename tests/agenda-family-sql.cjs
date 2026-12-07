@@ -25,7 +25,8 @@ const {PGlite}=require(process.argv[2]||'@electric-sql/pglite');
  const agenda={classes:[{id:'c1',name:'Own class'},{id:'foreign',name:'Other class'}],students:[...students,{id:'foreign-pupil',classId:'foreign',firstName:'FOREIGN_CHILD'}],
    exams:[{id:'e1',classId:'c1',name:'Trial 1',date:'2026-12-01',results:Object.fromEntries([...students.map((s,i)=>[s.id,result(8-i)]),['removed',result(10)],['foreign-pupil',result(10)]])},
    {id:'e2',classId:'foreign',name:'PRIVATE_EXAM',results:{s1:result(10)}},
-   {id:'e3',classId:'c1',name:'Trial 2',date:'2026-12-02',results:{s1:result(0)}}]};
+   {id:'e3',classId:'c1',name:'Trial 2',date:'2026-12-02',results:{s1:result(0)}},
+   {id:'book1',classId:'c1',name:'Ornek kitap',date:'2026-12-07',type:'Kitap değerlendirmesi',category:'book',results:{s1:result(6)}}]};
  await db.query('insert into public.teacher_agenda_states(user_id,agenda_state) values($1,$2),($3,$4)',[teacher,JSON.stringify(agenda),otherTeacher,JSON.stringify({...agenda,classes:[{id:'not-owned'}]})]);
  const migration=fs.readFileSync('supabase-ajanda-veli-karne-20261206.sql','utf8');await db.exec(migration);await db.exec(migration);
  async function as(id,role='authenticated'){await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claim.role',$2,false)",[id||'',role]);await db.exec('set role '+role);}
@@ -94,10 +95,17 @@ const {PGlite}=require(process.argv[2]||'@electric-sql/pglite');
  await as(teacher);await assert.rejects(rpc('agenda_family_review',[link,'s1','active']));
  await db.exec('reset role');await db.query('update auth.users set email_confirmed_at=now() where id=$1',[parent]);
  await as(teacher);await rpc('agenda_family_review',[link,'s1','active']);
+ assert.equal((await publish([fatherLink],{counts:true,class_average:true,rank:true},['book1'])).published,1);
+ await as(father);mine=await rpc('agenda_family_parent');
+ const book=mine.reports.find(row=>row.title==='Ornek kitap');assert.ok(book);
+ snapshot=await rpc('agenda_family_read',[book.id]);
+ assert.equal(snapshot.exam_type,'Kitap değerlendirmesi');assert.equal(snapshot.total.percent,60);
+ assert.equal(snapshot.total.d,6);assert.ok(!('rank' in snapshot));assert.ok(!('class_average' in snapshot));
+ await as(parent);await denied(rpc('agenda_family_read',[book.id]));
  await db.exec('reset role');await db.query("update public.teacher_agenda_states set agenda_state=jsonb_set(agenda_state,'{students}', $1) where user_id=$2",[JSON.stringify(students.slice(1)),teacher]);
  await as(parent);assert.deepEqual((await rpc('agenda_family_parent')).reports,[]);await denied(rpc('agenda_family_read',[rid]));
  await as(null,'service_role');queue=await rpc('agenda_family_mail_claim');assert.deepEqual(queue,[]);
  await as(teacher);const rotated=await rpc('agenda_family_invite',['c1',true,false]);assert.notEqual(rotated.code,invite.code);
  await as(stranger);await assert.rejects(rpc('agenda_family_request',[rotated.code,'Child 2','2','mother']));await assert.rejects(rpc('agenda_family_request',[invite.code,'Child 2','2','mother']));
- console.log('Family reports PostgreSQL: ownership, RLS, approval, snapshots, recipient scopes, email consent, revocation, roster removal and queue leases passed.');
+ console.log('Family reports PostgreSQL: ownership, RLS, book snapshots, recipient scopes, email consent, revocation, roster removal and queue leases passed.');
 }finally{await db.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

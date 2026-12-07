@@ -2,6 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { createHash } = require('node:crypto');
 const { parseHTML } = require('linkedom');
 
 const rootDir = path.resolve(__dirname, '..');
@@ -22,33 +23,35 @@ function makeMockCanvasContext() {
     beginPath: noop, closePath: noop, moveTo: noop, lineTo: noop,
     arc: noop, ellipse: noop, quadraticCurveTo: noop, bezierCurveTo: noop, rect: noop,
     fill: noop, stroke: noop, clip: noop,
-    fillRect: noop, strokeRect: noop, fillText: noop,
+    fillRect: noop, strokeRect: noop, fillText: noop, clearRect: noop, drawImage: noop,
     setLineDash: noop,
     fillStyle: '', strokeStyle: '', lineWidth: 1, lineJoin: '', lineCap: '',
     font: '', textAlign: '', textBaseline: ''
   };
 }
 
-test('BİLSEM catalog provides 24 progressive exams (8 per grade) across all 12 ability domains', () => {
-  assert.equal(bank.catalog.length, 24);
+test('BİLSEM catalog provides 8 progressive exams and 4 extra practice sets per grade', () => {
+  assert.equal(bank.catalog.length, 36);
   assert.equal(bank.TYPES_LIST.length, 12);
   assert.equal(Object.keys(bank.PILLARS).length, 4);
 
   for (const grade of [1, 2, 3]) {
     const gradeExams = bank.catalog.filter(e => e.grade === grade);
-    assert.equal(gradeExams.length, 8);
-    assert.deepEqual(gradeExams.map(e => e.number), [1, 2, 3, 4, 5, 6, 7, 8]);
-    assert.deepEqual(gradeExams.map(e => e.level), [1, 2, 3, 4, 5, 6, 7, 8]);
+    assert.equal(gradeExams.length, 12);
+    assert.deepEqual(gradeExams.map(e => e.number), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    assert.deepEqual(gradeExams.slice(0, 8).map(e => e.level), [1, 2, 3, 4, 5, 6, 7, 8]);
     // Exam size progresses from 30 up to 60
     assert.equal(gradeExams[0].count, 30);
     assert.equal(gradeExams[7].count, 60);
+    assert.deepEqual(gradeExams.filter(e => e.practice).map(e => [e.count, e.minutes]),
+      [[40, 42], [42, 45], [45, 45], [48, 48]]);
     gradeExams.forEach(exam => {
       assert.equal(exam.testedTypes.length, 12, `${exam.id} must test all 12 ability domains`);
     });
   }
 });
 
-test('all 1,068 generated questions are globally unique, valid, and escalate in difficulty', () => {
+test('all 1,593 questions are globally unique, valid, and escalate in difficulty', () => {
   const seen = new Set();
   let total = 0;
   const avgDiffByExam = {};
@@ -90,7 +93,7 @@ test('all 1,068 generated questions are globally unique, valid, and escalate in 
     avgDiffByExam[exam.id] = mean(questions.map(q => q.difficulty));
   }
 
-  assert.equal(total, 1068);
+  assert.equal(total, 1593);
 
   // Verify difficulty increases from Deneme 1 to Deneme 8 in each grade, and Grade 1 < Grade 2 < Grade 3
   for (const grade of [1, 2, 3]) {
@@ -99,6 +102,57 @@ test('all 1,068 generated questions are globally unique, valid, and escalate in 
   }
   assert.ok(avgDiffByExam['1-4'] < avgDiffByExam['2-4']);
   assert.ok(avgDiffByExam['2-4'] < avgDiffByExam['3-4']);
+});
+
+test('new sets preserve the full question content and order of all 24 original exams', () => {
+  const original = bank.catalog.filter(e => e.number <= 8).flatMap(e => bank.questionsFor(e.id));
+  const digest = createHash('sha256').update(JSON.stringify(original)).digest('hex');
+  assert.equal(digest, 'd353131f93bc6c868658483206889f4d2bf3a2cc4e850d21e510586bfd5a1abf');
+});
+
+test('extra practice answer keys match their visual rules', () => {
+  for (const grade of [1, 2, 3]) {
+    const covered = new Set();
+    const nets = [[3, 5, 4, 0, 2, 1], [3, 4, 5, 0, 1, 2]];
+    for (const exam of bank.catalog.filter(e => e.grade === grade && e.practice)) {
+      for (const q of bank.questionsFor(exam.id)) {
+        const picture = q.visual || q.cue;
+        const answer = q.options[q.answer];
+        covered.add(picture?.frontEdge ? 'topPlan' : picture?.kind);
+        if (picture?.kind === 'tokenStrip') {
+          assert.deepEqual(answer.tokens, picture.tokens, q.id);
+        } else if (picture?.kind === 'photoCode') {
+          const key = new Map(picture.entries);
+          assert.deepEqual(answer.tokens, picture.items.map(id => key.get(id)), q.id);
+        } else if (picture?.kind === 'photo') {
+          assert.equal(answer.id, picture.id, q.id);
+          assert.ok(picture.crop > 0 && picture.crop < 200, q.id);
+        } else if (picture?.kind === 'photoGrid' && picture.marked.length) {
+          const [a, b] = picture.marked;
+          const expected = picture.items.slice();
+          [expected[a], expected[b]] = [expected[b], expected[a]];
+          assert.deepEqual(answer.items, expected, q.id);
+        } else if (picture?.frontEdge) {
+          assert.deepEqual(answer.cells, picture.topColors, q.id);
+          assert.ok(q.options.every(option => option.frontEdge), q.id);
+        } else if (picture?.kind === 'cubeNet' && picture.highlighted.length === 1) {
+          const firstNet = picture.positions.some(([x, y]) =>
+            picture.positions.filter(([u, v]) => Math.abs(u - x) + Math.abs(v - y) === 1).length === 4);
+          const opposite = nets[Number(!firstNet)][picture.highlighted[0]];
+          assert.deepEqual(answer.cells, [picture.faces[opposite]], q.id);
+        } else if (picture?.kind === 'numberTable') {
+          const cells = picture.cells.map(x => x === '?' ? Number(answer.text) : x);
+          const dx = cells[1] - cells[0];
+          const dy = cells[3] - cells[0];
+          assert.ok(dx > 0 && dy > dx, q.id);
+          assert.ok(cells.every((cell, i) => cell === cells[0] + i % 3 * dx + Math.floor(i / 3) * dy), q.id);
+        }
+      }
+    }
+    for (const kind of ['tokenStrip', 'photoCode', 'photo', 'photoGrid', 'topPlan', 'cubeNet', 'numberTable']) {
+      assert.ok(covered.has(kind), `Grade ${grade}: ${kind}`);
+    }
+  }
 });
 
 test('object analogies use a shared relation or a specific clue and preserve answer positions', () => {
@@ -115,7 +169,7 @@ test('object analogies use a shared relation or a specific clue and preserve ans
   assert.equal(nesting.options[nesting.answer].objectId, 'nest');
 });
 
-test('visual renderer draws every visual, memory cue, and option across all 1,068 questions cleanly', () => {
+test('visual renderer draws every visual, memory cue, and option across all 1,593 questions cleanly', () => {
   const { document } = parseHTML('<!doctype html><html><body></body></html>');
   const origCreate = document.createElement.bind(document);
   document.createElement = tag => {
@@ -203,15 +257,17 @@ test('Karne analytics compute pillar scores, 12-domain mastery, timing insights,
   assert.ok(container.querySelectorAll('.karne-q-card').length > 0, 'renders visual question review cards');
 });
 
-test('HTML pages include authentic BİLSEM exam elements and script assets', () => {
+test('HTML pages include BİLSEM exam controls and updated practice assets', () => {
   const indexHtml = fs.readFileSync(path.join(rootDir, 'bilsem/index.html'), 'utf8');
   const denemeHtml = fs.readFileSync(path.join(rootDir, 'bilsem/deneme.html'), 'utf8');
 
   assert.ok(indexHtml.includes('/bilsem/artwork.js?v=3'));
-  assert.ok(indexHtml.includes('/bilsem/bank.js?v=4'));
+  assert.ok(indexHtml.includes('/bilsem/bank.js?v=5'));
   assert.ok(indexHtml.includes('/bilsem/karne.js?v=3'));
-  assert.ok(indexHtml.includes('/bilsem/catalog.js?v=3'));
+  assert.ok(indexHtml.includes('/bilsem/catalog.js?v=4'));
+  assert.ok(indexHtml.includes('data-tier="practice"'));
 
+  assert.ok(denemeHtml.includes('/bilsem/visual.js?v=4'));
   assert.ok(denemeHtml.includes('id="stimulus-card"'));
   assert.ok(denemeHtml.includes('id="next-btn"'));
   assert.ok(denemeHtml.includes('id="question-scroll"'));

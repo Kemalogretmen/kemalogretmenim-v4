@@ -5,11 +5,13 @@ import UniformTypeIdentifiers
 
 struct AppConfig: Decodable {
     let name, brand, version, siteOrigin, aquariumPath: String
+    let entryPath: String?
     static let current: AppConfig = {
         let url = Bundle.main.url(forResource: "app-config", withExtension: "json")!
         return try! JSONDecoder().decode(AppConfig.self, from: Data(contentsOf: url))
     }()
     var aquariumURL: URL { URL(string: siteOrigin + aquariumPath)! }
+    var entryURL: URL { URL(string: siteOrigin + (entryPath ?? aquariumPath))! }
 }
 
 @main struct AquariumApp: App {
@@ -120,7 +122,7 @@ final class AquariumWebModel: NSObject, ObservableObject, WKNavigationDelegate, 
         observation = web.observe(\.estimatedProgress, options: [.new]) { [weak self] view, _ in
             DispatchQueue.main.async { self?.progress = view.estimatedProgress }
         }
-        web.load(URLRequest(url: config.aquariumURL))
+        web.load(URLRequest(url: config.entryURL))
     }
     func openHome() { UIApplication.shared.open(URL(string: config.siteOrigin + "/")!) }
     func openBrowser() { UIApplication.shared.open(config.aquariumURL) }

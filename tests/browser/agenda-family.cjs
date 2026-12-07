@@ -62,6 +62,14 @@ async function routeFiles(page){await page.route('**/*',route=>{
    window.KemalAgendaFamily.mount({save:async()=>true,context:()=>({client:{rpc:async(name,args)=>{window.calls.push({name,args});if(name==='agenda_family_teacher')return{data:structuredClone(overview)};if(name==='agenda_family_review'){overview.links[0].status='active';overview.links[0].student_id=args.p_student_id;overview.links[0].allowed=true;return{data:null};}if(name==='agenda_family_publish')return{data:{published:1,recipients:1}};return{data:{}};}},userId:'teacher',revision:'2026-12-06T00:00:00Z',classId:'c1',className:'2-B',students:[{id:'s1',name:'Ada Örnek',schoolNo:'7'},{id:'s2',name:'Efe Örnek',schoolNo:'27'}],exams:[{id:'e1',name:'Birinci Deneme',date:'2026-12-06'}],selectedStudent:'s1',selectedExams:['e1']})});
  });
  await page.locator('#familyShareBtn').click();await page.locator('[data-family-approve]').waitFor();await page.locator('[data-family-match]').selectOption('s1');await page.locator('[data-family-approve]').click();await page.locator('[data-family-recipient]').waitFor();
+ const studentsAll=page.locator('[data-family-select-all=student]');
+ assert.equal(await studentsAll.evaluate(x=>x.indeterminate),true);
+ await studentsAll.check();assert.equal(await page.locator('[data-family-student]:checked').count(),2);assert.equal(await page.locator('[data-family-selection-count=student]').textContent(),'2 / 2 seçili');
+ await page.locator('[data-family-student][value=s2]').uncheck();assert.equal(await studentsAll.evaluate(x=>x.indeterminate),true);
+ await studentsAll.check();await studentsAll.uncheck();assert.equal(await page.locator('[data-family-student]:checked').count(),0);
+ await page.locator('[data-family-student][value=s1]').check();await page.locator('[data-family-recipient]').waitFor();
+ const examsAll=page.locator('[data-family-select-all=exam]');await examsAll.uncheck();assert.equal(await page.locator('[data-family-exam]:checked').count(),0);await examsAll.check();
+ assert.equal(await page.evaluate(()=>window.calls.filter(c=>c.name==='agenda_family_publish').length),0);
  await page.locator('[data-family-field=rank]').check();await page.locator('[data-family-publish]').click();
  try {await page.waitForFunction(()=>document.querySelector('[data-family-status]').textContent.includes('1 karne yayımlandı.'),{},{timeout:5000});}
  catch(e){console.log(await page.evaluate(()=>({calls:window.calls,status:document.querySelector('[data-family-status]')?.textContent,selected:Array.from(document.querySelectorAll('dialog input:checked'),x=>({value:x.value,fields:x.dataset}))})));throw e;}

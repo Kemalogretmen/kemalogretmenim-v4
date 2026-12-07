@@ -205,6 +205,12 @@
     'umbrella', 'rocket', 'sailboat', 'butterfly', 'flower', 'bird', 'fish', 'crown', 'castle',
     'book', 'apple', 'tree', 'house', 'robot', 'cat', 'teapot', 'car', 'clock', 'bee', 'dog', 'drum', 'key', 'padlock'
   ];
+  const PHOTO_NAMES = [
+    'elma', 'portakal', 'muz', 'üzüm',
+    'okul çantası', 'kalem', 'defter', 'makas',
+    'oyuncak araba', 'futbol topu', 'sulama kabı', 'bisiklet',
+    'yağmur çizmesi', 'şemsiye', 'kupa', 'masa lambası'
+  ];
 
   // 8 progressive exam blueprints per grade (24 full exams total, 1,068 unique questions!)
   const EXAM_BLUEPRINTS = [
@@ -279,6 +285,29 @@
       minutes: 60,
       focus: '60 soruluk, giderek zorlaşan kapsamlı hazırlık denemesi.',
       dist: { pattern: 5, pieces: 5, shadow: 5, spatial: 5, matrix: 5, sequence: 5, code: 5, analogy: 5, symmetry: 5, fold: 5, memory: 5, attention: 5 }
+    }
+  ];
+
+  const PRACTICE_BLUEPRINTS = [
+    {
+      number: 9, title: 'Görsel Ayrıntılar', tier: 'Orta', level: 3, minutes: 42,
+      focus: 'Nesne fotoğrafları, ayrıntı eşleştirme ve yer değiştiren görseller.',
+      dist: { attention: 5, pieces: 5, analogy: 4, memory: 4, code: 4, matrix: 3, sequence: 3, shadow: 3, spatial: 3 }
+    },
+    {
+      number: 10, title: 'Kuş Bakışı ve Küp Açınımları', tier: 'Orta-İleri', level: 5, minutes: 45,
+      focus: 'Bir düzene tepeden bak, küpün yüzlerini bul ve katlanan şekilleri zihninde aç.',
+      dist: { spatial: 6, fold: 5, symmetry: 5, pattern: 4, pieces: 4, shadow: 4, attention: 3, memory: 3 }
+    },
+    {
+      number: 11, title: 'Fotoğraf Şifreleri ve Bellek', tier: 'İleri', level: 6, minutes: 45,
+      focus: 'Fotoğrafların şifresini çöz, sayı ve harf dizilerini hatırla, tablodaki sayı kuralını bul.',
+      dist: { code: 6, matrix: 6, sequence: 5, analogy: 4, memory: 5, attention: 4, spatial: 3, pieces: 3, pattern: 3 }
+    },
+    {
+      number: 12, title: 'Karma Hazırlık Provası', tier: 'Uzman', level: 8, minutes: 48,
+      focus: 'Yeni görsel soru biçimleriyle birlikte 12 alandan karma sorular.',
+      dist: Object.fromEntries(TYPES_LIST.map(type => [type, 4]))
     }
   ];
 
@@ -1562,6 +1591,209 @@
     );
   }
 
+  const tokensVis = tokens => ({ kind: 'tokenStrip', tokens });
+  const photo = (id, crop) => ({ kind: 'photo', id, crop });
+  const photoGrid = (items, cols, marked = []) => ({ kind: 'photoGrid', items, cols, marked });
+
+  function genPhotoDetail(grade, diff, wave, pick) {
+    const [id, ...other] = sample(range(PHOTO_NAMES.length), 4, pick);
+    const crop = (grade === 1 ? 126 : grade === 2 ? 100 : 74) - wave * 8 + pick(4) * 4;
+    return makeQuestion(
+      'Bu ayrıntı hangi nesnenin fotoğrafından alınmıştır?',
+      photo(id, crop), photo(id), other.map(n => photo(n)),
+      `Yakından gösterilen ayrıntı, ${PHOTO_NAMES[id]} fotoğrafının bir parçası. Aynı renk ve çizgileri bütün fotoğrafta bulabilirsin.`
+    );
+  }
+
+  function genPhotoSwap(grade, diff, wave, pick) {
+    const cols = grade === 1 ? 2 : 3;
+    const items = sample(range(PHOTO_NAMES.length), cols * 2, pick);
+    const [a, b, c, d] = sample(range(items.length), 4, pick);
+    const swap = (i, j) => replace(replace(items, i, items[j]), j, items[i]);
+    return makeQuestion(
+      'Çerçevesi belirgin olan iki fotoğraf yer değiştirirse tablo nasıl görünür?',
+      photoGrid(items, cols, [a, b]), photoGrid(swap(a, b), cols),
+      [swap(a, c), swap(b, c), swap(c, d)].map(grid => photoGrid(grid, cols)),
+      'Çerçeveli iki fotoğraf birbirinin yerine geçer. Diğer fotoğraflar kendi yerinde kalır.'
+    );
+  }
+
+  function genPhotoGroup(grade, diff, wave, pick) {
+    const group = pick(2);
+    const [a, b, c, d] = sample(range(4).map(i => i + group * 4), 4, pick);
+    const distractors = sample(range(PHOTO_NAMES.length).filter(i => Math.floor(i / 4) !== group), 3, pick);
+    const reason = group === 0 ? 'Bu fotoğraflardaki yiyeceklerin hepsi meyve.' : 'Bu fotoğraflardaki nesneler okul malzemesi.';
+    return makeQuestion(
+      'Yukarıdaki nesnelerle aynı gruba hangi fotoğraf eklenebilir?',
+      photoGrid(grade === 1 ? [a, b, c] : [a, b], grade === 1 ? 3 : 2), photo(d),
+      distractors.map(id => photo(id)), reason
+    );
+  }
+
+  function genPracticeShadow(grade, diff, wave, pick) {
+    const [a, b, c, d] = sample(['key', 'umbrella', 'sailboat', 'bird', 'teapot', 'car', 'bicycle'], 4, pick);
+    const leftFlip = Boolean(pick(2));
+    const rightFlip = Boolean(pick(2));
+    if (grade === 1 && wave === 0) {
+      const shadow = id => objVis(id, { silhouette: true, flipX: leftFlip });
+      return makeQuestion(
+        'Hangi gölge üstteki nesnenin dış çizgileriyle eşleşir?',
+        objVis(a, { flipX: leftFlip }), shadow(a), [b, c, d].map(shadow),
+        'Nesnenin yönü ve çıkıntıları, eşleşen gölgede olduğu gibi kalır.'
+      );
+    }
+
+    const scene = (x, y, silhouette = true) => ({
+      kind: 'objectScene', silhouette, items: [{ id: a, flipX: x }, { id: b, flipX: y }]
+    });
+    return makeQuestion(
+      'İki nesnenin yönünü de koruyan gölge çifti hangisidir?',
+      scene(leftFlip, rightFlip, false), scene(leftFlip, rightFlip),
+      [scene(!leftFlip, rightFlip), scene(leftFlip, !rightFlip), scene(!leftFlip, !rightFlip)],
+      'Soldaki ve sağdaki nesnenin dış çizgilerini ayrı ayrı karşılaştır. İkisinin de yönü aynı kalmalı.'
+    );
+  }
+
+  function genPhotoCode(grade, diff, wave, pick) {
+    const count = grade === 1 ? 3 : 4;
+    const list = sample(range(PHOTO_NAMES.length), count, pick);
+    const tokens = sample(grade === 3 ? LETTERS_POOL : ['1', '2', '3', '4', '5', '6', '7', '8', '9'], count, pick);
+    const order = sample(range(count), count, pick);
+    if (grade > 1) order.splice(2, 0, order[0]);
+    const solution = order.map(i => tokens[i]);
+    const wrong = [solution.slice().reverse(), solution.slice(1).concat(solution[0]),
+      replace(solution, 0, tokens.find(t => t !== solution[0]))];
+    return makeQuestion(
+      'Üstteki anahtarı kullan. Alttaki fotoğraf sırasının şifresi hangisidir?',
+      { kind: 'photoCode', entries: list.map((id, i) => [id, tokens[i]]), items: order.map(i => list[i]) },
+      tokensVis(solution), wrong.map(tokensVis),
+      `Her fotoğrafın anahtardaki karşılığını soldan sağa okuduğunda ${solution.join(' – ')} şifresini bulursun.`
+    );
+  }
+
+  function genSerialMemory(grade, diff, wave, pick) {
+    const isLetters = grade > 1 && pick(2) === 1;
+    const pool = isLetters ? LETTERS_POOL : ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
+    const count = Math.min(6, grade + 2 + Number(wave > 0));
+    const series = sample(pool, count, pick);
+    const at = pick(count - 1);
+    const swapped = replace(replace(series, at, series[at + 1]), at + 1, series[at]);
+    const wrong = [swapped, series.slice(1).concat(series[0]), series.slice().reverse()];
+    return makeQuestion(
+      `Az önce gördüğün ${isLetters ? 'harf' : 'rakam'} dizisi hangisiydi?`,
+      null, tokensVis(series), wrong.map(tokensVis),
+      `Diziyi soldan sağa okuduğunda sıra ${series.join(' – ')} idi.`,
+      { cue: tokensVis(series), exposure: grade === 3 ? 8 : 10 }
+    );
+  }
+
+  function genNumberTable(grade, diff, wave, pick) {
+    const start = 1 + pick(grade * 9);
+    const step = 1 + pick(grade + 2);
+    const rowStep = step + 1 + pick(grade * 3 + 2);
+    const cells = range(9).map(i => start + Math.floor(i / 3) * rowStep + (i % 3) * step);
+    const hidden = grade === 1 ? 8 : pick(9);
+    const answer = cells[hidden];
+    return makeQuestion(
+      'Sayı tablosundaki düzeni incele. Soru işaretinin yerine hangi sayı gelmeli?',
+      { kind: 'numberTable', cells: replace(cells, hidden, '?') }, asText(answer),
+      shuffle(unique([answer - 1, answer + 1, answer + step, answer - step, answer + rowStep]).filter(n => n > 0), pick).map(asText),
+      `Sağa her adımda sayı ${step}, aşağı her adımda ${rowStep} artar. Eksik sayı ${answer} olmalı.`
+    );
+  }
+
+  function genTopPlan(grade, diff, wave, pick) {
+    const size = grade === 1 ? 2 : 3;
+    const colors = sample(range(COLORS.length), grade === 1 ? 3 : grade + 2, pick);
+    const slots = sample(range(size * size), colors.length, pick);
+    const topColors = range(size * size).map(i => colors[slots.indexOf(i)] ?? -1);
+    const vacant = topColors.indexOf(-1);
+    const front = cells => pixelsVis(cells, size, { frontEdge: true });
+    const wrong = [
+      replace(replace(topColors, slots[0], colors[1]), slots[1], colors[0]),
+      replace(replace(topColors, slots[1], colors[2]), slots[2], colors[1]),
+      replace(replace(topColors, slots[0], -1), vacant, colors[0])
+    ];
+    return makeQuestion(
+      'Küplere tam tepeden bakarsan hangi dizilimi görürsün? Koyu kenar sana en yakın kenardır.',
+      { kind: 'blocks', size, heights: topColors.map(c => Number(c >= 0)), topColors, frontEdge: true },
+      front(topColors), wrong.map(front),
+      'Tepeden her küpün üst yüzünü görürsün. Koyu kenara göre renklerin sağ-sol ve yakın-uzak konumları korunur.'
+    );
+  }
+
+  const CUBE_NETS = [
+    [[0, 1], [1, 0], [1, 1], [2, 1], [3, 1], [1, 2]],
+    [[0, 0], [1, 0], [1, 1], [2, 1], [2, 2], [3, 2]]
+  ];
+  const neg = v => v.map(n => -n);
+  const cross = ([a, b, c], [x, y, z]) => [b * z - c * y, c * x - a * z, a * y - b * x];
+
+  function foldCubeNet(positions) {
+    const bases = new Map([[key(positions[0]), [[1, 0, 0], [0, 1, 0], [0, 0, 1]]]]);
+    const queue = [positions[0]];
+    for (const [x, y] of queue) {
+      const [u, v, n] = bases.get(key([x, y]));
+      const next = [
+        [[x + 1, y], [neg(n), v, u]], [[x - 1, y], [n, v, neg(u)]],
+        [[x, y + 1], [u, neg(n), v]], [[x, y - 1], [u, n, neg(v)]]
+      ];
+      next.forEach(([cell, basis]) => {
+        const id = key(cell);
+        if (bases.has(id) || !positions.some(pos => key(pos) === id)) return;
+        bases.set(id, basis);
+        queue.push(cell);
+      });
+    }
+    return positions.map(pos => bases.get(key(pos))[2]);
+  }
+
+  function genCubeNet(grade, diff, wave, pick) {
+    const template = grade === 1 ? CUBE_NETS[0] : pickOne(CUBE_NETS, pick);
+    const turn = pick(4);
+    const rotated = template.map(([x, y]) => [[x, y], [-y, x], [-x, -y], [y, -x]][turn]);
+    const minX = Math.min(...rotated.map(([x]) => x));
+    const minY = Math.min(...rotated.map(([, y]) => y));
+    const positions = rotated.map(([x, y]) => [x - minX, y - minY]);
+    const normals = foldCubeNet(positions);
+    const colors = sample(range(COLORS.length), 6, pick);
+    const shapes = sample([0, 1, 2, 3, 4, 7, 8, 9, 10], 6, pick);
+    const faces = shapes.map((s, i) => sym(s, colors[i]));
+    const given = pick(faces.length);
+    const opposite = i => normals.findIndex(n => key(n) === key(neg(normals[i])));
+    const sideQuestion = grade === 3 && wave > 0;
+    const other = sideQuestion
+      ? pickOne(range(faces.length).filter(i => i !== given && i !== opposite(given)), pick)
+      : -1;
+    const right = sideQuestion ? cross(normals[other], normals[given]) : null;
+    const answer = sideQuestion ? normals.findIndex(n => key(n) === key(right)) : opposite(given);
+    const first = SHAPES[shapes[given]];
+    const second = SHAPES[shapes[other]];
+    const distractors = sample(range(6).filter(i => i !== answer && i !== given && i !== other), 3, pick);
+    const face = i => symbolsVis([faces[i]], 1);
+    return makeQuestion(
+      sideQuestion
+        ? `Küp kapandığında ${first} üstte, ${second} öndeyse sağ yüzde hangi şekil olur?`
+        : `Bu açınım küp olduğunda ${first} olan yüzün karşısında hangi şekil olur?`,
+      { kind: 'cubeNet', positions, faces, highlighted: sideQuestion ? [given, other] : [given] },
+      face(answer), distractors.map(face),
+      sideQuestion
+        ? `Üst ve ön yüzü sabitleyince onların sağında ${SHAPES[shapes[answer]]} olan yüz kalır.`
+        : `Açınımı katladığında ${first} ve ${SHAPES[shapes[answer]]} olan yüzler karşı karşıya gelir.`
+    );
+  }
+
+  const PRACTICE_GENERATORS = {
+    pieces: genPhotoDetail,
+    shadow: genPracticeShadow,
+    attention: genPhotoSwap,
+    analogy: genPhotoGroup,
+    code: genPhotoCode,
+    memory: genSerialMemory,
+    matrix: genNumberTable,
+    spatial: (grade, diff, wave, pick) => (pick(2) ? genTopPlan : genCubeNet)(grade, diff, wave, pick)
+  };
+
   const GENERATORS = {
     pattern: genPattern,
     pieces: genPieces,
@@ -1603,24 +1835,28 @@
     return schedule;
   }
 
-  // Generate all 24 progressive exams (3 grades × 8 levels = 1,068 unique questions!)
   const catalog = [];
   const questionsByExam = new Map();
   const globalSeen = new Set();
   const objectAnalogySeen = new Set();
 
-  for (const grade of [1, 2, 3]) {
-    EXAM_BLUEPRINTS.forEach(bp => {
+  // Build the original exams in their established order before sampling the extra practice sets.
+  function buildCatalog(blueprints, practice = false) {
+    for (const grade of [1, 2, 3]) blueprints.forEach(bp => {
       const id = `${grade}-${bp.number}`;
       const pick = seeded(91873 + grade * 4219 + bp.number * 13007);
-      const schedule = buildExamSchedule(bp.dist, pick);
+      const dist = practice
+        ? Object.fromEntries(TYPES_LIST.map(type => [type, bp.dist[type] ?? 2]))
+        : bp.dist;
+      const schedule = buildExamSchedule(dist, pick);
       const questions = [];
 
       schedule.forEach(({ type, wave }, qIdx) => {
         const diff = effectiveDiff(grade, bp.level, wave);
+        const generate = (practice && PRACTICE_GENERATORS[type]) || GENERATORS[type];
         let builtItem = null;
         for (let attempt = 0; attempt < 260; attempt++) {
-          const raw = GENERATORS[type](grade, diff, wave, pick);
+          const raw = generate(grade, diff, wave, pick);
           if (!raw) continue;
           const fp = key([type, raw.prompt, raw.visual, raw.cue, raw.correct]);
           if (globalSeen.has(fp)) continue;
@@ -1654,7 +1890,7 @@
         questions.push(builtItem);
       });
 
-      const testedTypes = TYPES_LIST.filter(t => (bp.dist[t] || 0) > 0);
+      const testedTypes = TYPES_LIST.filter(t => (dist[t] || 0) > 0);
       catalog.push({
         id,
         grade,
@@ -1665,11 +1901,15 @@
         minutes: bp.minutes,
         count: questions.length,
         focus: bp.focus,
-        testedTypes
+        testedTypes,
+        ...(practice ? { practice: true } : {})
       });
       questionsByExam.set(id, questions);
     });
   }
+  buildCatalog(EXAM_BLUEPRINTS);
+  buildCatalog(PRACTICE_BLUEPRINTS, true);
+  catalog.sort((a, b) => a.grade - b.grade || a.number - b.number);
 
   const api = {
     PILLARS,
@@ -1678,6 +1918,7 @@
     TYPES_LIST,
     SHAPES,
     COLORS,
+    PHOTO_NAMES,
     catalog,
     questionsFor: id => questionsByExam.get(id)
   };

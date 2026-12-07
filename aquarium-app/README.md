@@ -13,6 +13,21 @@ Yalnızca Sınıf Akvaryumu için ayrı, hafif bir mobil uygulama. Android Java/
 - İlk açılış, güncel akvaryum ve hesap eşitlemesi internet gerektirir. Uygulama canlı siteyi açar; yerel, henüz yayımlanmamış site değişikliklerini içermez. Ağ hatasında kayıtları silmeden yeniden deneme ekranı gösterir.
 - JSON yedek içe/dışa aktarımı sistem dosya seçicisini kullanır. Veli paylaşım köprüsü yalnızca bir öğrenciye ait doğrulanmış kod ve bağlantıyı taşır; hesap kimlik bilgilerini taşımaz. Android yalnızca internet izni ister. HTTPS sertifika kontrolleri devrededir; kimlik bilgileri yerel köprüye aktarılmaz.
 
+
+## 1.2.0 · Öğrenci ve veli girişi
+
+Yeni açılış ekranı `/ogretmen/akvaryum-giris.html` öğretmen hesabında sınıfı, öğrenci/veli hesabında bağlı balıkları gösterir. Öğrenci veya veli, öğretmenin verdiği **kişiye özel** kodu hesabına bir kez bağlar. İsim benzerliğiyle otomatik eşleştirme yapılmaz. Genel sınıf bağlantısı düzenleme yetkisi vermez.
+
+Öğretmen, Ayarlar → Deniz dostunu özelleştir bölümünden **Öğrenci ve veli kendi balığını değiştirebilsin** seçeneğini sınıf bazında açar. Başlangıçta kapalıdır. Aksesuar ve renk için aynı bölümde balık özelleştirme de açık olmalıdır. Aile yalnızca kendi balığının türü ve desteklenen aksesuar/rengini değiştirir. Puan, yem, geçmiş, sınıf hedefi ve diğer öğrenciler değiştirilemez. Kilitli koleksiyonlar sunucuda da kontrol edilir.
+
+Görünüm değişikliği, öğretmen puan kaydıyla aynı hesap kilidini ve revizyon bildirimini kullanır. Eşzamanlı puanlar korunur; aynı balığın çakışan iki görünümü otomatik ezilmez. Kod kapatılırsa bağlı hesapların erişimi de kapanır. Hesap listesi yalnızca kendi bağlantılarını getirir; oturum kapanırken eski bir isteğin çocuk bilgilerini tekrar eklemesi engellenir.
+
+**Yayın önkoşulu:** Bu APK yeni web ekranı ve `supabase-akvaryum-aile-20261204.sql` kurulumu ile birlikte etkinleştirilir. SQL, mevcut gazete/resif ve katalog v5 dosyalarından (`supabase-akvaryum-canlilar-20261203.sql`) **sonra** uygulanmalıdır. Aile kurulumu tekrarlanabilir; mevcut puanları ve veli kodlarını değiştirmez. Bu çalışma sırasında canlıya uygulanmadı. Yeni web sayfası henüz sunucuda yoksa Android uygulaması açık bir güncelleme mesajıyla mevcut akvaryuma geçiş sunar.
+
+Android paket adı ve imza korunur; `versionCode=4`, sürüm `1.2.0`. Mevcut uygulama kaldırılmadan güncellenmelidir. Dikey/yatay geçişte WebView yenilenmez; aile tasarım penceresinin seçimi korunur. iOS kaynak yönlendirmesi de yeni ekranı kabul eder; IPA derlenmedi.
+
+Kontroller: `node --test --test-concurrency=2 tests/*.test.cjs` (ana depo), `node tests/akvaryum-family-sql.cjs /path/to/@electric-sql/pglite`, `node tests/browser/aquarium-family.cjs` ve bu klasörde `npm test`. SQL denetimi gerçek Supabase'e bağlanmadan izole Postgres'te yapılır. Tarayıcı denetimi de sahte hesap/yanıt kullanır.
+
 ## Android APK’sı · 1.1.0
 
 Android 7.0 / API 24 ve üzeri hedeflenir. Cihazda güncel **Android System WebView / Chrome** gerekir. Eski veya yönetici tarafından kısıtlanan akıllı tahta yazılımlarında ayrıca cihaz denemesi yapılmalıdır.
@@ -53,3 +68,5 @@ Bu Mac’te tam Xcode / iOS SDK olmadığı için **IPA oluşturulmadı ve iOS a
 JavaScript testleri, ana deponun geliştirme bağımlılığı `linkedom` paketini kullanır; temiz kurulumda önce ana depoda `npm install` çalıştırılır. Android uygulamasının çalışma anında bir JavaScript paket bağımlılığı yoktur.
 
 `aquarium-app/`, `.netlifyignore` ile site yüklemelerinden çıkarılmıştır. Uygulama kaynağı ve özel derleme dosyaları site indirmesine dahil edilmez. İndirilecek imzalı APK ve SHA-256 kaydı yalnızca `indir/sinif-akvaryumu/` altında yayımlanır; ana sayfada Android indirme vitrini bulunur. Google Play veya App Store yayını yapılmaz.
+
+Yeni canlı ve aksesuar kataloğu v6 için `supabase-akvaryum-canlilar-20261207.sql`, aile kurulumundan **sonra, en son** uygulanmalıdır. Bu dosya yeni seçimleri eski istemcilerin normalleştirmesine karşı korur; mevcut puanlar ve erişim izinleri korunur. Yeni katalog web üzerinden yüklendiğinden aynı APK ile kullanılabilir.

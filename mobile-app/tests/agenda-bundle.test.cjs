@@ -61,7 +61,7 @@ test('capability bootstrap precedes the agenda engine, and policy permits only p
   assert.ok(child.querySelector('script[data-kemal-agenda-child-bootstrap]'));
   const policy = parent.querySelector('meta[http-equiv="Content-Security-Policy"]').content;
   assert.equal(policy, doc.AGENDA_DOCUMENT_POLICY);
-  assert.ok(policy.includes('connect-src https://mwxcvlyrkptxrwgkmqum.supabase.co wss://mwxcvlyrkptxrwgkmqum.supabase.co;'));
+  assert.ok(policy.includes('connect-src https://mwxcvlyrkptxrwgkmqum.supabase.co wss://mwxcvlyrkptxrwgkmqum.supabase.co https://kemalogretmenim.com.tr/.netlify/functions/agenda-weather;'));
   assert.ok(policy.includes('frame-src about:;'));
   assert.doesNotMatch(policy, /unsafe-eval|https:\/\/\*|script-src[^;]*https:|connect-src[^;]*\*/);
   assert.doesNotMatch(html, /__KEMAL_AGENDA_BOOTSTRAP__/);

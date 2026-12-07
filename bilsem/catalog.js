@@ -11,6 +11,10 @@
   const progressStrip = document.getElementById('grade-progress');
   const filterGroup = document.getElementById('difficulty-filters');
   const gradeCards = [...document.querySelectorAll('[data-grade-card]')];
+  const formatNumber = new Intl.NumberFormat('tr-TR');
+  const totalQuestions = bank.catalog.reduce((sum, e) => sum + e.count, 0);
+  document.getElementById('hub-exam-count').textContent = `${bank.catalog.length} özgün deneme`;
+  document.getElementById('hub-question-count').textContent = `${formatNumber.format(totalQuestions)} soru`;
 
   let activeTierFilter = 'all';
 
@@ -32,11 +36,12 @@
       const g = Number(card.dataset.gradeCard);
       const gradeExams = bank.catalog.filter(e => e.grade === g);
       const done = gradeExams.filter(e => bestMap[e.id]).length;
+      const counts = gradeExams.map(e => e.count);
       const metaEl = card.querySelector('[data-grade-progress]');
       if (metaEl) {
         metaEl.textContent = done > 0
           ? `${done} / ${gradeExams.length} deneme tamamlandı`
-          : `${gradeExams.length} aşamalı deneme · 30–60 soru`;
+          : `${gradeExams.length} deneme · ${Math.min(...counts)}–${Math.max(...counts)} soru`;
       }
     });
   }
@@ -94,14 +99,16 @@
     const totalQ = gradeExams.reduce((sum, e) => sum + e.count, 0);
     catalogTitle.textContent = `${grade}. Sınıf BİLSEM Deneme Parkuru`;
     if (catalogSubtitle) {
-      catalogSubtitle.textContent = `Kolaydan zora ilerleyen ${gradeExams.length} özgün deneme · Toplam ${totalQ} benzersiz soru · 12 yetenek alanı`;
+      catalogSubtitle.textContent = `${gradeExams.length} deneme · ${formatNumber.format(totalQ)} soru · ${bank.TYPES_LIST.length} yetenek alanı`;
     }
 
     renderGradeProgress(grade, gradeExams, bestMap);
 
-    const filtered = activeTierFilter === 'all'
-      ? gradeExams
-      : gradeExams.filter(e => tierBucket(e.level) === activeTierFilter);
+    const practiceCount = gradeExams.filter(e => e.practice).length;
+    filterGroup.querySelector('[data-tier="all"]').textContent = `Tümü (${gradeExams.length})`;
+    filterGroup.querySelector('[data-tier="practice"]').textContent = `Ek Provalar (${practiceCount})`;
+    const filtered = gradeExams.filter(e => activeTierFilter === 'all' ||
+      (activeTierFilter === 'practice' ? e.practice : tierBucket(e.level) === activeTierFilter));
 
     examList.replaceChildren(...filtered.map(exam => {
       const best = bestMap[exam.id];
@@ -136,7 +143,7 @@
 
       card.innerHTML = `
         <div class="exam-card-top">
-          <span class="exam-num-badge">Deneme ${exam.number}</span>
+          <span class="exam-num-badge">${exam.practice ? 'Ek Prova' : 'Deneme'} ${exam.number}</span>
           <span class="exam-tier-pill ${tierClass(exam.level)}">${exam.tier}</span>
         </div>
         <h3>${exam.title}</h3>

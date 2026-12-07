@@ -26,7 +26,8 @@ public class MainActivity extends Activity {
     private TextView statusTitle, statusText;
     private Button retry;
     private WebView web;
-    private String site, aquarium, shellScript;
+    private String site, aquarium, entry, shellScript;
+    private boolean entryUnavailable;
     private NavigationPolicy policy;
     private boolean mainFailed, rendererGone;
     private int lastNetworkError;
@@ -46,11 +47,12 @@ public class MainActivity extends Activity {
         try {
             JSONObject config = new JSONObject(readAsset("app-config.json"));
             site = config.getString("siteOrigin"); aquarium = site + config.getString("aquariumPath");
+            entry = site + config.optString("entryPath",config.getString("aquariumPath"));
             shellScript = readAsset("mobile-shell.js"); policy = new NavigationPolicy(site);
         } catch (Exception e) { throw new IllegalStateException("Uygulama yapılandırması okunamadı", e); }
         buildChrome();createWebView();
         updateCompactChrome();
-        if (saved == null || web.restoreState(saved) == null || policy.destination(web.getUrl()) != NavigationPolicy.Destination.INTERNAL) web.loadUrl(aquarium);
+        if (saved == null || web.restoreState(saved) == null || policy.destination(web.getUrl()) != NavigationPolicy.Destination.INTERNAL) web.loadUrl(entry);
         if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::navigateBack);
     }
     private String readAsset(String name) throws IOException {
@@ -113,6 +115,7 @@ public class MainActivity extends Activity {
             @Override public void onPageFinished(WebView view,String url) {
                 CookieManager.getInstance().flush();
                 if (!url.equals(view.getUrl()) || mainFailed || policy.destination(url) != NavigationPolicy.Destination.INTERNAL) return;
+                entryUnavailable=false;retry.setText(R.string.retry);
                 view.evaluateJavascript(shellScript, ignored -> installExportPort(url));
                 placeholder.setVisibility(View.GONE);progress.setVisibility(View.INVISIBLE);
             }
@@ -120,6 +123,7 @@ public class MainActivity extends Activity {
                 if(request.isForMainFrame()) {lastNetworkError=error.getErrorCode();showError("Akvaryuma bağlanılamadı","İnternet bağlantınızı kontrol edip yeniden deneyin. Hesabınız ve cihazdaki kayıtlarınız silinmedi.");}
             }
             @Override public void onReceivedHttpError(WebView v,WebResourceRequest request,WebResourceResponse response) {
+                if(request.isForMainFrame()&&response.getStatusCode()==404&&request.getUrl().toString().equals(entry)){entryUnavailable=true;showError("Yeni giriş ekranı hazırlanıyor","Bu uygulamanın aile ve öğrenci ekranı site güncellemesiyle açılacak. Şimdilik mevcut akvaryumu kullanabilirsiniz.");retry.setText("Mevcut akvaryumu aç");return;}
                 if(request.isForMainFrame() && response.getStatusCode()>=400) showError("Akvaryum şu an açılamıyor","Biraz sonra yeniden deneyin. Kayıtlarınız korunuyor.");
             }
             @Override public void onReceivedSslError(WebView v,SslErrorHandler handler,SslError error) { handler.cancel();if(error.getUrl().equals(v.getUrl()))showError("Güvenli bağlantı kurulamadı","Cihazın tarihini ve internet bağlantısını kontrol edin."); }
@@ -163,15 +167,17 @@ public class MainActivity extends Activity {
     private void showMenu(View anchor) {
         PopupMenu menu = new PopupMenu(this,anchor);
         menu.getMenu().add(0,1,0,"Akvaryumu yenile");menu.getMenu().add(0,2,1,"Akvaryumu tarayıcıda aç");menu.getMenu().add(0,3,2,"Örnek sınıfı keşfet");menu.getMenu().add(0,4,3,"Uygulama hakkında");
+        menu.getMenu().add(0,5,0,"Hesabım ve balıklarım");
         menu.setOnMenuItemClickListener(item->{switch(item.getItemId()){
             case 1: reloadAquarium();break;
             case 2:openExternal(aquarium);break;
+            case 5:if(rendererGone)createWebView();web.loadUrl(entry);break;
             case 3:if(rendererGone)createWebView();web.loadUrl(aquarium+"?demo=1");break;
             case 4:new AlertDialog.Builder(this).setTitle("Sınıf Akvaryumu").setMessage("Kemal Öğretmenim · "+BuildConfig.VERSION_NAME+"\n\nTelefon ve tablet için sınıfınızın su altı dünyası.\n\nAkvaryumun canlı sürümü kullanılır. İlk açılış ve hesap eşitlemesi internet gerektirir. Tarayıcıdaki hesabınız uygulamaya otomatik aktarılmaz; bir kez e-posta ve şifrenizle giriş yapın.\n\nAna sayfa, cihazın varsayılan tarayıcısında açılır.").setPositiveButton("Tamam",null).show();break;
         }return true;});menu.show();
     }
     private void showError(String title,String message) {mainFailed=true;progress.setVisibility(View.INVISIBLE);statusTitle.setText(title);statusText.setText(message);retry.setVisibility(View.VISIBLE);placeholder.setVisibility(View.VISIBLE);placeholder.bringToFront();}
-    private void reloadAquarium() {hideFullscreen();if(rendererGone)createWebView();retry.setVisibility(View.GONE);statusTitle.setText(R.string.loading_title);statusText.setText(R.string.loading_description);placeholder.setVisibility(View.VISIBLE);placeholder.bringToFront();String url=web.getUrl();web.loadUrl(policy.destination(url)==NavigationPolicy.Destination.INTERNAL?url:aquarium);}
+    private void reloadAquarium() {if(entryUnavailable){entryUnavailable=false;retry.setText(R.string.retry);web.loadUrl(aquarium);return;}hideFullscreen();if(rendererGone)createWebView();retry.setVisibility(View.GONE);statusTitle.setText(R.string.loading_title);statusText.setText(R.string.loading_description);placeholder.setVisibility(View.VISIBLE);placeholder.bringToFront();String url=web.getUrl();web.loadUrl(policy.destination(url)==NavigationPolicy.Destination.INTERNAL?url:aquarium);}
     private void toast(String value){Toast.makeText(this,value,Toast.LENGTH_LONG).show();}
     private void installExportPort(String url) {
         if(mainFailed||!url.equals(web.getUrl())||policy.destination(url)!=NavigationPolicy.Destination.INTERNAL)return;

@@ -251,3 +251,83 @@
     box-shadow: none;
   }
 }
+
+@media screen {
+  .agenda-page-heading,.agenda-sidebar-tools { display:flex; align-items:center; gap:8px; min-width:0; }
+  .agenda-sidebar-tools { justify-content:flex-end; }
+  #agendaMenuToggle,#agendaMenuPin,#agendaMenuClose { padding:0; display:grid; place-items:center; min-width:44px; width:44px; height:44px; }
+  #agendaMenuPin[aria-pressed=true] { background:var(--desk-accent-soft); color:var(--desk-accent); }
+  #agendaMenuClose,#agendaMenuBackdrop { display:none; }
+  .agenda-morning { display:grid; grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,1fr)); margin:0 0 16px; border-block:1px solid var(--desk-border); background:var(--desk-surface); }
+  .agenda-morning section { min-width:0; padding:14px; border-inline-end:1px solid var(--desk-border); }
+  .agenda-morning section:last-child { border-inline-end:0; }
+  .agenda-morning section > div { display:flex; align-items:center; gap:7px; color:var(--desk-accent); }
+  .agenda-morning h4 { margin:0; font-size:13px; }
+  .agenda-morning p { margin:7px 0; font-size:14px; color:var(--desk-ink); overflow-wrap:anywhere; white-space:pre-line; }
+  .agenda-weather select { min-height:38px; max-width:100%; }
+  .agenda-weather-source { display:inline-block; margin-top:4px; font-size:11px; color:var(--desk-muted); }
+  #agendaTodayNoteBtn { min-height:40px; padding:6px 9px; font-size:12px; }
+  #agendaMorningTime { display:block; margin:3px 0; font-size:26px; font-variant-numeric:tabular-nums; }
+  #agendaMorningDate { font-size:12px; color:var(--desk-muted); }
+  .app .agenda-shortcuts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr)); padding:0 0 16px; gap:8px; }
+  .app .agenda-shortcuts button { display:flex; justify-content:flex-start; align-items:center; gap:8px; min-height:57px; min-width:0; padding:8px 10px; background:var(--desk-surface); color:var(--desk-ink); border:1px solid var(--desk-border); border-radius:8px; font-size:13px; text-align:left; overflow-wrap:anywhere; }
+  .app .agenda-shortcuts button:hover { background:var(--desk-soft); border-color:var(--desk-accent); }
+  .agenda-shortcuts button span:not([data-ui-icon]) { min-width:0; white-space:normal; overflow-wrap:anywhere; }
+  .agenda-shortcuts button [data-ui-icon] { display:grid; place-items:center; width:28px; height:28px; flex:none; color:var(--desk-accent); background:var(--desk-accent-soft); border-radius:6px; }
+  .agenda-shortcuts button:nth-child(3n + 2) [data-ui-icon] { color:var(--desk-warning); background:var(--theme-warning-soft, #fff2d9); }
+  .agenda-shortcuts button:nth-child(3n) [data-ui-icon] { color:var(--desk-ink); background:var(--desk-soft); }
+  .book-assessment-panel { padding:16px 0; border-bottom:1px solid var(--desk-border); }
+  .book-assessment-panel[hidden], .analysis-settings[hidden] { display:none; }
+  .book-student-filter { max-width:420px; margin-bottom:12px; }
+  .book-assessment-panel .exam-row { min-width:0; margin-top:7px; }
+  .book-assessment-panel .exam-row h4 { overflow-wrap:anywhere; }
+  .book-form-status { margin:0; min-height:24px; }
+}
+
+@media screen and (min-width:1021px) {
+  html:not(.kemal-native) .app[data-menu-pinned=false] { grid-template-columns:64px minmax(0,1fr); }
+  html:not(.kemal-native) .app[data-menu-pinned=false] > .sidebar { width:64px; z-index:30; padding-inline:8px; }
+  html:not(.kemal-native) .app[data-menu-pinned=false][data-menu-open=true] > .sidebar { width:238px; padding-inline:14px; box-shadow:8px 4px 24px var(--desk-glass-shadow); }
+  html:not(.kemal-native) .app[data-menu-pinned=false][data-menu-open=false] .sidebar :is(.brand > div + div,.agenda-panel-link,.side-card) { display:none; }
+  html:not(.kemal-native) .app[data-menu-pinned=false][data-menu-open=false] .sidebar .nav button { font-size:0; gap:0; justify-content:center; padding-inline:0; }
+  html:not(.kemal-native) .app[data-menu-pinned=false][data-menu-open=false] .agenda-sidebar-tools { justify-content:center; }
+}
+
+@media screen and (max-width:1020px) {
+  html:not(.kemal-native) .app > .sidebar { position:fixed; z-index:120; inset:0 auto 0 0; width:min(330px,88vw); height:100dvh; padding:16px; overflow:auto; overscroll-behavior:contain; background:var(--desk-surface); }
+  html:not(.kemal-native) .app[data-menu-open=false] > .sidebar { visibility:hidden; pointer-events:none; }
+  html:not(.kemal-native) .app .sidebar .nav { display:grid; overflow:visible; }
+  html:not(.kemal-native) .app .sidebar .side-card { display:block; }
+  .agenda-sidebar-tools #agendaMenuPin { display:none; }
+  .agenda-sidebar-tools #agendaMenuClose { display:grid; }
+  #agendaMenuBackdrop:not([hidden]) { display:block; position:fixed; z-index:119; inset:0; background:#10232d80; border-radius:0; }
+  html:not(.kemal-native) body:has(.app[data-menu-open=true]:not([hidden])) { overflow:hidden; }
+}
+
+@media screen and (max-width:550px) {
+  .agenda-morning { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .agenda-morning .agenda-day-note { grid-column:1/-1; border-inline:0; border-bottom:1px solid var(--desk-border); }
+  .agenda-morning section { padding:10px; }
+  .app .agenda-shortcuts { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .app .agenda-shortcuts button { padding-inline:6px; }
+  .app #agendaBooksShortcut { font-size:12px; }
+  .app .agenda-shortcuts button [data-ui-icon] { width:24px; height:24px; }
+}
+
+html.kemal-native :is(#agendaMenuToggle,.agenda-sidebar-tools,#agendaMenuBackdrop) { display:none!important; }
+
+.book-trend { margin:10px 0; background:#f5fafb; border:1px solid #cfdfe6; border-radius:8px; padding:6px; }
+.book-trend svg { display:block; width:100%; max-width:680px; margin-inline:auto; color:#415565; }
+.book-report-table .report-table { width:100%; min-width:0; table-layout:fixed; }
+.book-report-table .report-table th:first-child { width:42%; }
+.book-report-table .report-table th:last-child { width:17%; }
+.book-report-table :is(th,td) { padding:7px 4px; overflow-wrap:anywhere; }
+.book-report-feedback { border-inline-start:3px solid #187667; margin:12px 0; padding:6px 12px; }
+.book-report-feedback :is(h4,p) { margin:4px 0; }
+@media screen and (max-width:550px) {
+  .book-report-table :is(th,td) { font-size:11px; }
+  .book-report-table .report-table th:first-child { width:35%; }
+  .book-report-table .report-table th:nth-child(2) { width:13%; }
+  .book-report-table .report-table th:last-child { width:22%; }
+  .book-report-table :is(th,td):not(:first-child) { white-space:nowrap; padding-inline:3px; }
+}

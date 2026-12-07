@@ -138,8 +138,8 @@ export default function ProfileScreen() {
   }
 
   async function logout() {
-    await signOut();
-    router.replace('/login');
+    try { await signOut(); router.replace('/login'); }
+    catch (caught) { Alert.alert('Çıkış tamamlanamadı', caught instanceof Error ? caught.message : 'Lütfen tekrar dene.'); }
   }
 
   if (!profile) return null;
