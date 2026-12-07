@@ -74,6 +74,7 @@ async function viewerHarness(snapshot,search='?izle=11111111-1111-4111-8111-1111
   window.AquariumSocial=require('../js/akvaryum-social.js');
   window.AquariumExpressive=require('../js/akvaryum-expressive.js');
   window.AquariumCosmetics=require('../js/akvaryum-cosmetics.js');
+  window.AquariumParentAccess={createViewReader:options=>require('../js/akvaryum-parent-access.js').createViewReader({...options,checkpoint:false,fetcher:context.fetch,setTimer:context.setTimeout,clearTimer:context.clearTimeout})};
   window.AquariumCore=C;window.AquariumTimer=require('../js/akvaryum-timer.js');window.AquariumMotion=require('../js/akvaryum-motion.js'); window.AquariumAudio={stop(){}};
   window.kemalSiteStore={getConfig:()=>({supabaseUrl:'https://example.invalid',supabaseAnonKey:'public-key'})};
   window.matchMedia=()=>({matches:false,addEventListener(){}});
@@ -81,10 +82,11 @@ async function viewerHarness(snapshot,search='?izle=11111111-1111-4111-8111-1111
   const area=document.getElementById('swimArea');Object.defineProperty(area,'clientWidth',{get:()=>document.body.classList.contains('access-pending')?0:900});Object.defineProperty(area,'clientHeight',{get:()=>document.body.classList.contains('access-pending')?0:600});
   const modal=document.getElementById('modal');modal.close=()=>{modal.open=false;};modal.showModal=()=>{modal.open=true;};
   document.exitFullscreen=async()=>{document.fullscreenElement=null;document.dispatchEvent(new window.Event('fullscreenchange'));};
-  const context={window,document,localStorage,Date:ViewerDate,location:{search,pathname:'/ogretmen/akvaryum.html',origin:'http://localhost'},URLSearchParams,URL,AbortController,performance:{now:()=>clock},console,
+  const context={window,document,localStorage,navigator:{onLine:true},Date:ViewerDate,location:{search,pathname:'/ogretmen/akvaryum.html',origin:'http://localhost'},URLSearchParams,URL,AbortController,performance:{now:()=>clock},console,
     setTimeout:()=>1,clearTimeout(){},clearInterval(){},setInterval:fn=>{intervals.push(fn);return intervals.length;},clearInterval(){},requestAnimationFrame:fn=>{const tick=now=>{clock=now;fn(now);};tick.id=++rafId;frames.push(tick);return tick.id;},cancelAnimationFrame:id=>{const at=frames.findIndex(fn=>fn.id===id);if(at>=0)frames.splice(at,1);},ResizeObserver:class{observe(){}},
     fetch:async(url,options)=>{urls.push(url);const body=JSON.parse(options.body);requests.push({url,body});const value=url.endsWith('view_aquarium_child_newspaper')?(typeof newspaperReport==='function'?await newspaperReport(body):newspaperReport):url.endsWith('view_aquarium_child_history')?(typeof report==='function'?await report(body):report):response;return {ok:true,json:async()=>value};}};
-  await vm.runInNewContext(fs.readFileSync('js/akvaryum.js','utf8'),context);
+  const boot=vm.runInNewContext(fs.readFileSync('js/akvaryum.js','utf8'),context);
+  if(snapshot===null)await new Promise(r=>setImmediate(r));else await boot;
   return {advanceSync:ms=>syncNow+=ms,window,document,intervals,frames,urls,requests,setResponse(value){response=value;},setReport(value){report=value;},setNewspaper(value){newspaperReport=value;},preferences,io:()=>({reads,writes})};
 }
 
@@ -101,7 +103,7 @@ test('visitor refreshes retain fish and teacher identity, positions and one cont
   }
 });
 
-test('a visitor tab becoming hidden or a temporary failed refresh does not lose its identity or strand recovery',async()=>{
+test('visitor visibility revalidates identity and a revoked link waits for an explicit retry',async()=>{
  const snapshot={theme:'reef',settings:{names:true,motion:true},students:[{id:'a',name:'Ada',species:'tang',mood:'happy'}]};
  const h=await viewerHarness(snapshot),fish=h.document.querySelector('.fish');let now=100;
  for(let i=0;i<80;i++){now+=40;h.frames.shift()(now);}const position=fish.style.transform;
@@ -109,7 +111,7 @@ test('a visitor tab becoming hidden or a temporary failed refresh does not lose 
  assert.equal(h.document.querySelector('.fish'),fish);h.document.hidden=false;h.document.dispatchEvent(new h.window.Event('visibilitychange'));await new Promise(r=>setImmediate(r));
  assert.equal(h.document.querySelector('.fish'),fish);assert.equal(fish.style.transform,position);assert.equal(h.frames.length,1);
  h.setResponse(null);await h.intervals[1]();assert.equal(h.document.querySelectorAll('.fish').length,0);
- h.setResponse(snapshot);await h.intervals[1]();assert.equal(h.document.querySelectorAll('.fish').length,0,'failed reads wait before retrying');h.advanceSync(6000);await h.intervals[1]();assert.equal(h.document.querySelectorAll('.fish').length,1);
+ h.setResponse(snapshot);await h.intervals[1]();assert.equal(h.document.querySelectorAll('.fish').length,0,'failed reads wait before retrying');h.advanceSync(6000);await h.intervals[1]();assert.equal(h.document.querySelectorAll('.fish').length,0,'closed links wait for an explicit retry');h.document.getElementById('accessRetry').dispatchEvent(new h.window.Event('click'));await new Promise(r=>setImmediate(r));assert.equal(h.document.querySelectorAll('.fish').length,1);
 });
 test('parents only open their own read-only filtered history; peers have neither scores nor actions',async()=>{
   const token='11111111-1111-4111-8111-111111111111',h=await viewerHarness({viewScope:'class',theme:'reef',settings:{names:true,points:true,motion:true},students:[{id:'my-child',name:'Ada',species:'clown',mood:'happy',points:7},{id:'peer-b',name:'Deniz',species:'tang',mood:'happy',points:999}]},'?cocuk='+token);

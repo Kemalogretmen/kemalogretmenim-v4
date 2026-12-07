@@ -61,6 +61,7 @@
       await put('recovery',local);if(remote)await put('cloud_recovery',remote);
     }
     function markDirty(state){
+      if(ready&&!dirty&&base&&state&&sameContent(base,state)){latest=copy(state);return false;}
       mutation++;dirty=true;if(state)latest=copy(state);
       if(latest){if(initialized)void persist(latest);else void initialize().then(()=>persist(latest));}
     }

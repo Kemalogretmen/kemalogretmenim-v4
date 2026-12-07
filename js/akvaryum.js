@@ -240,7 +240,7 @@
     applyWaterEffects();if(persist){save();scheduleShare();}return true;
   }
   const filterText = value => String(value).toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i');
-  let recoverAccessWhenReady=false,accessRecoveryReloading=false;
+  let recoverAccessWhenReady=false,accessRecoveryReloading=false,retryViewer=null;
   window.addEventListener('kemal-user-auth-changed',()=>{
     if(!recoverAccessWhenReady||accessRecoveryReloading||viewing||demoOnly)return;
     const auth=window.kemalUserAuth?.getState();
@@ -272,6 +272,7 @@
     } finally {clearTimeout(timeout);}
   }
   $('accessRetry').addEventListener('click',async()=>{
+    if(viewing){retryViewer?.();return;}
     const button=$('accessRetry');button.disabled=true;button.textContent='Oturum kontrol ediliyor…';
     $('accessMessage').textContent='Kayıtlı oturumunuz yeniden doğrulanıyor; tekrar giriş yapmanız gerekmiyor.';
     try {
@@ -297,18 +298,39 @@
   }
   let viewSnapshot = null;
   let parentPeriod='day',parentPage=0,parentReport=null,parentHistoryEpoch=0,parentHistoryController=null,parentHistoryLoading=false;
-  async function readView() {
-    if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(viewToken || '')) throw new Error('Geçersiz izleme bağlantısı.');
-    const config = window.kemalSiteStore.getConfig(), controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
-    try {
-      const response = await fetch(config.supabaseUrl + '/rest/v1/rpc/' + (childViewing ? 'view_aquarium_child' : 'view_aquarium'), { method: 'POST', cache: 'no-store', signal: controller.signal,
-        headers: { apikey: config.supabaseAnonKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: viewToken }) });
-      if (!response.ok) throw new Error('İzleme bağlantısına şu anda erişilemiyor.');
-      const data = await response.json();
-      if (!data || !Array.isArray(data.students)) throw new Error('Bu akvaryum izlemeye kapalı veya bağlantı yenilenmiş.');
-      return data;
-    } finally { clearTimeout(timeout); }
+  let viewReader=null;
+  function readView() {
+    viewReader ||= window.AquariumParentAccess.createViewReader({config:window.kemalSiteStore.getConfig(),token:viewToken,child:childViewing,online:()=>navigator.onLine});
+    return viewReader.read();
+  }
+  function lockView(error) {
+    lockAccess(error.message);
+    $('accessRetry').hidden=false;$('accessRetry').disabled=false;$('accessRetry').textContent='Bağlantıyı yeniden dene';
+  }
+  function waitForViewRetry(delay) {
+    return new Promise(resolve=>{
+      let timer;
+      const done=()=>{if(document.hidden)return;clearTimeout(timer);window.removeEventListener('online',done);window.removeEventListener('pageshow',done);document.removeEventListener('visibilitychange',done);retryViewer=null;resolve();};
+      retryViewer=done;
+      window.addEventListener('online',done);window.addEventListener('pageshow',done);document.addEventListener('visibilitychange',done);
+      if(!document.hidden&&Number.isFinite(delay))timer=setTimeout(done,delay);
+    });
+  }
+  async function openVisitorView() {
+    let delay=1500;
+    while(true){
+      if(document.hidden)await waitForViewRetry(0);
+      $('accessRetry').disabled=true;$('accessRetry').textContent='Bağlantı kontrol ediliyor…';
+      window.AquariumStartup?.phase('Akvaryum bağlantısı kontrol ediliyor…',18000);
+      try{const data=await readView();$('accessRetry').hidden=true;return data;}
+      catch(error){
+        lockView(error);
+        // Revocation is authoritative and must never expose a cached class.
+        // Only network/server failures retry automatically, with bounded load.
+        await waitForViewRetry(error.retryable===true?delay:Infinity);
+        delay=Math.min(60000,delay*2);
+      }
+    }
   }
   function viewState(data) {
     const cls = C.newClass(C.clean(data.name)); cls.id='view-class'; cls.theme = C.THEMES.some(t => t.id === data.theme) ? data.theme : 'reef';
@@ -321,7 +343,7 @@
   if (viewing) {
     document.body.classList.add('view-only');
     document.body.classList.toggle('parent-view',childViewing);
-    try { viewSnapshot = await readView(); } catch (e) { lockAccess(e.message); return; }
+    viewSnapshot = await openVisitorView();
   } else if (!demoOnly) {
     try {
       window.AquariumStartup?.phase('Kayıtlı öğretmen oturumu açılıyor…',22000);
@@ -2894,21 +2916,25 @@
   document.addEventListener('fullscreenchange', () => {const warning=$('cloudWarning');if(document.fullscreenElement)$('aquarium').append(warning);else $('storageWarning').before(warning); if (document.fullscreenElement) { if(modal.open) closeModal(); releaseFish(); $('aquarium').append(modal); } else document.body.append(modal); updateFullscreenControls(); updateClock(); measure(); });
   if (demoOnly) enterDemo();
   if (viewing) {
-    let loading=false,nextViewCheck=0,viewRetryDelay=6000;
+    let loading=false,nextViewCheck=0,viewRetryDelay=6000,newspaperCheckpoint=null;
     async function refreshView() {
       if(loading || document.hidden || Date.now()<nextViewCheck) return; loading=true;
       try { const data=await readView();
-        document.body.classList.remove('access-pending');
+        document.body.classList.remove('access-pending');$('accessRetry').hidden=true;
         if(JSON.stringify(data)!==JSON.stringify(viewSnapshot)) {viewSnapshot=data;state=viewState(data);render();}
-        if(childViewing)void loadNewspaper();
+        const stamp=viewReader?.getCheckpoint?.();
+        if(childViewing&&(!stamp||stamp!==newspaperCheckpoint||!$('newspaperPanel').hidden||Date.now()-newspaperFetchedAt>=60000)){newspaperCheckpoint=stamp;void loadNewspaper();}
         if(childViewing && !parentHistoryLoading && modal.open && modalRoute?.key==='parent-history')loadParentHistory();
         nextViewCheck=0;viewRetryDelay=6000;
       }
-      catch(e) { nextViewCheck=Date.now()+viewRetryDelay;viewRetryDelay=Math.min(60000,viewRetryDelay*2);cancelNewspaper(true);$('newspaperStand').hidden=true;viewSnapshot=null;closeModal();state=viewState({students:[]}); swimmers.forEach(f=>f.el.remove()); swimmers.clear(); lockAccess(e.message); if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }
+      catch(e) { nextViewCheck=e.retryable===false?Infinity:Date.now()+viewRetryDelay;viewRetryDelay=Math.min(60000,viewRetryDelay*2);cancelNewspaper(true);$('newspaperStand').hidden=true;viewSnapshot=null;closeModal();state=viewState({students:[]}); swimmers.forEach(f=>f.el.remove()); swimmers.clear(); lockView(e); if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }
       finally { loading=false; }
     }
+    retryViewer=()=>{nextViewCheck=0;void refreshView();};
     setInterval(refreshView,3000);
-    document.addEventListener('visibilitychange',()=> { if(document.hidden) {cancelNewspaper(true);newspaperPublicationKey='';closeModal();document.body.classList.add('access-pending');} else {newspaperStarted=false;refreshView().then(()=>{if(viewSnapshot)renderNewspaper();});} });
+    window.addEventListener('online',()=>{if(Number.isFinite(nextViewCheck))retryViewer();});
+    window.addEventListener('pageshow',()=>{if(Number.isFinite(nextViewCheck))retryViewer();});
+    document.addEventListener('visibilitychange',()=> { if(document.hidden) {cancelNewspaper(true);newspaperPublicationKey='';closeModal();document.body.classList.add('access-pending');} else {newspaperStarted=false;if(Number.isFinite(nextViewCheck))nextViewCheck=0;refreshView().then(()=>{if(viewSnapshot)renderNewspaper();});} });
   }
   if(cloud){
     const client=window.kemalUserAuth.getClient();

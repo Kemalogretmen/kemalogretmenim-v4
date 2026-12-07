@@ -11,7 +11,7 @@ const C=require('../js/akvaryum-core.js'),{PGlite}=require(process.argv[2]||'@el
  insert into auth.users values('${teacher}'),('${student}'),('${parent}'),('${stranger}');
  insert into public.user_profiles values('${teacher}','teacher','active',true),('${student}','student','active',true),('${parent}','parent','active',true),('${stranger}','parent','active',true);
  create publication supabase_realtime;`);
- for(const f of ['supabase-akvaryum.sql','supabase-akvaryum-veli.sql','supabase-akvaryum-cloud.sql','supabase-akvaryum-veli-rapor.sql','supabase-akvaryum-paylasim-gorunumu.sql','supabase-akvaryum-anlik.sql','supabase-akvaryum-cakisma-duzeltme.sql','supabase-akvaryum-ozellestirme.sql','supabase-akvaryum-canlilar-20261203.sql','supabase-akvaryum-gazete-20261118.sql','supabase-akvaryum-gazete-yayin-20261118.sql','supabase-akvaryum-resif-insasi-20261118.sql','supabase-akvaryum-gazete-kutlama-20261119.sql','supabase-akvaryum-aile-20261204.sql','supabase-akvaryum-aile-20261204.sql','supabase-akvaryum-canlilar-20261207.sql','supabase-akvaryum-canlilar-20261207.sql'])await db.exec(fs.readFileSync(f,'utf8'));
+ for(const f of ['supabase-akvaryum.sql','supabase-akvaryum-veli.sql','supabase-akvaryum-cloud.sql','supabase-akvaryum-veli-rapor.sql','supabase-akvaryum-paylasim-gorunumu.sql','supabase-akvaryum-anlik.sql','supabase-akvaryum-cakisma-duzeltme.sql','supabase-akvaryum-ozellestirme.sql','supabase-akvaryum-canlilar-20261203.sql','supabase-akvaryum-gazete-20261118.sql','supabase-akvaryum-gazete-yayin-20261118.sql','supabase-akvaryum-resif-insasi-20261118.sql','supabase-akvaryum-gazete-kutlama-20261119.sql','supabase-akvaryum-aile-20261204.sql','supabase-akvaryum-aile-20261204.sql','supabase-akvaryum-canlilar-20261207.sql','supabase-akvaryum-canlilar-20261207.sql','supabase-akvaryum-io-20261208.sql','supabase-akvaryum-io-20261208.sql'])await db.exec(fs.readFileSync(f,'utf8'));
  async function as(id){await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id||'']);await db.exec(id?'set role authenticated':'set role anon');}
  const window={AquariumCore:C};vm.runInNewContext(fs.readFileSync('js/akvaryum-sharing.js','utf8'),{window});
  const doc=C.initialState(),cls=doc.classes[0],date=C.dayKey();cls.students=[C.newStudent('Ada'),C.newStudent('Ece')];cls.customization.enabled=true;
@@ -65,6 +65,26 @@ const C=require('../js/akvaryum-core.js'),{PGlite}=require(process.argv[2]||'@el
  for(const kind of C.SPECIES){await as(null);data=await view();await change(ownToken,kind.id,originalStyle,data.selfEdit.current);}
  for(const accessory of ['beanie','coralbow','coralclip','pearlcrown','mooncrown']){await as(null);data=await view();await change(ownToken,'cloudlet',{accessory,palette:'violet'},data.selfEdit.current);}
  await as(null);data=await view();await assert.rejects(change(ownToken,'coralchef',{accessory:'beanie',palette:'mint'},data.selfEdit.current),e=>e.code==='22023');
+ // Lightweight checkpoints must preserve every existing privacy rule and
+ // avoid the heavy projection entirely when the authorized version matches.
+ const checkpoint=async(tok,child,version=null)=>(await db.query('select public.aquarium_view_checkpoint($1,$2,$3) as data',[tok,child,version])).rows[0].data;
+ await as(null);let first=await checkpoint(ownToken,true);assert.equal(first.unchanged,false);assert.deepEqual(first.data,await view());
+ let unchanged=await checkpoint(ownToken,true,first.version);assert.deepEqual(Object.keys(unchanged).sort(),['unchanged','version']);assert.equal(unchanged.unchanged,true);
+ assert.equal(await checkpoint(ownToken,false),null);assert.equal(await checkpoint(publicToken,true),null);assert.equal(await checkpoint(stranger,true),null);assert.equal(await checkpoint(ownToken,true,'x'.repeat(129)),null);
+ const publicView=await checkpoint(publicToken,false);assert.ok(publicView.data.students.every(s=>s.points===null));assert.equal(publicView.data.selfEdit,undefined);
+ await as(teacher);await db.query("update public.aquarium_student_links set view_scope='child' where token=$1",[ownToken]);
+ await as(null);let changed=await checkpoint(ownToken,true,first.version);assert.equal(changed.unchanged,false);assert.notEqual(changed.version,first.version);assert.equal(changed.data.students.length,1);
+ await as(teacher);await db.query("update public.aquarium_shares set snapshot=snapshot||'{\"checkpointProbe\":true}'::jsonb where id=$1",[share]);
+ await as(null);const stamped=await checkpoint(ownToken,true,changed.version);assert.equal(stamped.unchanged,false);assert.notEqual(stamped.version,changed.version);
+ await db.exec('reset role');const definition=(await db.query("select pg_get_functiondef('public.view_aquarium_child(uuid)'::regprocedure) as sql")).rows[0].sql;
+ await db.exec("create or replace function public.view_aquarium_child(p_token uuid) returns jsonb language plpgsql stable security definer set search_path=public as $$begin raise exception 'Heavy projection unexpectedly called';end;$$;");
+ await as(null);for(let i=0;i<40;i++)assert.equal((await checkpoint(ownToken,true,stamped.version)).unchanged,true);
+ await assert.rejects(checkpoint(ownToken,true),/Heavy projection/);
+ await db.exec('reset role');await db.exec(definition);
+ await db.query('update public.user_profiles set active=false where id=$1',[teacher]);await as(null);assert.equal(await checkpoint(ownToken,true,stamped.version),null);
+ await db.exec('reset role');await db.query('update public.user_profiles set active=true where id=$1',[teacher]);
+ await as(teacher);await db.query('update public.aquarium_student_links set enabled=false where token=$1',[ownToken]);await as(null);assert.equal(await checkpoint(ownToken,true,stamped.version),null);
+ await as(teacher);await db.query("update public.aquarium_student_links set enabled=true,view_scope='class' where token=$1",[ownToken]);
  row=await read();delete row.document.classes[0].familyCustomization;await save(row.document,row.revision);assert.equal((await read()).document.classes[0].familyCustomization,true,'old clients cannot silently disable the setting');
  await as(teacher);await db.query('update public.aquarium_student_links set enabled=false where token=$1',[ownToken]);
  await as(parent);assert.deepEqual((await db.query('select public.my_aquarium_fish() as data')).rows[0].data,[]);

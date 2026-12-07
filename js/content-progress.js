@@ -10,6 +10,9 @@
   var remoteState = {
     started: false,
     syncing: false,
+    syncUser: '',
+    lastSync: 0,
+    writes: new Map(),
   };
 
   function safeJsonParse(raw, fallback) {
@@ -196,6 +199,7 @@
       subject: item.subject || existing.subject || '',
       status: status,
       updatedAt: (patch && patch.updatedAt) || new Date().toISOString(),
+      remoteSyncedAt: '',
       meta: mergedMeta,
     };
 
@@ -393,6 +397,7 @@
       subject: row.subject || '',
       status: normalizeStatus(row.status),
       updatedAt: row.updated_at || row.created_at || new Date().toISOString(),
+      remoteSyncedAt: row.updated_at || row.created_at || '',
       meta: meta,
     };
   }
@@ -435,48 +440,55 @@
         return;
       }
     }
-    try {
-      await client
-        .from(REMOTE_TABLE)
-        .upsert(recordToRemoteRow(record, userId), {
-          onConflict: 'user_id,content_type,content_id',
-        });
-    } catch (error) {
-      /* SQL kurulmamışsa yerel kayıt çalışmaya devam eder. */
-    }
+    if (record.meta && record.meta.accountUid && record.meta.accountUid !== userId) return;
+    if (record.remoteSyncedAt && record.remoteSyncedAt === record.updatedAt) return;
+    var signature = JSON.stringify(recordToRemoteRow(record, userId));
+    var key = userId + ':' + record.key;
+    var previous = remoteState.writes.get(key);
+    if (previous && previous.signature === signature) return previous.promise;
+    var work = Promise.resolve(previous && previous.promise).catch(function() {}).then(async function() {
+      if (getAuthUserId() !== userId) return;
+      try {
+        var result = await client.from(REMOTE_TABLE).upsert(JSON.parse(signature), {onConflict:'user_id,content_type,content_id'});
+        if (!result || result.error) return;
+        if (getAuthUserId() !== userId) return;
+        var store = loadStore(getStoreKeyForUser(userId)), current = store.records[record.key];
+        // Acknowledging an older write must never mark a newer edit as saved.
+        if (current && JSON.stringify(recordToRemoteRow(current,userId)) === signature) {
+          current.remoteSyncedAt = current.updatedAt;
+          persistStore(store,getStoreKeyForUser(userId));
+        }
+      } catch (error) { /* Pending local records are retried after reconnect. */ }
+    }).finally(function() {if(remoteState.writes.get(key) && remoteState.writes.get(key).promise===work)remoteState.writes.delete(key);});
+    remoteState.writes.set(key,{signature:signature,promise:work});
+    return work;
   }
 
-  async function syncRemoteProgress() {
+  async function syncRemoteProgress(force) {
     var userId = getAuthUserId();
     var client = getAuthClient();
-    if (!userId || !client || remoteState.syncing) {
-      return;
-    }
+    if (!userId || !client || remoteState.syncing) return;
+    // Auth ready/changed and the delayed bootstrap commonly fire together.
+    if (force !== true && remoteState.syncUser === userId && Date.now()-remoteState.lastSync < 60000) return;
     remoteState.syncing = true;
+    remoteState.syncUser = userId;remoteState.lastSync = Date.now();
     try {
-      var result = await client
-        .from(REMOTE_TABLE)
-        .select('*')
-        .eq('user_id', userId)
-        .neq('content_id', DEDICATED_GAME_RECORD)
-        .order('updated_at', { ascending: false })
-        .limit(500);
-      if (result.error) {
-        throw result.error;
-      }
+      var result = await client.from(REMOTE_TABLE).select('*').eq('user_id', userId)
+        .neq('content_id', DEDICATED_GAME_RECORD).order('updated_at', { ascending: false }).limit(500);
+      if (result.error) throw result.error;
+      if (getAuthUserId() !== userId) return;
       var merged = mergeRemoteRows(result.data || [], userId);
-      await Promise.all(Object.keys(merged.records).map(function(key) {
-        var record = merged.records[key];
-        if (!record || !record.meta || record.meta.accountUid !== userId) {
-          return null;
-        }
-        return pushRecordToRemote(record);
-      }));
-    } catch (error) {
-      /* Uzak senkron opsiyonel; tablo yoksa sessiz kal. */
-    } finally {
-      remoteState.syncing = false;
-    }
+      // Imported or acknowledged rows are read-only. Do not write the whole
+      // learning history back on every page, generating WAL and realtime work.
+      var pending = Object.keys(merged.records).map(function(key){return merged.records[key];}).filter(function(record){
+        return record && record.meta && record.meta.accountUid===userId && record.remoteSyncedAt!==record.updatedAt;
+      });
+      for (var i=0;i<pending.length;i+=8) {
+        if (getAuthUserId() !== userId) break;
+        await Promise.all(pending.slice(i,i+8).map(pushRecordToRemote));
+      }
+    } catch (error) { /* Local pending records remain available for retry. */ }
+    finally { remoteState.syncing = false;if(getAuthUserId()&&getAuthUserId()!==remoteState.syncUser)void syncRemoteProgress(true); }
   }
 
   function startAuthBridge() {
@@ -495,6 +507,7 @@
 
     window.addEventListener('kemal-user-auth-ready', syncWhenReady);
     window.addEventListener('kemal-user-auth-changed', syncRemoteProgress);
+    window.addEventListener('online', function(){syncRemoteProgress(true);});
     syncWhenReady();
     window.setTimeout(syncWhenReady, 1200);
   }

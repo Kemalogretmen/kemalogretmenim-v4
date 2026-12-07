@@ -25,9 +25,9 @@ test('incoming newer account revisions refresh immediately without waiting for t
 
 test('parent view errors back off, keep expired access hidden, and return to normal checks after recovery',async()=>{
  let time=0,reads=0,offline=true,refresh;const nodes=new Map(),swimmers=new Map([['fish',{el:{remove(){}}}]]);
- const context={viewing:true,childViewing:false,parentHistoryLoading:false,viewSnapshot:{students:['old']},state:{students:['old']},swimmers,modal:{open:false},Date:{now:()=>time},Math,JSON,
+ const context={viewing:true,childViewing:false,viewReader:null,parentHistoryLoading:false,viewSnapshot:{students:['old']},state:{students:['old']},swimmers,modal:{open:false},Date:{now:()=>time},Math,JSON,
  document:{hidden:false,fullscreenElement:null,body:{classList:{add(){},remove(){}}},addEventListener(){}},$:id=>{if(!nodes.has(id))nodes.set(id,{});return nodes.get(id);},
- async readView(){reads++;if(offline)throw Error('Access unavailable');return {students:['current']};},viewState:data=>data,render(){},cancelNewspaper(){},closeModal(){},lockAccess(){},setInterval(fn){refresh=fn;}};
+ async readView(){reads++;if(offline)throw Error('Access unavailable');return {students:['current']};},viewState:data=>data,render(){},cancelNewspaper(){},closeModal(){},lockView(){},retryViewer:null,window:{addEventListener(){}},setInterval(fn){refresh=fn;}};
  const start=source.indexOf('  if (viewing) {\n    let loading=');const end=source.indexOf('  if(cloud){\n    const client=',start);assert.ok(start>0&&end>start);vm.runInNewContext(source.slice(start,end),context);
  for(const delay of [6000,12000,24000,48000,60000]){
   const before=reads;await refresh();assert.equal(reads,before+1);assert.equal(context.viewSnapshot,null);assert.equal(context.state.students.length,0);assert.equal(swimmers.size,0);

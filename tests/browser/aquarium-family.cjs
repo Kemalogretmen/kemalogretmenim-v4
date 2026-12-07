@@ -17,6 +17,7 @@ const token='11111111-1111-4111-8111-111111111111';
   },{token});
   await context.route('**/*',async r=>{
    const url=new URL(r.request().url()),name=url.pathname.split('/').at(-1);
+   if(url.pathname.endsWith('/rpc/aquarium_view_checkpoint'))return r.fulfill({status:404,contentType:'application/json',body:JSON.stringify({code:'PGRST202'})});
    if(url.pathname.includes('/rpc/')){
     if(name==='my_aquarium_fish')return r.fulfill({contentType:'application/json',body:JSON.stringify([{id:'binding',token,name:'Ada',className:'Birinciler',species:own.species}])});
     if(name==='view_aquarium_child'||name==='view_aquarium')return r.fulfill({contentType:'application/json',body:JSON.stringify(view())});

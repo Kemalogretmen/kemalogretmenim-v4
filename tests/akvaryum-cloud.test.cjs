@@ -290,3 +290,9 @@ test('overlapping automatic refreshes share a single read rather than fan out ag
  s.client.from=()=>({select:()=>({maybeSingle:async()=>{reads++;await new Promise(r=>release=r);return {data:{revision:row.revision}};}})});
  const first=d.cloud.refresh(local),second=d.cloud.refresh(local);await new Promise(r=>setImmediate(r));assert.equal(reads,1);release();assert.deepEqual(await Promise.all([first,second]),[null,null]);
 });
+test('repeated unchanged UI saves and class navigation do not dirty or rewrite the full account, while real awards do',async()=>{
+ const s=server(),d=device(s);let local=classState();local.classes.push(C.newClass('İkinci'));local=await d.cloud.boot(local);const revision=s.row.revision;
+ for(let i=0;i<20;i++)assert.equal(d.cloud.markDirty(local),false);
+ local.activeClassId=local.classes[1].id;assert.equal(d.cloud.markDirty(local),false);assert.equal(d.cloud.isDirty(),false);assert.equal(await d.cloud.refresh(local),null);assert.equal(s.row.revision,revision);
+ const cl=local.classes[0];C.ensureDay(cl.students[0],cl);C.awardBehavior(cl.students[0],cl,C.dayKey(),cl.tasks[0].id);d.cloud.markDirty(local);assert.equal(d.cloud.isDirty(),true);await d.cloud.refresh(local);assert.equal(C.earned(s.row.document.classes[0].students[0]),1);assert.equal(s.row.revision,revision+1);
+});
