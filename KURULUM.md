@@ -21,7 +21,7 @@
 │   └── site.js         ⬅️ Navbar + Footer enjeksiyonu, veri yönetimi
 │
 ├── admin/
-│   └── index.html      ⬅️ Yönetim Paneli (şifre: kemal2026)
+│   └── index.html      ⬅️ Yönetim Paneli (Supabase hesabıyla giriş)
 │
 ├── gorseller/
 │   ├── logo.png        → Navbar logosu (46x46px önerilir)
@@ -81,7 +81,7 @@ Bu kadar! Navbar ve footer otomatik eklenir.
 ## ⚙️ Yönetim Paneli
 
 **URL:** `/admin/index.html`  
-**Varsayılan Şifre:** `kemal2026`
+**Giriş:** Supabase yönetici hesabıyla yapılır; dosyalarda şifre tutulmaz.
 
 ### Yapabileceklerin:
 - 📢 **Duyurular** — Kayan şerit metnlerini ekle/kaldır
