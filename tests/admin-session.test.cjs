@@ -26,3 +26,29 @@ test('admin device sign-out uses the same unsent-edit guard and awaits agenda cl
  const cancelled=harness({privacy:{prepareDeviceSignOut:async()=>{throw new Error('cancelled');},clearAgendaDeviceData:async()=>assert.fail('must not clear')}});
  await assert.rejects(cancelled.auth.signOut(),/cancelled/);assert.deepEqual(cancelled.signouts,[]);
 });
+test('a single transient permission failure is retried before the login screen appears',async()=>{
+ const {window,document}=parseHTML('<html><head></head><body></body></html>');
+ const session={user:{id:'admin-fixture',email:'admin@example.invalid'}};let orders=0;
+ const client={auth:{getSession:async()=>({data:{session}})},from:()=>({select(){return this;},eq(){return this;},async maybeSingle(){return{data:null};},async order(){orders++;return orders===1?{error:new Error('temporary server failure')}:{data:[{email:session.user.email,active:true,is_owner:true,permissions:{}}]};}})};
+ window.supabase={createClient:()=>client};window.location={pathname:'/admin/index.html'};
+ window.kemalSiteStore={getConfig:()=>({supabaseUrl:'https://fixture.invalid',supabaseAnonKey:'fixture'})};
+ let released=0;window.kemalAdminAuthGate={release:()=>{released++;}};
+ vm.runInNewContext(fs.readFileSync('js/admin-auth.js','utf8'),{window,document,console,URL,setTimeout});
+ const result=await window.kemalAdminAuth.getSession();assert.equal(result,session);assert.equal(orders,2);assert.equal(released,0);
+ await window.kemalAdminAuth.ensureCurrentPageAccess(session);assert.equal(orders,2,'fresh access result is reused on the same page load');
+});
+test('a missing admin session releases the login gate so the form can be shown',async()=>{
+ const {window,document}=parseHTML('<html><head></head><body></body></html>');
+ window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:null}})}})};window.location={pathname:'/admin/index.html'};
+ window.kemalSiteStore={getConfig:()=>({supabaseUrl:'https://fixture.invalid',supabaseAnonKey:'fixture'})};
+ let released=0;window.kemalAdminAuthGate={release:()=>{released++;}};
+ vm.runInNewContext(fs.readFileSync('js/admin-auth.js','utf8'),{window,document,console,URL});
+ assert.equal(await window.kemalAdminAuth.getSession(),null);assert.equal(released,1);
+});
+test('every admin page with a login form hides it until the session check finishes',()=>{
+ for(const page of ['calisma-kagidi-editor','dokuman-yonetimi','e-kitap-sonuclari','e-kitap-yonetimi','index','menu-yonetimi','okuma-editor','okuma-karne','okuma-sonuclari','oyunlar-admin']){
+  const html=fs.readFileSync('admin/'+page+'.html','utf8');
+  const gate=html.indexOf('/js/admin-auth-gate.js'),form=html.indexOf('id="loginScreen"');
+  assert.ok(gate>0&&gate<form,page+' must load the login gate before the login form');
+ }
+});

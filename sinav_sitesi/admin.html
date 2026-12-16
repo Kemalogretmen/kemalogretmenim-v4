@@ -1460,7 +1460,22 @@ function afterCreateRender(){
 }
 
 /* ── LOGIN ── */
+function prefillExamLoginFromSiteSession(){
+  // Yönetim panelinde zaten açık bir oturum varsa e-postayı doldur, yalnızca şifre kalsın.
+  if(!window.kemalAdminAuth||typeof window.kemalAdminAuth.getClient!=='function') return;
+  Promise.resolve().then(()=>window.kemalAdminAuth.getClient().auth.getSession()).then(result=>{
+    const email=result&&result.data&&result.data.session&&result.data.session.user?result.data.session.user.email:'';
+    const emailEl=document.getElementById('emailInput');
+    if(!email||!emailEl||emailEl.value) return;
+    emailEl.value=email;
+    const passEl=document.getElementById('passInput');
+    if(passEl) passEl.focus();
+    const hint=document.getElementById('examLoginHint');
+    if(hint) hint.textContent='Yönetim paneline '+email+' ile giriş yapmışsın. Sınav verileri ayrı bir sunucuda (Firebase) tutulduğu için bu bölüm bu tarayıcıda bir kez şifre ister; sonra tekrar sormaz.';
+  }).catch(()=>null);
+}
 function renderLogin(){
+  setTimeout(prefillExamLoginFromSiteSession,0);
   appEl().innerHTML=`
   <div class="login-bg">
     <div class="login-card">
@@ -1477,8 +1492,8 @@ function renderLogin(){
         onkeydown="if(event.key==='Enter')W.login()">
       <div id="loginErr" style="color:#FCA5A5;font-size:13px;margin-bottom:10px;display:none">⚠️ Giriş yapılamadı.</div>
       <button class="btn btn-primary btn-lg w-full" onclick="W.login()">Giriş Yap →</button>
-      <p style="margin-top:14px;color:rgba(255,255,255,.35);font-size:12px;line-height:1.5;text-align:center">
-        Not: Firebase Authentication &rarr; Email/Password etkin olmalı.
+      <p id="examLoginHint" style="margin-top:14px;color:rgba(255,255,255,.45);font-size:12px;line-height:1.5;text-align:center">
+        Sınav verileri ayrı bir sunucuda (Firebase) tutulduğu için bu bölüm bu tarayıcıda bir kez giriş ister; sonra tekrar sormaz.
       </p>
       <div style="text-align:center;margin-top:20px">
         <a href="index.html" style="color:rgba(255,255,255,.3);font-size:12px;text-decoration:none">← Öğrenci sayfasına dön</a>
@@ -3011,7 +3026,21 @@ const W={
     showLoad('Giriş yapılıyor...');
     try{
       await signInWithEmailAndPassword(auth,email,pass);
-      if(window.kemalAdminAuth&&typeof window.kemalAdminAuth.signIn==='function'){
+      let siteSessionEmail='';
+      try{
+        if(window.kemalAdminAuth&&typeof window.kemalAdminAuth.getClient==='function'){
+          const existing=await window.kemalAdminAuth.getClient().auth.getSession();
+          siteSessionEmail=String(existing&&existing.data&&existing.data.session&&existing.data.session.user?existing.data.session.user.email:'').trim().toLowerCase();
+        }
+      }catch(_){siteSessionEmail='';}
+      // Aynı e-postayla yönetim paneli oturumu zaten açıksa Supabase'e yeniden giriş yapma.
+      if(siteSessionEmail&&siteSessionEmail===email.toLowerCase()){
+        try{await window.kemalAdminAuth.ensureCurrentPageAccess();}
+        catch(accessError){
+          await signOut(auth).catch(()=>null);
+          throw new Error('Supabase admin oturumu açılamadı: '+formatAdminAuthError(accessError));
+        }
+      }else if(window.kemalAdminAuth&&typeof window.kemalAdminAuth.signIn==='function'){
         try{
           await window.kemalAdminAuth.signIn(email,pass);
         }catch(supabaseError){

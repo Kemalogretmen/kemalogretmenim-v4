@@ -436,11 +436,53 @@
   let accessCache = null;
   let accessCacheEmail = '';
   let accessPromise = null;
+  let accessCacheAt = 0;
+  const ACCESS_CACHE_FRESH_MS = 5000;
+  const ACCESS_RETRY_DELAY_MS = 700;
 
   function clearAccessCache() {
     accessCache = null;
     accessCacheEmail = '';
     accessPromise = null;
+    accessCacheAt = 0;
+  }
+
+  function isAccessCacheFresh(email) {
+    return !!(accessCache && accessCacheEmail && (!email || accessCacheEmail === email) &&
+      accessCacheAt && (Date.now() - accessCacheAt) < ACCESS_CACHE_FRESH_MS);
+  }
+
+  function wait(ms) {
+    return new Promise(function(resolve) {
+      const timer = typeof setTimeout === 'function'
+        ? setTimeout
+        : (window && typeof window.setTimeout === 'function' ? window.setTimeout.bind(window) : null);
+      if (timer) {
+        timer(resolve, ms);
+      } else {
+        resolve();
+      }
+    });
+  }
+
+  function isPermissionDenial(error) {
+    const message = String(error && error.message ? error.message : '');
+    return (
+      message.includes('yönetici erişimi tanımlı değil') ||
+      message.includes('pasif durumda') ||
+      message.includes('için erişim iznin yok') ||
+      message.includes('Önce yönetici girişi')
+    );
+  }
+
+  function releaseLoginGate() {
+    try {
+      if (window.kemalAdminAuthGate && typeof window.kemalAdminAuthGate.release === 'function') {
+        window.kemalAdminAuthGate.release();
+      }
+    } catch (error) {
+      // Giriş ekranı kapısı yoksa sessizce geç.
+    }
   }
 
   function getClient() {
@@ -663,6 +705,9 @@
         throw error;
       } finally {
         accessPromise = null;
+        if (accessCache && accessCacheEmail === email) {
+          accessCacheAt = Date.now();
+        }
       }
     })();
 
@@ -926,7 +971,10 @@
   }
 
   async function ensureCurrentPageAccess(sessionLike) {
-    const profile = await getAdminAccessProfile(true, sessionLike);
+    // Aynı sayfa açılışında getSession() az önce yetkiyi kontrol ettiyse
+    // veritabanına ikinci kez gitme; birkaç saniyelik taze sonucu kullan.
+    const sessionEmail = normalizeEmail(sessionLike && sessionLike.user && sessionLike.user.email ? sessionLike.user.email : '');
+    const profile = await getAdminAccessProfile(!isAccessCacheFresh(sessionEmail), sessionLike);
     if (!profile) {
       throw new Error('Önce yönetici girişi yapmalısın.');
     }
@@ -999,8 +1047,15 @@
   }
 
   async function getSession() {
-    const session = await getSessionRaw();
+    let session = null;
+    try {
+      session = await getSessionRaw();
+    } catch (error) {
+      releaseLoginGate();
+      throw error;
+    }
     if (!session) {
+      releaseLoginGate();
       return null;
     }
     try {
@@ -1009,7 +1064,19 @@
       // Deny this panel without revoking a valid site session. A transient
       // permission lookup failure must never log out the teacher's other devices.
       clearAccessCache();
-      throw error;
+      if (isPermissionDenial(error)) {
+        releaseLoginGate();
+        throw error;
+      }
+      // Geçici bir ağ/sunucu hatasında hemen giriş ekranına düşmek yerine bir kez daha dene.
+      await wait(ACCESS_RETRY_DELAY_MS);
+      try {
+        await ensureCurrentPageAccess(session);
+      } catch (retryError) {
+        clearAccessCache();
+        releaseLoginGate();
+        throw retryError;
+      }
     }
     return session;
   }
