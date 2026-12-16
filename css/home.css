@@ -340,3 +340,13 @@
  .home-platform .home-showcase-pause{font-size:9px}
  .home-platform .home-showcase-nav{gap:4px}
 }
+/* Dokunmatik hedefler: öneri düğmeleri, vitrin noktaları ve metin bağlantıları */
+@media (pointer:coarse),(max-width:760px){
+.home-platform .home-search-hints button{min-height:32px;padding:0 6px}
+.home-platform .home-search input{min-height:44px;font-size:16px}
+.home-platform .home-showcase-dot{width:28px;height:36px}
+.home-platform .home-showcase-step{width:40px;height:40px}
+.home-platform .home-showcase-pause{min-height:40px}
+.home-platform .home-showcase-cta,.home-platform .home-text-link{display:inline-flex;align-items:center;min-height:40px}
+.home-platform .home-more-tools a{display:inline-flex;align-items:center;min-height:36px}
+}

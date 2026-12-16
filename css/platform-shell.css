@@ -205,3 +205,12 @@ body.home-platform.has-shortcut-dock { padding-bottom: 0; }
 @media (prefers-reduced-motion: reduce) {
   #mainNav.platform-navbar *, .platform-chrome .site-search-overlay { animation: none; transition: none; }
 }
+
+/* Dokunmatik ekranlarda parmakla rahat basılabilen hedefler (WCAG 2.5.8, en az 24 px; ana denetimler 40-44 px). */
+@media (pointer: coarse), (max-width: 760px) {
+  .platform-chrome .site-account-link:not([hidden]) { display: inline-flex; align-items: center; min-height: 32px; padding: 0 6px; }
+  html #mainNav.platform-navbar .site-search-trigger,
+  html #mainNav.platform-navbar .hamburger { min-width: 40px; min-height: 40px; }
+  #mainNav .theme-control .theme-system { min-width: 32px; }
+  #kemalFooter.platform-footer .footer-links a { display: inline-flex; align-items: center; min-height: 32px; }
+}

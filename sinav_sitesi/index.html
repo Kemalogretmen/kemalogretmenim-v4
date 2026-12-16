@@ -441,6 +441,14 @@ body.sinav-home-page .site-footer{margin-top:40px}
 <script src="/js/user-auth.js?v=20261204-session"></script>
 <script src="/js/meb-schools.js"></script>
 <script src="/js/content-progress.js?v=20261208-io"></script>
+<script>
+/* Güvenlik ağı: okul ağı Firebase'i engellerse veya modül yüklenemezse sayfa sonsuza dek "Yükleniyor" ekranında kalmasın. */
+setTimeout(function(){
+  var screen=document.getElementById('loadScreen');
+  if(!screen||screen.style.display==='none')return;
+  screen.innerHTML='<p style="max-width:340px;text-align:center;line-height:1.6">Sınavlar şu an yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.</p><button type="button" onclick="location.reload()" style="min-height:44px;padding:0 22px;border:0;border-radius:12px;background:#6C3DED;color:#fff;font-weight:800;cursor:pointer">Sayfayı yenile</button>';
+},12000);
+</script>
 <script type="module">
 import { db } from "./js/firebase.js";
 import {
@@ -1344,18 +1352,27 @@ async function initPage(){
     syncManualSchoolField();
   });
   initUI();
-  if(window.kemalUserAuth&&window.kemalUserAuth.ready){
-    await window.kemalUserAuth.ready();
-    applyStudentGradeLock();
+  const loadScreen=document.getElementById('loadScreen');
+  const hideLoadScreen=()=>{if(loadScreen)loadScreen.style.display='none';};
+  try{
+    if(window.kemalUserAuth&&window.kemalUserAuth.ready){
+      await window.kemalUserAuth.ready();
+      applyStudentGradeLock();
+    }
+    // Sınıf seçimi hazır; istatistikler arka planda dolarken sayfa boş yükleme ekranında beklemesin.
+    if(!urlExamId)hideLoadScreen();
+    await loadStats();
+    if(urlExamId){
+      await handleSharedExamLink(urlExamId);
+    }else if(urlG){
+      const gradeNum=parseInt(urlG,10);
+      if(Number.isFinite(gradeNum)) await window.selectGrade(gradeNum);
+    }
+  }catch(error){
+    console.error('Sınav sayfası yüklenemedi',error);
+  }finally{
+    hideLoadScreen();
   }
-  await loadStats();
-  if(urlExamId){
-    await handleSharedExamLink(urlExamId);
-  }else if(urlG){
-    const gradeNum=parseInt(urlG,10);
-    if(Number.isFinite(gradeNum)) await window.selectGrade(gradeNum);
-  }
-  document.getElementById('loadScreen').style.display='none';
 }
 
 initPage();
