@@ -476,7 +476,22 @@
 
   const SITE_ORIGIN = 'https://kemalogretmenim.com.tr';
   const SITE_NAME = 'Kemal Öğretmenim';
-  const DEFAULT_OG_IMAGE = SITE_ORIGIN + '/gorseller/logo.png';
+  const DEFAULT_OG_IMAGE = SITE_ORIGIN + '/gorseller/paylasim/genel.jpg';
+  // Bölüme özel 1200x630 paylaşım görselleri (WhatsApp, Facebook, X önizlemeleri).
+  const SHARE_IMAGES = [
+    [/^\/(hizli-okuma|e-kitaplik)/, 'okuma'],
+    [/^\/(sinav_sitesi|sinav\.html)/, 'sinav'],
+    [/^\/bilsem/, 'bilsem'],
+    [/^\/(oyun\/|oyunlar\.html)/, 'oyun'],
+    [/^\/ogretmen\/akvaryum/, 'akvaryum'],
+    [/^\/(ogretmen\/|ogretmen-araclari|ogretmen-ajandasi|akilli-tahtam|sinif-tahtasi)/, 'ogretmen'],
+  ];
+  function shareImageFor(path) {
+    for (const rule of SHARE_IMAGES) {
+      if (rule[0].test(path || '')) return SITE_ORIGIN + '/gorseller/paylasim/' + rule[1] + '.jpg';
+    }
+    return DEFAULT_OG_IMAGE;
+  }
   const TRACKING_PARAM_KEYS = [
     'utm_source',
     'utm_medium',
@@ -696,11 +711,19 @@
     setMetaContent('property', 'og:description', description);
     setMetaContent('property', 'og:url', cleanUrl.toString());
     setMetaContent('property', 'og:site_name', SITE_NAME);
-    setMetaContent('property', 'og:image', DEFAULT_OG_IMAGE);
-    setMetaContent('name', 'twitter:card', 'summary');
+    const shareImage = shareImageFor(path);
+    setMetaContent('property', 'og:image', shareImage);
+    setMetaContent('property', 'og:image:width', '1200');
+    setMetaContent('property', 'og:image:height', '630');
+    setMetaContent('name', 'twitter:card', 'summary_large_image');
     setMetaContent('name', 'twitter:title', title);
     setMetaContent('name', 'twitter:description', description);
-    setMetaContent('name', 'twitter:image', DEFAULT_OG_IMAGE);
+    setMetaContent('name', 'twitter:image', shareImage);
+    // Ana ekrana ekleme (PWA) için uygulama bildirimi ve iPhone/iPad simgesi.
+    const manifest = ensureLink('manifest');
+    if (manifest && !manifest.getAttribute('href')) manifest.setAttribute('href', '/manifest.webmanifest');
+    const touchIcon = ensureLink('apple-touch-icon');
+    if (touchIcon && !touchIcon.getAttribute('href')) touchIcon.setAttribute('href', '/gorseller/uygulama/apple-touch-icon.png');
     const appearance = window.kemalTheme ? window.kemalTheme.getResolvedTheme() : 'light';
     setMetaContent('name', 'theme-color', appearance === 'dark' ? '#151a27' : '#fafaf7');
     setMetaContent('name', 'color-scheme', appearance);

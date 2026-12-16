@@ -1,0 +1,24 @@
+{
+  "name": "Kemal Öğretmenim",
+  "short_name": "Kemal Öğretmenim",
+  "description": "Öğrenciler, öğretmenler ve veliler için ders kaynakları, okuma çalışmaları, sınavlar, eğitsel oyunlar ve sınıf araçları.",
+  "lang": "tr",
+  "dir": "ltr",
+  "start_url": "/index.html?kaynak=uygulama",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fafaf7",
+  "theme_color": "#7151b9",
+  "categories": ["education", "kids"],
+  "icons": [
+    { "src": "/gorseller/uygulama/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/gorseller/uygulama/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/gorseller/uygulama/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Hızlı Okuma", "url": "/hizli-okuma/index.html", "icons": [{ "src": "/gorseller/uygulama/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Sınavlar", "url": "/sinav_sitesi/index.html", "icons": [{ "src": "/gorseller/uygulama/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Akıllı Tahta", "url": "/ogretmen/beyaztahta.html", "icons": [{ "src": "/gorseller/uygulama/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Sınıf Akvaryumu", "url": "/ogretmen/akvaryum.html", "icons": [{ "src": "/gorseller/uygulama/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
