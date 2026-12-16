@@ -16,6 +16,10 @@ function load(name) {
 const m = load('model'), urls = load('urlPolicy'), catalog = load('catalog'), { createActivityBridge } = load('bridge');
 const { resolveActivity } = load('activityRoutes');
 const origin = 'https://kemalogretmenim.com.tr';
+test('a loaded bundled agenda becomes visible even if its bridge ready message is delayed', () => {
+  const source = fs.readFileSync(path.join(root, 'app/webview.tsx'), 'utf8');
+  assert.match(source, /onLoadEnd=\{\(\) => \{\s*if \(processStopped\.current\) return;\s*ref\.current\?\.injectJavaScript\(bridgeRef\.current\);\s*\/\/[^\n]*\n\s*if \(bundledAgenda\) setLoading\(false\);\s*\}\}/);
+});
 test('the native bridge does not depend on function source surviving Hermes bytecode', () => {
   const create = load('bridge').createActivityBridge;
   Object.getPrototypeOf(create).toString = () => 'function () { [bytecode] }';

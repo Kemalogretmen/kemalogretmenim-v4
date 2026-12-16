@@ -2656,7 +2656,7 @@
 <link rel="stylesheet" href="analiz.css?v=20261202-optik">
 <link rel="stylesheet" href="ajanda-gorunum.css">
 <link rel="stylesheet" href="ajanda-tema.css?v=20261111">
-<link rel="stylesheet" href="ajanda-masa.css?v=20261207">
+<link rel="stylesheet" href="ajanda-masa.css?v=20261214-books-endpoint">
 <link rel="stylesheet" href="haftalik-plan.css?v=20261111">
   <link rel="stylesheet" href="/css/site-release-notes.css?v=20261119">
   <script defer src="/js/site-release-notes.js?v=20261119" data-release-section="agenda"></script>
@@ -2922,7 +2922,7 @@
         <section id="bookAssessmentPanel" class="book-assessment-panel" aria-labelledby="bookAssessmentHeading" hidden>
           <div class="exam-list-heading">
             <h3 id="bookAssessmentHeading" tabindex="-1">Kitap Değerlendirmesi</h3>
-            <button class="primary-btn" id="addBookAssessment" type="button">＋ Değerlendirme</button>
+            <button class="primary-btn" id="addBookAssessment" type="button">＋ Sınıfça Değerlendir</button>
           </div>
           <div class="field book-student-filter"><label for="bookStudentFilter">Öğrenci</label><select id="bookStudentFilter"></select></div>
           <div id="bookAssessmentHistory"></div>
@@ -3844,16 +3844,18 @@
     <form id="bookAssessmentForm">
       <div class="modal-head"><h3 id="bookAssessmentDialogTitle">Kitap Değerlendirmesi</h3><button class="icon-btn" id="closeBookAssessment" type="button" aria-label="Kapat">✕</button></div>
       <div class="modal-body form-grid">
-        <div class="field"><label for="bookAssessmentStudent">Öğrenci</label><select id="bookAssessmentStudent" required></select></div>
         <div class="field"><label for="bookAssessmentDate">Değerlendirme tarihi</label><input id="bookAssessmentDate" type="date" required></div>
-        <div class="field full"><label for="bookAssessmentName">Kitap adı</label><input id="bookAssessmentName" type="text" maxlength="160" required></div>
-        <div class="field"><label for="bookAssessmentQuestions">Soru sayısı</label><input id="bookAssessmentQuestions" type="number" inputmode="numeric" required min="1" max="1000" step="1"></div>
-        <div class="field"><label for="bookAssessmentCorrect">Doğru</label><input id="bookAssessmentCorrect" type="number" inputmode="numeric" required min="0" max="1000" step="1"></div>
-        <div class="field"><label for="bookAssessmentWrong">Yanlış</label><input id="bookAssessmentWrong" type="number" inputmode="numeric" required min="0" max="1000" step="1"></div>
+        <div class="field"><label for="bookAssessmentQuestions">Toplam soru</label><input id="bookAssessmentQuestions" type="number" inputmode="numeric" required min="1" max="1000" step="1"></div>
+        <div class="field full"><label for="bookAssessmentName">Kitap adı</label><input id="bookAssessmentName" type="text" maxlength="160" placeholder="Örn. Patili Dostlarımız" required></div>
+        <div class="field full" id="bookAssessmentModeField"><span class="field-label">Giriş biçimi</span><div class="agenda-segments" id="bookAssessmentModes" role="group" aria-label="Kitap sonucu giriş biçimi"><button type="button" data-book-mode="class" aria-pressed="true">Tüm sınıf</button><button type="button" data-book-mode="single" aria-pressed="false">Tek öğrenci</button></div></div>
+        <div class="field book-single-field" id="bookAssessmentSingleStudentField"><label for="bookAssessmentStudent">Öğrenci</label><select id="bookAssessmentStudent"></select></div>
+        <div class="field book-single-field" id="bookAssessmentSingleCorrectField"><label for="bookAssessmentCorrect">Doğru</label><input id="bookAssessmentCorrect" type="number" inputmode="numeric" min="0" max="1000" step="1"></div>
+        <div class="field book-single-field" id="bookAssessmentSingleWrongField"><label for="bookAssessmentWrong">Yanlış</label><input id="bookAssessmentWrong" type="number" inputmode="numeric" min="0" max="1000" step="1"></div>
+        <div class="field full" id="bookAssessmentBulkField"><div class="book-bulk-heading"><div><strong id="bookAssessmentBulkTitle">Sınıf listesi</strong><p>Her öğrenci için doğru ve yanlış sayılarını girin. Boşlar ve başarı yüzdesi otomatik hesaplanır. Sonuç girilmeyen öğrenciler değerlendirmeye katılmadı kabul edilir.</p></div><span class="badge blue" id="bookAssessmentBulkCount"></span></div><div id="bookAssessmentBulkRoster" class="book-bulk-roster"></div></div>
         <p class="full book-form-status" id="bookAssessmentPreview" role="status"></p>
         <div class="field full"><label class="check-chip"><input id="bookAssessmentInclude" type="checkbox"> Akademik karneye dahil et</label></div>
       </div>
-      <div class="modal-foot"><button class="primary-btn" type="submit">Değerlendirmeyi Kaydet</button></div>
+      <div class="modal-foot"><button class="primary-btn" type="submit" id="bookAssessmentSave">Sınıf Değerlendirmesini Kaydet</button></div>
     </form>
   </dialog>
   <dialog id="weeklyPlanShareDialog" class="weekly-plan-share-dialog">
@@ -3883,6 +3885,7 @@
   <script src="resmi-tatiller.js"></script>
   <script src="../js/agenda-family-view.js?v=20261207"></script>
   <script src="veli-paylasim.js?v=20261207"></script>
-  <script src="app.js?v=20261207-desk-books"></script>
+  <script src="kitap-degerlendirme.js?v=20261214"></script>
+  <script src="app.js?v=20261214-books-endpoint"></script>
 </body>
 </html>

@@ -115,6 +115,38 @@ test('answer-key exams save before responses, score marked blanks, and retain ot
   assert.equal(h.run('state.exams[0].answerSheet.answers.s2'), undefined);
 });
 
+test('student deletion persists all related cleanup and restores the student when local saving fails', () => {
+  const h = agenda();
+  h.run(`state.exams=[{id:'exam',classId:'c1',results:{s1:{score:10},s2:{score:20}},
+    answerSheet:{answers:{s1:'A',s2:'B'}},targetStudentId:'s1',topicEvidence:{s1:{T:'topic'},s2:{M:'topic'}},
+    participants:[{studentId:'s1'},{studentId:'s2'}],
+    importWarnings:{missingStudentIds:['s1','s2'],noScoreNames:['Ada Kaya','Efe Can']}}];
+    state.attendanceRecords=[{classId:'c1',date:'2026-11-10',marks:[['s1','absent'],['s2','present']]}];
+    state.birthdayReminderLog={'2026_s1_today':'seen','2026_s2_today':'seen'};
+    state.birthdaySnoozeLog={'2026_s1_before':'later'};`);
+  assert.equal(h.run("deleteStudentsByIds(['s1'])"), true);
+  assert.deepEqual(h.json('state.students.map(student=>student.id)'), ['s2', 'other']);
+  assert.deepEqual(h.json('Object.keys(state.exams[0].results)'), ['s2']);
+  assert.deepEqual(h.json('state.exams[0].answerSheet.answers'), {s2:'B'});
+  assert.equal(h.run('state.exams[0].targetStudentId'), undefined);
+  assert.deepEqual(h.json('state.exams[0].participants.map(item=>item.studentId)'), ['s2']);
+  assert.deepEqual(h.json('state.attendanceRecords[0].marks'), [['s2','present']]);
+  assert.deepEqual(h.json('Object.keys(state.birthdayReminderLog)'), ['2026_s2_today']);
+  const saved = JSON.parse(h.saved.get('kemalOgretmenAjandasi.v1'));
+  assert.equal(saved.students.some(student=>student.id==='s1'), false);
+  assert.equal(saved.exams[0].results.s1, undefined);
+
+  const failed = agenda();
+  failed.run(`selectedStudentIds.add('s1'); renderStudents();
+    agendaStorage.setItem=()=>{const error=new Error('storage full');error.name='QuotaExceededError';throw error;};
+    toast=message=>window.deleteToast=message;`);
+  failed.run('deleteSelectedStudents()');
+  assert.ok(failed.run("state.students.some(student=>student.id==='s1')"), 'the in-memory roster rolls back on storage failure');
+  assert.equal(failed.run("selectedStudentIds.has('s1')"), true, 'the failed selection remains available to retry');
+  assert.match(failed.run('window.deleteToast'), /depolama alanı doldu/);
+  assert.doesNotMatch(failed.run('window.deleteToast'), /öğrenci silindi/i);
+});
+
 test('optical save commits only the selected pupil and requires answers or explicit blanks in every subject', () => {
   const h = agenda();
   h.$('#manualEntryMode').value = 'answers';

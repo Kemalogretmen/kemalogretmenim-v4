@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" role="img" aria-label="Odin, altın yeleli masal balığı">
+ <defs>
+  <linearGradient id="body" x1=".15" y1=".12" x2=".85" y2=".9"><stop stop-color="#fff4c9"/><stop offset=".4" stop-color="#edbd69"/><stop offset=".72" stop-color="#d9923f"/><stop offset="1" stop-color="#a85b32"/></linearGradient>
+  <linearGradient id="fin" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff8d8"/><stop offset=".52" stop-color="#efc06e"/><stop offset="1" stop-color="#cf854b"/></linearGradient>
+  <radialGradient id="curl"><stop stop-color="#fff9e4"/><stop offset=".66" stop-color="#f7d992"/><stop offset="1" stop-color="#cf9250"/></radialGradient>
+  <linearGradient id="belly" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff0ca"/><stop offset="1" stop-color="#d79a5d"/></linearGradient>
+  <filter id="shadow" x="-.2" y="-.2" width="1.4" height="1.4"><feGaussianBlur stdDeviation="7"/></filter>
+ </defs>
+ <!-- soft grounding shadow -->
+ <ellipse cx="445" cy="510" rx="300" ry="28" fill="#183e51" opacity=".12" filter="url(#shadow)"/>
+ <!-- flowing fan tail, with broad connected silhouette -->
+ <path d="M650 292 Q747 236 805 126 Q838 64 868 76 Q886 86 865 125 Q850 151 879 137 Q904 124 897 151 Q889 181 849 191 Q903 194 898 222 Q893 245 849 245 Q892 266 877 290 Q862 312 828 296 Q876 340 856 364 Q838 383 807 353 Q831 408 805 425 Q779 439 759 397 Q770 458 741 465 Q711 470 699 419 Q704 471 677 478 Q649 481 640 429Z" fill="url(#fin)" stroke="#b77842" stroke-width="7" stroke-linejoin="round"/>
+ <g fill="none" stroke="#fff1c3" stroke-width="7" stroke-linecap="round" opacity=".85"><path d="M671 365 Q780 332 866 162"/><path d="M678 383 Q788 371 873 221"/><path d="M682 398 Q789 407 851 286"/><path d="M686 415 Q767 443 818 353"/><path d="M680 345 Q766 279 814 135"/></g>
+ <!-- rear and lower fins -->
+ <path d="M588 405 Q644 427 686 516 Q630 502 588 463Z" fill="url(#fin)" stroke="#b77842" stroke-width="6"/>
+ <path d="M430 421 Q458 468 438 535 Q405 505 398 450Z" fill="url(#fin)" stroke="#b77842" stroke-width="6"/>
+ <path d="M318 398 Q304 455 254 485 Q257 425 288 386Z" fill="url(#fin)" stroke="#b77842" stroke-width="6"/>
+ <!-- plump fish body -->
+ <path d="M184 340 Q194 229 314 194 Q418 162 564 210 Q650 239 687 317 Q663 391 581 429 Q461 483 322 445 Q221 422 184 340Z" fill="url(#body)" stroke="#a9673a" stroke-width="8"/>
+ <path d="M230 359 Q310 399 399 411 Q506 426 595 377 Q563 445 473 462 Q342 473 264 425Z" fill="url(#belly)" opacity=".92"/>
+ <!-- layered scales -->
+ <g fill="none" stroke="#fff0bd" stroke-width="5" opacity=".68">
+  <path d="M375 222q22 12 0 28m39-35q23 13 1 30m39-27q23 14 1 31m39-24q22 15 1 32m39-17q20 16 0 31"/>
+  <path d="M361 267q24 12 2 29m40-33q24 13 2 30m40-28q24 14 2 31m40-25q24 15 2 31m39-16q21 16 1 31"/>
+  <path d="M352 314q24 12 3 29m39-34q25 13 3 30m40-29q25 14 3 31m40-26q24 15 3 31m38-17q21 16 2 31"/>
+ </g>
+ <!-- cheeky face and big kind eyes -->
+ <ellipse cx="292" cy="332" rx="58" ry="54" fill="#f5d29a" opacity=".72"/>
+ <ellipse cx="265" cy="314" rx="25" ry="32" fill="#fffdf4"/><ellipse cx="271" cy="318" rx="13" ry="19" fill="#4e392e"/><circle cx="276" cy="309" r="5" fill="#fff"/>
+ <ellipse cx="329" cy="314" rx="24" ry="30" fill="#fffdf4"/><ellipse cx="334" cy="318" rx="12" ry="18" fill="#4e392e"/><circle cx="339" cy="309" r="5" fill="#fff"/>
+ <path d="M270 363 Q299 389 331 360" fill="none" stroke="#8e4d3b" stroke-width="8" stroke-linecap="round"/>
+ <ellipse cx="252" cy="349" rx="17" ry="9" fill="#eb9a77" opacity=".6"/>
+ <!-- signature fluffy golden curls framing the face -->
+ <g fill="url(#curl)" stroke="#bd8246" stroke-width="5" stroke-linejoin="round">
+  <path d="M219 301 Q176 304 180 269 Q184 242 211 252 Q226 260 209 276 Q239 274 239 247 Q238 224 216 228 Q243 196 270 218 Q292 231 275 251 Q307 240 302 210 Q297 188 276 195 Q306 171 334 194 Q354 212 335 232 Q369 217 358 188 Q350 170 331 177 Q359 155 384 179 Q402 197 381 216 Q410 204 407 180 Q404 159 389 159 Q420 141 441 165 Q460 187 435 203 Q471 199 468 171 Q465 154 451 151 Q483 137 501 164 Q516 187 491 202 Q524 205 527 178 Q526 162 514 157 Q547 154 560 182 Q572 209 544 217 Q576 222 583 198 Q586 181 576 175 Q610 181 616 211 Q620 238 590 239 Q621 253 632 231 Q639 216 630 207 Q660 224 658 254 Q655 280 624 269 Q651 292 637 312 Q624 331 603 307 Q617 339 592 353 Q568 366 557 331 Q550 366 521 368 Q493 370 496 334 Q478 367 449 359 Q423 353 440 321 Q412 350 388 334 Q367 320 393 294 Q361 314 340 293 Q323 275 353 255 Q319 274 301 251 Q284 232 315 211 Q277 225 262 245 Q245 268 267 285 Q242 273 232 294Z"/>
+ </g>
+ <!-- curl highlights -->
+ <g fill="none" stroke="#fff9df" stroke-width="6" stroke-linecap="round" opacity=".9"><path d="M218 263q-12-15 1-22q15-5 16 11m29-20q-10-17 4-23q17-4 18 13m31-18q-8-16 7-21q16-2 16 14m34-11q-6-14 8-18q14-1 15 12m42-5q-3-13 10-15q13 1 12 13m42 1q-1-13 12-14q12 2 10 14m42 9q2-12 14-11q12 4 7 16m39 13q5-11 15-7q10 6 3 16m29 24q8-9 16-2q8 8-1 16m8 37q10-6 15 3q5 11-6 16m-31 30q11-3 14 8q1 12-11 14m-44 19q12 2 10 14q-3 11-15 8m-46 2q12 7 6 17q-6 9-17 2m-45-6q9 9 1 17q-9 7-17-3m-47-8q6 11-5 16q-11 4-15-8"/></g>
+ <!-- pectoral fin -->
+ <path d="M466 371 Q502 355 549 378 Q522 413 476 408Z" fill="url(#fin)" stroke="#b77842" stroke-width="5"/>
+ <path d="M485 381q22 1 47 17" fill="none" stroke="#fff1c5" stroke-width="4" stroke-linecap="round"/>
+</svg>

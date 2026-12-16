@@ -202,7 +202,12 @@ export default function Activity() {
       {Platform.OS === 'web' ? bundledAgenda ? <WebAgendaActivity key={`${userId}:${attempt}`} html={agendaHtml} hostKey={webAgendaHost} nonce={bridgeNonce} title={title} onReady={() => setLoading(false)} onError={setError} /> : createElement('iframe', { key: attempt, title, ...(bundledWhiteboard ? { srcDoc: whiteboardHtml, sandbox: 'allow-scripts allow-same-origin allow-downloads allow-modals', referrerPolicy: 'no-referrer' } : { src: url }), style: { flex: 1, border: 0, width: '100%', height: '100%' }, allow: 'fullscreen', onLoad: () => setLoading(false), onError: () => { setError('İçerik yüklenemedi. Yeniden deneyebilirsin.'); setLoading(false); } }) : <WebView<{}> key={`${userId || 'guest'}:${attempt}`} ref={ref} source={bundledWhiteboard ? { html: whiteboardHtml, baseUrl: WHITEBOARD_BASE_URL } : bundledAgenda ? { html: agendaHtml, baseUrl: AGENDA_BASE_URL } : { uri: url }}
         injectedJavaScriptBeforeContentLoaded={bridge} injectedJavaScript={bridge} injectedJavaScriptBeforeContentLoadedForMainFrameOnly injectedJavaScriptForMainFrameOnly
         onLoadStart={e => { setLoading(true); setError(''); setProgress(0); setCurrentUrl(e.nativeEvent.url); }} onLoadProgress={e => setProgress(e.nativeEvent.progress)}
-        onLoadEnd={() => { if (!processStopped.current) ref.current?.injectJavaScript(bridgeRef.current); }}
+        onLoadEnd={() => {
+          if (processStopped.current) return;
+          ref.current?.injectJavaScript(bridgeRef.current);
+          // A loaded agenda document must remain usable if Android drops its ready message.
+          if (bundledAgenda) setLoading(false);
+        }}
         onNavigationStateChange={nav => { setCanGoBack(nav.canGoBack); setCurrentUrl(nav.url); }}
         onShouldStartLoadWithRequest={guard} onMessage={onMessage} onOpenWindow={e => { routeDocument(e.nativeEvent.targetUrl, true); }}
         onError={() => { setError('İçerik yüklenemedi. İnternet bağlantını kontrol edip tekrar dene.'); setLoading(false); }}

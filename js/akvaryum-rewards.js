@@ -20,7 +20,7 @@
     hammerhead:['hammer-glide',3.8,1],axolotl:['gill-wave',4.2,1],
     catfish:['ripple',3.4,1],megalodon:['jaw-open',4.2,.8],seal:['arc',3.6,1],penguin:['paddle',3.2,1.3],
     mermaid:['royal-greeting',5.6,1],piriltop:['starlight-wiggle',3.9,1],
-    blobfish:['soft-nod',3.5,1],cloudlet:['cloud-wiggle',3.8,1],captainotter:['otter-clap',3.9,1],coralchef:['chef-dance',4.1,1],pearljelly:['pearl-bloom',4.3,1]
+    blobfish:['soft-nod',3.5,1],cloudlet:['cloud-wiggle',3.8,1],captainotter:['otter-clap',3.9,1],coralchef:['chef-dance',4.1,1],pearljelly:['pearl-bloom',4.3,1],odin:['golden-fan',3.9,1]
   };
   function makeProfile(id){
     const n=C.SPECIES.findIndex(s=>s.id===id),p=profiles[id]||['wiggle',2.9+(Math.max(0,n)%4)*.15,.8+(Math.max(0,n)%3)*.12];
@@ -41,6 +41,8 @@
     if(p.kind==='inflate')return result; // The existing five-second puffer shape is composed separately.
     if(p.kind==='soft-nod'){
       result.y=-2*a;result.bank=Math.sin(elapsed*3)*2.3*a;result.joints=1.3*envelope;result.phase=0;
+    }else if(p.kind==='golden-fan'){
+      result.y=-5*a;result.bank=Math.sin(elapsed*4.2)*5*a;result.tail=1.55*envelope;result.joints=1.35*envelope;result.phase=elapsed*2.4;
     }else if(p.kind==='cloud-wiggle'){
       result.y=-4*a;result.bank=Math.sin(elapsed*5.2)*3.8*a;result.tail=1.4*envelope;result.phase=0;
     }else if(p.kind==='otter-clap'){

@@ -41,6 +41,7 @@
     captainotter: { speed:.49,bob:4.1,tilt:1.1,depth:.48,pulse:0 },
     coralchef: { speed:.28,bob:2.8,tilt:.8,depth:.73,pulse:0 },
     pearljelly: { speed:.21,bob:6.3,tilt:.55,depth:.34,pulse:.012 },
+    odin: { speed:.48,bob:3.5,tilt:.75,depth:.51,pulse:0 },
     spongebob: { speed:.3,bob:3,tilt:.65,depth:.62,pulse:0 },
     patrick: { speed:.27,bob:4,tilt:.8,depth:.64,pulse:0 },
     mrkrabs: { speed:.24,bob:.6,tilt:.4,depth:.64,pulse:0 },
@@ -91,7 +92,7 @@
   const slowSwimmers=new Set(['seahorse','jellyfish','octopus','cuttlefish','puffer','eel']);
   function swimPose(f,phase,active,turningAmount=0){
     if(!active)return {stroke:0,tilt:0};
-    const gliding=gliders.has(f.species),slow=slowSwimmers.has(f.species);
+    const gliding=gliders.has(f.species),slow=slowSwimmers.has(f.species)||f.species==='odin';
     const beat=phase*(gliding?4.8:slow?5.6:7.2);
     const stroke=Math.sin(beat)*(.86+.14*Math.sin(phase*1.8))+.14*Math.sin(beat*2-.65);
     const pitch=clamp((f.verticalVelocity||0)*.30,-2.8,2.8)*(f.direction||1);

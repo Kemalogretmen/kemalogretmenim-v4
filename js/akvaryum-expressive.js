@@ -6,7 +6,7 @@
 })(typeof window==='object'?window:this,function(){
   'use strict';
   // These sprites already have a 3:2 frame and each has its own stroke cadence.
-  const framedStrokeRates={catfish:1.65,megalodon:1.2,seal:1.85,penguin:2.4,plankton:1.7,gary:.85,squidward:1.3,sandy:1.6,mermaid:.85,piriltop:1.35,blobfish:1.1,cloudlet:1.25,captainotter:1.3,coralchef:1.05,pearljelly:.8};
+  const framedStrokeRates={catfish:1.65,megalodon:1.2,seal:1.85,penguin:2.4,plankton:1.7,gary:.85,squidward:1.3,sandy:1.6,mermaid:.85,piriltop:1.35,blobfish:1.1,cloudlet:1.25,captainotter:1.3,coralchef:1.05,pearljelly:.8,odin:1.08};
   const species=Object.freeze(['eel','angler','mantis','crab','lina','spongebob','patrick','mrkrabs','hammerhead','axolotl',...Object.keys(framedStrokeRates)]);
   const supports=id=>species.includes(id),clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
@@ -33,7 +33,12 @@
       const a=angle*weight*Math.PI/180,c=Math.cos(a),s=Math.sin(a),px=x-cx,py=(y-cy)/1.5;
       dx+=px*c-py*s-px;dy+=(px*s+py*c-py)*1.5;
     };
-    if(id==='blobfish'){
+    if(id==='odin'){
+      const tail=(1-smooth(.30,.58,x))*smooth(.37,.72,y);
+      dy+=Math.sin(t-x*5.2)*(.025+b*.035)*tail;
+      rotate(.59,.53,w*(3+b*7),region(x,y,.62,.72,.22,.24));
+      dx+=Math.cos(t*1.15+x*3)*(.008+b*.012)*tail;
+    }else if(id==='blobfish'){
       dy+=Math.sin(t-x*4)*(.012+b*.014)*(1-smooth(.18,.46,x));
       rotate(.39,.65,w*(5+b*10),region(x,y,.40,.73,.17,.16));
     }else if(id==='cloudlet'){
@@ -309,6 +314,12 @@
     const a=clamp(Number.isFinite(amount)?amount:0,0,1),t=Number.isFinite(phase)?phase:0,lines=[];
     if(a===0)return lines;
     const count=lite?6:12;
+    if(id==='odin'&&Number.isFinite(rewardElapsed))for(let i=0;i<(lite?5:9);i++){
+      const age=clamp((rewardElapsed-i*.13)/1.8,0,1),angle=i*2.4+rewardElapsed*2.1;
+      const radius=.12+age*.12,cx=.5+Math.cos(angle)*radius,cy=.5+Math.sin(angle)*radius*.68,points=[];
+      for(let j=0;j<=8;j++){const theta=j/8*Math.PI*2,r=.004+(j%2?.003:.012);points.push({x:cx+Math.cos(theta)*r,y:cy+Math.sin(theta)*r});}
+      lines.push({points,color:i%2?'#fff3c7':'#ffd36a',alpha:a*(1-age)*.9,width:1.4,glow:5});
+    }
     if(['blobfish','cloudlet','captainotter'].includes(id))for(let i=0;i<(lite?2:4);i++){
       const age=((t*.13+i/4)%1+1)%1,cx=.58+age*.1+Math.sin(t*.5+i)*.025,cy=.48-age*.19,r=.009+age*.014,points=[];
       for(let j=0;j<=20;j++){const angle=j/20*Math.PI*2;points.push({x:cx+Math.cos(angle)*r,y:cy+Math.sin(angle)*r*1.5});}

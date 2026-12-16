@@ -90,6 +90,7 @@
     let weeklyPlanDayFocus = "all";
     let activeWeeklyPlanTab = "edit";
     let reportTopicDraft = null;
+    let reportExportInProgress = false;
     const selectedStudentIds = new Set();
     const cloudSync = {
       ready: false,
@@ -2168,39 +2169,74 @@
       const preview = names.slice(0, 6).join(", ");
       const more = names.length > 6 ? ` ve ${names.length - 6} öğrenci daha` : "";
       if (!confirm(`${names.length} öğrenci silinsin mi? ${preview}${more}. Bu öğrencilerin sınav sonuçları ve kişisel kayıtları da kaldırılır.`)) return;
-      deleteStudentsByIds(ids);
+      if (!deleteStudentsByIds(ids)) return;
       selectedStudentIds.clear();
       renderAll();
       toast(`${names.length} öğrenci silindi.`);
     }
 
     function deleteStudentsByIds(ids, options = {}) {
-      const idSet = new Set(ids);
-      const names = new Set(state.students.filter(student => idSet.has(student.id)).map(student => normalize(fullName(student))));
+      const idSet = new Set((Array.isArray(ids) ? ids : []).filter(id => typeof id === "string"));
+      const removedStudents = state.students.filter(student => idSet.has(student.id));
+      if (!removedStudents.length) return false;
+      const removedIds = new Set(removedStudents.map(student => student.id));
+      const names = new Set(removedStudents.map(student => normalize(fullName(student))));
+      const before = {
+        students: state.students,
+        attendanceRecords: state.attendanceRecords,
+        exams: state.exams,
+        birthdayReminderLog: state.birthdayReminderLog,
+        birthdaySnoozeLog: state.birthdaySnoozeLog
+      };
       state.students = state.students.filter((student) => !idSet.has(student.id));
       state.attendanceRecords = (state.attendanceRecords || []).map(record => {
-        const marks = record.marks.filter(mark => !idSet.has(mark?.[0]));
-        return marks.length === record.marks.length ? record : { classId: record.classId, date: record.date, marks };
+        const previousMarks = Array.isArray(record.marks) ? record.marks : [];
+        const marks = previousMarks.filter(mark => !removedIds.has(mark?.[0]));
+        return marks.length === previousMarks.length ? record : { classId: record.classId, date: record.date, marks };
       }).filter(record => record.marks.length);
-      state.exams.forEach((exam) => {
-        ids.forEach((id) => {
-          if (exam.results) delete exam.results[id];
-          if (exam.answerSheet?.answers) delete exam.answerSheet.answers[id];
-          if (exam.targetStudentId === id) delete exam.targetStudentId;
-          if (exam.topicEvidence) delete exam.topicEvidence[id];
-        });
-        if (Array.isArray(exam.participants)) {
-          exam.participants = exam.participants.filter((participant) => !idSet.has(participant.studentId));
+      state.exams = state.exams.map(exam => {
+        const next = { ...exam };
+        if (exam.results) {
+          next.results = { ...exam.results };
+          removedIds.forEach(id => delete next.results[id]);
         }
-        if (exam.importWarnings?.missingStudentIds) {
-          exam.importWarnings.missingStudentIds = exam.importWarnings.missingStudentIds.filter((id) => !idSet.has(id));
+        if (exam.answerSheet?.answers) {
+          next.answerSheet = { ...exam.answerSheet, answers: { ...exam.answerSheet.answers } };
+          removedIds.forEach(id => delete next.answerSheet.answers[id]);
         }
-        if (Array.isArray(exam.importWarnings?.noScoreNames)) exam.importWarnings.noScoreNames = exam.importWarnings.noScoreNames.filter(name => !names.has(normalize(name)));
+        if (removedIds.has(exam.targetStudentId)) delete next.targetStudentId;
+        if (exam.topicEvidence) {
+          next.topicEvidence = { ...exam.topicEvidence };
+          removedIds.forEach(id => delete next.topicEvidence[id]);
+        }
+        if (Array.isArray(exam.participants)) next.participants = exam.participants.filter(participant => !removedIds.has(participant.studentId));
+        if (exam.importWarnings) {
+          next.importWarnings = { ...exam.importWarnings };
+          if (Array.isArray(exam.importWarnings.missingStudentIds)) {
+            next.importWarnings.missingStudentIds = exam.importWarnings.missingStudentIds.filter(id => !removedIds.has(id));
+          }
+          if (Array.isArray(exam.importWarnings.noScoreNames)) {
+            next.importWarnings.noScoreNames = exam.importWarnings.noScoreNames.filter(name => !names.has(normalize(name)));
+          }
+        }
+        return next;
       });
+      state.birthdayReminderLog = { ...(state.birthdayReminderLog || {}) };
+      state.birthdaySnoozeLog = { ...(state.birthdaySnoozeLog || {}) };
       for (const log of [state.birthdayReminderLog, state.birthdaySnoozeLog]) {
-        for (const key of Object.keys(log || {})) if (ids.some(id => key.slice(5) === `${id}_today` || key.slice(5) === `${id}_before`)) delete log[key];
+        for (const key of Object.keys(log)) {
+          if ([...removedIds].some(id => key.slice(5) === `${id}_today` || key.slice(5) === `${id}_before`)) delete log[key];
+        }
       }
-      if (options.save !== false) saveState();
+      if (options.save !== false && !saveState()) {
+        state.students = before.students;
+        state.attendanceRecords = before.attendanceRecords;
+        state.exams = before.exams;
+        state.birthdayReminderLog = before.birthdayReminderLog;
+        state.birthdaySnoozeLog = before.birthdaySnoozeLog;
+        return false;
+      }
+      return true;
     }
 
     function avatarHtml(student, options = {}) {
@@ -2632,8 +2668,9 @@
       const student = state.students.find((item) => item.id === editingStudentId);
       if (!student || !confirm(`${fullName(student)} silinsin mi? Bu öğrencinin kişisel bilgileri silinir, sınav geçmişi sınav kayıtlarından da kaldırılır.`)) return;
       ["student", "note", "meeting"].forEach(clearFormSave);
-      deleteStudentsByIds([editingStudentId]);
+      if (!deleteStudentsByIds([editingStudentId])) return;
       selectedStudentIds.delete(editingStudentId);
+      editingStudentId = null;
       els.studentDialog.close();
       renderAll();
       toast("Öğrenci silindi.");
@@ -5267,9 +5304,7 @@
     }
 
     function bookAssessmentCounts(questions, correct, wrong) {
-      if (![questions, correct, wrong].every(value => typeof value === 'number' && Number.isSafeInteger(value)) ||
-        questions < 1 || questions > 1000 || correct < 0 || wrong < 0 || correct + wrong > questions) return null;
-      return { d: correct, y: wrong, b: questions - correct - wrong };
+      return window.KemalAgendaBookResults.counts(questions, correct, wrong);
     }
 
     function bindBookAssessments() {
@@ -5293,7 +5328,11 @@
       $('reportBookMode').addEventListener('change', () => { renderReportOptions(); buildReport(); });
       $('closeBookAssessment').addEventListener('click', () => dialog.close());
       dialog.addEventListener('close', () => { bookDraft = null; });
-      $('bookAssessmentForm').addEventListener('input', updateBookAssessmentPreview);
+      $('bookAssessmentModes').addEventListener('click', event => {
+        const button = event.target.closest('[data-book-mode]');
+        if (button && !button.disabled) setBookAssessmentMode(button.dataset.bookMode);
+      });
+      $('bookAssessmentForm').addEventListener('input', () => { updateBookAssessmentPreview(); updateBookBulkRows(); });
       $('bookAssessmentForm').addEventListener('submit', event => { event.preventDefault(); saveBookAssessment(); });
       $('bookAssessmentHistory').addEventListener('click', event => {
         const button = event.target.closest('button');
@@ -5312,34 +5351,92 @@
         if (button.dataset.bookShare) {
           const exam = activeBookAssessments().find(item => item.id === button.dataset.bookShare);
           if (exam) document.getElementById('familyShareBtn').dispatchEvent(new CustomEvent('agenda-book-share', {
-            detail: { studentId: exam.targetStudentId, examId: exam.id }
+            detail: { studentId: button.dataset.bookStudent, examId: exam.id }
           }));
         }
       });
     }
 
-    function openBookAssessmentForm(id) {
+    function openBookAssessmentForm(id, requestedMode = 'class') {
       const $ = key => document.getElementById(`bookAssessment${key}`);
       const students = activeStudents();
       if (!students.length) { toast('Önce sınıfa bir öğrenci ekleyin.'); return; }
       const exam = id && activeBookAssessments().find(item => item.id === id);
       if (id && !exam) return;
       const filter = document.getElementById('bookStudentFilter').value;
-      const total = exam?.results?.[exam.targetStudentId]?.total;
-      bookDraft = { id, classId: state.activeClassId, owner: cloudSync.userId };
+      const existingStudentId = exam?.targetStudentId || Object.keys(exam?.results || {})[0];
+      const isBulk = exam ? exam.entryMode === 'class' || (!exam.entryMode && !exam.targetStudentId && Object.keys(exam.results || {}).length > 1) : requestedMode === 'class';
+      const mode = exam ? (isBulk ? 'class' : 'single') : requestedMode;
+      const total = exam && !isBulk ? exam.results?.[existingStudentId]?.total : null;
+      bookDraft = { id, classId: state.activeClassId, owner: cloudSync.userId, mode };
       $('Student').innerHTML = students.map(student => `<option value="${escapeHtml(student.id)}">${escapeHtml(fullName(student))}</option>`).join('');
-      $('Student').value = exam?.targetStudentId || filter || students[0].id;
+      $('Student').value = existingStudentId || filter || students[0].id;
       $('Student').disabled = !!exam;
       $('Date').value = exam?.date || today();
       $('Name').value = exam?.name || '';
-      $('Questions').value = total?.questionCount ?? '';
+      $('Questions').value = total?.questionCount ?? Object.values(exam?.results || {})[0]?.total?.questionCount ?? '';
       $('Correct').value = total?.d ?? '';
       $('Wrong').value = total?.y ?? '';
       $('Include').checked = exam?.includeInAcademic === true;
-      $('DialogTitle').textContent = exam ? 'Kitap Değerlendirmesini Düzenle' : 'Yeni Kitap Değerlendirmesi';
+      $('DialogTitle').textContent = exam ? 'Kitap Değerlendirmesini Düzenle' : mode === 'class' ? 'Sınıfça Kitap Değerlendirmesi' : 'Tek Öğrenci Kitap Değerlendirmesi';
+      document.getElementById('bookAssessmentModes').querySelectorAll('[data-book-mode]').forEach(button => {
+        button.setAttribute('aria-pressed', String(button.dataset.bookMode === mode));
+        button.disabled = !!exam;
+      });
+      renderBookAssessmentMode();
+      renderBookBulkRoster(exam?.results || {});
       updateBookAssessmentPreview();
       $('Dialog').showModal();
       $('Name').focus();
+    }
+
+    function setBookAssessmentMode(mode) {
+      if (!['class', 'single'].includes(mode) || !bookDraft || bookDraft.id) return;
+      bookDraft.mode = mode;
+      document.getElementById('bookAssessmentModes').querySelectorAll('[data-book-mode]').forEach(button =>
+        button.setAttribute('aria-pressed', String(button.dataset.bookMode === mode)));
+      document.getElementById('bookAssessmentDialogTitle').textContent = mode === 'class' ? 'Sınıfça Kitap Değerlendirmesi' : 'Tek Öğrenci Kitap Değerlendirmesi';
+      document.getElementById('bookAssessmentSave').textContent = mode === 'class' ? 'Sınıf Değerlendirmesini Kaydet' : 'Değerlendirmeyi Kaydet';
+      renderBookAssessmentMode();
+      updateBookAssessmentPreview();
+    }
+
+    function renderBookAssessmentMode() {
+      const isBulk = bookDraft?.mode === 'class';
+      document.querySelectorAll('.book-single-field').forEach(field => { field.hidden = isBulk; });
+      document.getElementById('bookAssessmentBulkField').hidden = !isBulk;
+      document.getElementById('bookAssessmentSave').textContent = isBulk ? 'Sınıf Değerlendirmesini Kaydet' : 'Değerlendirmeyi Kaydet';
+    }
+
+    function renderBookBulkRoster(results = {}) {
+      const roster = document.getElementById('bookAssessmentBulkRoster');
+      const students = activeStudents();
+      document.getElementById('bookAssessmentBulkTitle').textContent = `${activeClass()?.name || 'Sınıf'} · Öğrenci listesi`;
+      document.getElementById('bookAssessmentBulkCount').textContent = `${students.length} öğrenci`;
+      roster.innerHTML = `<div class="book-bulk-table-wrap"><table class="book-bulk-table"><thead><tr><th scope="col">Öğrenci</th><th scope="col">Doğru</th><th scope="col">Yanlış</th><th scope="col">Boş</th><th scope="col">Başarı</th></tr></thead><tbody>${students.map(student => {
+        const result = results[student.id]?.total;
+        return `<tr data-book-bulk-student="${escapeHtml(student.id)}"><th scope="row"><strong>${escapeHtml(fullName(student))}</strong><small>${student.schoolNo ? `No: ${escapeHtml(student.schoolNo)}` : 'Okul numarası yok'}</small></th><td data-label="Doğru"><input data-book-count="correct" type="number" inputmode="numeric" min="0" max="1000" step="1" value="${result ? escapeHtml(result.d) : ''}" aria-label="${escapeHtml(fullName(student))} doğru sayısı"></td><td data-label="Yanlış"><input data-book-count="wrong" type="number" inputmode="numeric" min="0" max="1000" step="1" value="${result ? escapeHtml(result.y) : ''}" aria-label="${escapeHtml(fullName(student))} yanlış sayısı"></td><td data-label="Boş" data-book-preview="blank">${result ? escapeHtml(result.b) : '—'}</td><td data-label="Başarı" data-book-preview="percent">${result ? formatPercent(result.percent) : '—'}</td></tr>`;
+      }).join('')}</tbody></table></div>`;
+    }
+
+    function updateBookBulkRows() {
+      if (bookDraft?.mode !== 'class') return;
+      const questionInput = document.getElementById('bookAssessmentQuestions');
+      const questions = questionInput.value.trim() === '' ? null : Number(questionInput.value);
+      document.querySelectorAll('[data-book-bulk-student]').forEach(row => {
+        const correctInput = row.querySelector('[data-book-count="correct"]');
+        const wrongInput = row.querySelector('[data-book-count="wrong"]');
+        const correctText = correctInput.value.trim(), wrongText = wrongInput.value.trim();
+        const blankCell = row.querySelector('[data-book-preview="blank"]');
+        const percentCell = row.querySelector('[data-book-preview="percent"]');
+        if (!correctText && !wrongText) { blankCell.textContent = '—'; percentCell.textContent = 'Katılmadı'; row.removeAttribute('data-book-invalid'); return; }
+        if (!Number.isSafeInteger(questions) || !correctText || !wrongText) { blankCell.textContent = '—'; percentCell.textContent = 'Kontrol edin'; row.dataset.bookInvalid = 'true'; return; }
+        const counts = bookAssessmentCounts(questions, Number(correctText), Number(wrongText));
+        if (!counts) { blankCell.textContent = '—'; percentCell.textContent = 'Soru sayısını aşıyor'; row.dataset.bookInvalid = 'true'; return; }
+        blankCell.textContent = String(counts.b);
+        percentCell.textContent = formatPercent(100 * counts.d / questions);
+        row.removeAttribute('data-book-invalid');
+      });
     }
 
     function bookCountsFromForm() {
@@ -5348,45 +5445,82 @@
     }
 
     function updateBookAssessmentPreview() {
+      const preview = document.getElementById('bookAssessmentPreview');
+      if (bookDraft?.mode === 'class') {
+        updateBookBulkRows();
+        const rows = [...document.querySelectorAll('[data-book-bulk-student]')];
+        const participants = rows.filter(row => row.querySelector('[data-book-count="correct"]').value.trim() || row.querySelector('[data-book-count="wrong"]').value.trim()).length;
+        const invalid = rows.some(row => row.dataset.bookInvalid === 'true');
+        preview.textContent = invalid ? 'Kırmızı işaretli satırlarda doğru/yanlış sayılarını ve toplam soru sayısını kontrol edin.' : `${participants} öğrenci için sonuç hazır · Boşlar otomatik hesaplanır.`;
+        return;
+      }
       const counts = bookCountsFromForm();
-      document.getElementById('bookAssessmentPreview').textContent = counts
-        ? `${counts.b} boş · ${formatPercent(100 * counts.d / (counts.d + counts.y + counts.b))} başarı`
+      preview.textContent = counts
+        ? `${counts.b} boş · ${formatPercent(100 * counts.d / Number(document.getElementById('bookAssessmentQuestions').value))} başarı`
         : 'Doğru ve yanlış toplamı soru sayısını aşamaz.';
     }
 
     function saveBookAssessment() {
       const $ = key => document.getElementById(`bookAssessment${key}`);
       if (bookDraft?.classId !== state.activeClassId || bookDraft?.owner !== cloudSync.userId) { toast('Sınıf veya hesap değişti. Formu yeniden açın.'); return; }
-      const student = activeStudents().find(item => item.id === $('Student').value);
       const existing = bookDraft.id && activeBookAssessments().find(item => item.id === bookDraft.id);
       const date = $('Date').value;
-      const counts = bookCountsFromForm();
       const name = $('Name').value.trim();
-      if (!student || (bookDraft.id && (!existing || existing.targetStudentId !== student.id)) || !name || name.length > 160 || !parseDateValue(date) || !counts) {
-        toast('Kitap adını, tarihi ve geçerli soru sayılarını kontrol edin.');
+      const questions = Number($('Questions').value);
+      if (!name || name.length > 160 || !parseDateValue(date) || !Number.isSafeInteger(questions) || questions < 1 || questions > 1000) {
+        toast('Kitap adını, tarihi ve toplam soru sayısını kontrol edin.');
         return;
       }
-      const result = makeResult({ [bookSubject]: counts }, { maxScore: 100 });
+      const results = {};
+      let targetStudentId;
+      if (bookDraft.mode === 'class') {
+        const rows = [...document.querySelectorAll('[data-book-bulk-student]')];
+        if (rows.some(row => row.dataset.bookInvalid === 'true')) { toast('Kırmızı işaretli sonuçları düzeltin.'); return; }
+        rows.forEach(row => {
+          const correct = row.querySelector('[data-book-count="correct"]').value.trim();
+          const wrong = row.querySelector('[data-book-count="wrong"]').value.trim();
+          if (!correct && !wrong) return;
+          const counts = bookAssessmentCounts(questions, Number(correct), Number(wrong));
+          if (counts) results[row.dataset.bookBulkStudent] = makeResult({ [bookSubject]: counts }, { maxScore: 100 });
+        });
+        if (!Object.keys(results).length) { toast('En az bir öğrencinin doğru ve yanlış sayılarını girin.'); return; }
+      } else {
+        const student = activeStudents().find(item => item.id === $('Student').value);
+        const counts = bookCountsFromForm();
+        if (!student || (bookDraft.id && (!existing || existing.targetStudentId !== student.id)) || !counts) {
+          toast('Öğrenciyi ve geçerli doğru/yanlış sayılarını kontrol edin.');
+          return;
+        }
+        targetStudentId = student.id;
+        results[student.id] = makeResult({ [bookSubject]: counts }, { maxScore: 100 });
+      }
       const exam = {
         ...existing, id: existing?.id || uid('book'), classId: state.activeClassId, name, date,
-        type: bookAssessmentType, category: 'book', targetStudentId: student.id, includeInAcademic: $('Include').checked,
-        sourceFile: bookAssessmentType, subjects: [bookSubject], results: { [student.id]: result },
+        type: bookAssessmentType, category: 'book', entryMode: bookDraft.mode, ...(targetStudentId ? { targetStudentId } : { targetStudentId: undefined }), includeInAcademic: $('Include').checked,
+        sourceFile: bookDraft.mode === 'class' ? 'Sınıf kitap değerlendirmesi' : bookAssessmentType, subjects: [bookSubject], results,
         scoring: normalizeScoringOptions({ maxScore: 100 }), showRankings: false, scope: 'class',
         importedAt: existing?.importedAt || new Date().toISOString(), updatedAt: new Date().toISOString()
       };
       const previous = state.exams;
       state.exams = existing ? previous.map(item => item === existing ? exam : item) : [...previous, exam];
       if (!saveState()) { state.exams = previous; return; }
+      const savedMode = bookDraft.mode;
       $('Dialog').close();
-      document.getElementById('bookStudentFilter').value = student.id;
+      document.getElementById('bookStudentFilter').value = targetStudentId || Object.keys(results)[0];
       renderBookAssessments();
       buildReport();
-      toast('Kitap değerlendirmesi kaydedildi.');
+      toast(savedMode === 'class' ? `${Object.keys(results).length} öğrencinin kitap değerlendirmesi kaydedildi.` : 'Kitap değerlendirmesi kaydedildi.');
     }
 
     function bookHistory(studentId, includedOnly = false) {
-      return activeBookAssessments().filter(exam => exam.targetStudentId === studentId &&
-        isFiniteNumber(exam.results?.[studentId]?.total?.percent) && (!includedOnly || exam.includeInAcademic === true)).reverse();
+      return activeBookAssessments().filter(exam => bookResult(exam, studentId) &&
+        isFiniteNumber(bookResult(exam, studentId).total?.percent) && (!includedOnly || exam.includeInAcademic === true)).reverse();
+    }
+
+    function bookResult(exam, studentId) { return exam?.results?.[studentId] || null; }
+
+    function bookClassStats(exam) {
+      return window.KemalAgendaBookResults.bookClassStats(activeBookAssessments(), exam, normalize);
     }
 
     function reportBookMode() {
@@ -5399,51 +5533,73 @@
       if (mode !== 'academic') {
         const student = els.reportStudent.value;
         ids.push(...activeBookAssessments().filter(exam =>
-          (student === '__all__' || exam.targetStudentId === student) && (mode === 'books' || exam.includeInAcademic === true)).map(exam => exam.id));
+          (student === '__all__' ? Object.keys(exam.results || {}).length > 0 : !!bookResult(exam, student)) && (mode === 'books' || exam.includeInAcademic === true)).map(exam => exam.id));
       }
       return ids;
     }
 
     function bookProgressChart(exams, studentId) {
       const points = exams.map((exam, index) => {
-        const percent = clampPercent(exam.results[studentId].total.percent);
-        return { x: exams.length === 1 ? 189 : 38 + index * 302 / (exams.length - 1), y: 112 - 94 * percent / 100, exam, index };
+        const result = bookResult(exam, studentId);
+        const percent = clampPercent(result.total.percent);
+        const stats = bookClassStats(exam);
+        const average = stats.count > 1 ? stats.average : null;
+        return { x: exams.length === 1 ? 192 : 56 + index * 274 / (exams.length - 1), y: 112 - 94 * percent / 100,
+          averageY: isFiniteNumber(average) ? 112 - 94 * clampPercent(average) / 100 : null, percent, average, result, exam, index };
       });
-      return `<div class="book-trend"><svg viewBox="0 0 356 136" role="img" aria-label="Kitap değerlendirmelerinde başarı yüzdesinin tarihe göre değişimi">
+      const showClassAverage = points.some(point => point.averageY !== null);
+      return `<div class="book-trend"><div class="book-chart-area"><svg xmlns="http://www.w3.org/2000/svg" width="712" height="284" viewBox="0 0 356 142" preserveAspectRatio="xMidYMid meet" overflow="visible" role="img" aria-label="Öğrenci başarısının ve sınıf ortalamasının kitap değerlendirmeleri boyunca değişimi">
         ${[0,25,50,75,100].map(percent => {
           const y = 112 - 94 * percent / 100;
-          return `<path d="M38 ${y}H340" stroke="#dce6ec"/><text x="33" y="${y + 4}" text-anchor="end" fill="#415565" font-size="13">%${percent}</text>`;
+          return `<path d="M42 ${y}H344" stroke="#dce6ec"/><text x="37" y="${y + 4}" text-anchor="end" fill="#415565" font-size="12">%${percent}</text>`;
         }).join('')}
-        <polyline fill="none" stroke="#187667" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${points.map(p => `${p.x},${p.y}`).join(' ')}"/>
-        ${points.map(p => `<circle cx="${p.x}" cy="${p.y}" r="4.5" fill="#187667" stroke="#fff" stroke-width="1.5"><title>${escapeHtml(p.exam.name)} · ${formatDate(p.exam.date)} · ${formatPercent(p.exam.results[studentId].total.percent)}</title></circle><text x="${p.x}" y="129" text-anchor="middle" font-size="13" fill="#415565">${p.index + 1}</text>`).join('')}
-        </svg></div>`;
+        ${showClassAverage ? `<polyline fill="none" stroke="#16806e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4" points="${points.filter(p => p.averageY !== null).map(p => `${p.x},${p.averageY}`).join(' ')}"/>` : ''}
+        <polyline fill="none" stroke="#df704f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" points="${points.map(p => `${p.x},${p.y}`).join(' ')}"/>
+        ${points.map(p => `<text x="${p.x}" y="132" text-anchor="middle" font-size="12" fill="#415565">${p.index + 1}</text>`).join('')}
+        </svg><div class="book-chart-points" aria-hidden="true">${points.map(p => `${p.averageY !== null ? `<span class="book-chart-point book-chart-point-class" data-book-point="class" style="left:calc(${(p.x / 356 * 100).toFixed(4)}% - 4.5px);top:calc(${(p.averageY / 142 * 100).toFixed(4)}% - 4.5px)" title="${escapeHtml(p.exam.name)} · Sınıf ortalaması ${formatPercent(p.average)}"></span>` : ''}<span class="book-chart-point book-chart-point-student" data-book-point="student" style="left:calc(${(p.x / 356 * 100).toFixed(4)}% - 6px);top:calc(${(p.y / 142 * 100).toFixed(4)}% - 6px)" title="${escapeHtml(p.exam.name)} · ${formatDate(p.exam.date)} · ${formatPercent(p.percent)}"></span>`).join('')}</div></div><div class="book-chart-legend"><span><i class="book-legend-student"></i>Öğrenci başarısı</span>${showClassAverage ? '<span><i class="book-legend-class"></i>Sınıf ortalaması</span>' : '<span>Karşılaştırma için aynı kitaba ait başka öğrenci sonucu bekleniyor</span>'}</div></div>`;
+    }
+
+    function bookFeedback(exams, studentId, academicPercent) {
+      const latestExam = exams.at(-1);
+      const latest = bookResult(latestExam, studentId).total;
+      const previous = exams.length > 1 ? bookResult(exams.at(-2), studentId).total : null;
+      const stats = bookClassStats(latestExam);
+      const rank = stats.rankFor(studentId);
+      const delta = previous ? latest.percent - previous.percent : null;
+      const progress = delta === null ? 'Bu ilk kitap kaydı; sonraki değerlendirmelerle okuma gelişimini birlikte izleyeceğiz.' :
+        delta >= 5 ? `Önceki kitap değerlendirmesine göre ${formatNumber(delta)} yüzde puan ilerleme var.` :
+          delta <= -5 ? `Önceki kitaba göre ${formatNumber(Math.abs(delta))} yüzde puanlık bir düşüş görülüyor; bunu yeni bir çalışma hedefi için ipucu olarak kullanalım.` :
+            `Başarı önceki değerlendirmeye yakın; ${formatNumber(Math.abs(delta))} yüzde puanlık değişimle istikrarlı bir görünüm var.`;
+      const strength = latest.percent >= 90 ? `${latest.d}/${latest.questionCount} doğru yanıtıyla metindeki ayrıntıları çok dikkatli yakalamış; bu güçlü okuma alışkanlığını sürdürmesi sevindirici.` :
+        latest.percent >= 75 ? `${latest.d} doğru yanıtı, kitabın ana olay ve bilgilerini iyi takip ettiğini gösteriyor.` :
+          latest.percent >= 50 ? `${latest.d} doğru yanıtla temel bölümleri yakalamış; metindeki ayrıntılara yeniden dönmek gelişimini destekler.` :
+            `${latest.d} doğru yanıtla başlangıç noktası belli oldu; kitabı kısa bölümlere ayırıp her bölüm sonunda konuşmak yardımcı olabilir.`;
+      const pattern = latest.y > latest.b && latest.y > 0 ? `${latest.y} yanlış yanıt, soruyu yanıtlamadan önce metinden kanıt bulma pratiğine ihtiyaç olduğunu düşündürüyor.` :
+        latest.b > latest.y && latest.b > 0 ? `${latest.b} boş soru, emin olmadığı sorulara geri dönme ve seçenekleri eleme alışkanlığını çalışabileceğimizi gösteriyor.` :
+          latest.y === 0 && latest.b === 0 ? 'Tüm soruları yanıtlamış; bir sonraki adım cevaplarını kitaptan örneklerle açıklamak olabilir.' :
+            'Yanlış ve boş sayıları dengeli; soru kökünü dikkatle okuyup yanıtını metindeki bir ipucuyla doğrulaması iyi bir sonraki adım olur.';
+      const target = Math.min(100, Math.max(Math.ceil((latest.percent + 5) / 5) * 5, stats.average !== null && stats.average > latest.percent + 10 ? Math.ceil((stats.average) / 5) * 5 : 0));
+      const action = latest.y > latest.b && latest.y > 0 ? `Bir sonraki değerlendirmeye kadar her gün 10 dakika okuma yapıp, yanlış yanıtladığı soruların cevabını metinden bulsun.` :
+        latest.b > 0 ? `Her okuma sonrası 2 soruyu kendi cümleleriyle yanıtlasın; emin olmadığı soruları sona bırakıp yeniden kontrol etsin.` :
+          `Okuduğu bölümden bir ayrıntıyı anlatıp cevabını metindeki ipucuyla desteklesin.`;
+      const comparison = stats.count > 1 ? `Sınıf ortalaması ${formatPercent(stats.average)}; ${rank}/${stats.count} katılımcı arasında.` : 'Sınıf karşılaştırması için bu değerlendirmede tek sonuç bulunuyor.';
+      const academic = isFiniteNumber(academicPercent) ? ` Akademik sınav başarısıyla (${formatPercent(academicPercent)}) birlikte okunduğunda iki alan ayrı ayrı izleniyor.` : '';
+      const goal = target > latest.percent ? `Bir sonraki kitap değerlendirmesinde hedefimiz en az %${formatNumber(target)} başarı.` : 'Bir sonraki kitapta da bu başarı düzeyini koruyup yanıtlarını metin kanıtlarıyla açıklamasını hedefleyelim.';
+      return `<div class="book-feedback-grid"><section class="book-report-feedback"><h4>Okuma kurdu dönütü</h4><p>${strength} ${pattern} ${progress}</p></section><section class="book-report-feedback book-report-goal"><h4>Küçük okuma hedefi</h4><p>${action} ${goal}</p></section><section class="book-report-feedback book-report-parent"><h4>Veliye kısa not</h4><p>${escapeHtml(latestExam.name)} değerlendirmesinde ${latest.d} doğru, ${latest.y} yanlış ve ${latest.b} boş yanıtla başarı ${formatPercent(latest.percent)}. ${comparison}${academic}</p></section></div>`;
     }
 
     function bookReportSections(exams, studentId, academicPercent) {
-      const latest = exams.at(-1).results[studentId].total;
-      const previous = exams.at(-2)?.results?.[studentId]?.total;
-      const delta = previous ? latest.percent - previous.percent : null;
-      const trend = delta === null ? 'Bu ilk kayıt; değişimi izlemek için bir sonraki değerlendirmeyi bekleyelim.' :
-        Math.abs(delta) < 0.05 ? 'Son iki kitapta başarı yüzdesi aynı düzeyde.' :
-          `Bir önceki kitaba göre ${formatNumber(Math.abs(delta))} yüzde puan ${delta > 0 ? 'artış' : 'düşüş'} var.`;
-      const focus = latest.d === latest.questionCount ? 'Bir sonraki kitapta da cevabını metinden bir örnekle desteklemesini isteyebilirsiniz.' :
-        latest.b > latest.y ? 'Bir sonraki kitapta önce kısa ve net soruları yanıtlayıp sonra boş kalanlara dönmeyi deneyebilir.' :
-          'Bir sonraki okumada yanlış cevaplardan birini seçip doğrusunu metindeki bir ipucuyla birlikte bulabilirsiniz.';
-      const bridge = !isFiniteNumber(academicPercent) ? '' : latest.percent >= academicPercent + 15 ?
-        'Kitap sorularında iyi giden yöntemi ders sorularında da deneyebilirsiniz: önce soruyu kendi sözleriyle anlatsın, sonra yanıtını gerekçelendirsin.' :
-        latest.percent <= academicPercent - 15 ?
-          'Bu hafta ders tekrarının yanı sıra kısa bir okuma bölümü seçip metne bakarak bir soruya cevap vermesini isteyebilirsiniz.' : '';
       return Array.from({ length: Math.ceil(exams.length / 12) }, (_, index) => {
         const group = exams.slice(index * 12, (index + 1) * 12);
         const last = (index + 1) * 12 >= exams.length;
-        return `<section data-book-section><h3 class="report-section-title">Kitap Gelişimi${exams.length > 12 ? ` · ${index + 1}` : ''}</h3>
+        return `<section data-book-section class="book-report-section"><div class="book-section-heading"><span class="book-kicker">OKUMA YOLCULUĞU</span><h3 class="report-section-title">Kitap gelişimi${exams.length > 12 ? ` · ${index + 1}` : ''}</h3><p>Öğrenci başarısı, sınıf ortalaması ve zaman içindeki değişim</p></div>
           ${bookProgressChart(group, studentId)}<div class="book-report-table"><table class="report-table"><thead><tr><th>Kitap / Tarih</th><th>Soru</th><th>D</th><th>Y</th><th>B</th><th>Başarı</th></tr></thead><tbody>
           ${group.map((exam, i) => {
-            const t = exam.results[studentId].total;
-            return `<tr><td><strong>${i + 1}. ${escapeHtml(exam.name)}</strong><br><small>${formatDate(exam.date)}</small></td><td>${t.questionCount}</td><td>${t.d}</td><td>${t.y}</td><td>${t.b}</td><td>${formatPercent(t.percent)}</td></tr>`;
+            const t = bookResult(exam, studentId).total;
+            const stats = bookClassStats(exam), rank = stats.rankFor(studentId);
+            return `<tr><td><strong>${i + 1 + index * 12}. ${escapeHtml(exam.name)}</strong><br><small>${formatDate(exam.date)}${stats.count > 1 ? ` · Sınıf ort. ${formatPercent(stats.average)} · Sıra ${rank}/${stats.count}` : ''}</small></td><td>${t.questionCount}</td><td>${t.d}</td><td>${t.y}</td><td>${t.b}</td><td><strong>${formatPercent(t.percent)}</strong></td></tr>`;
           }).join('')}</tbody></table></div>
-          ${last ? `<div class="book-report-feedback"><h4>${isFiniteNumber(academicPercent) ? 'Akademik ve Okuma Dönütü' : 'Okuma Dönütü'}</h4>
-          <p>${isFiniteNumber(academicPercent) ? `Seçili akademik sınavlarda başarı ${formatPercent(academicPercent)}, son kitap değerlendirmesinde ${formatPercent(latest.percent)}. İki sonuç ayrı hesaplandı. ` : `Son kitapta başarı ${formatPercent(latest.percent)}. `}${trend} ${bridge || focus}</p></div>` : ''}
+          ${last ? bookFeedback(exams, studentId, academicPercent) : ''}
         </section>`;
       }).join('');
     }
@@ -5458,10 +5614,11 @@
       if (students.some(student => student.id === previous)) filter.value = previous;
       const exams = bookHistory(filter.value);
       history.innerHTML = exams.length ? bookProgressChart(exams.slice(-12), filter.value) + exams.slice().reverse().map(exam => {
-        const result = exam.results[filter.value].total;
-        return `<div class="exam-row"><div><h4>${escapeHtml(exam.name)}</h4><p>${formatDate(exam.date)} · ${result.d} doğru / ${result.y} yanlış / ${result.b} boş · ${formatPercent(result.percent)}${exam.includeInAcademic ? ' · Karneye dahil' : ''}</p></div>
+        const result = bookResult(exam, filter.value).total;
+        const stats = bookClassStats(exam), rank = stats.rankFor(filter.value);
+        return `<div class="exam-row"><div><h4>${escapeHtml(exam.name)}</h4><p>${formatDate(exam.date)} · ${result.d} doğru / ${result.y} yanlış / ${result.b} boş · ${formatPercent(result.percent)}${stats.count > 1 ? ` · Sınıf ort. ${formatPercent(stats.average)} · Sıra ${rank}/${stats.count}` : ''}${exam.includeInAcademic ? ' · Karneye dahil' : ''}</p></div>
           <div class="actions"><button class="ghost-btn" type="button" data-book-edit="${escapeHtml(exam.id)}">Düzenle</button>
-          <button class="ghost-btn" type="button" data-book-share="${escapeHtml(exam.id)}">Veliyle Paylaş</button>
+          <button class="ghost-btn" type="button" data-book-share="${escapeHtml(exam.id)}" data-book-student="${escapeHtml(filter.value)}">Veliyle Paylaş</button>
           <button class="danger-btn" type="button" data-book-delete="${escapeHtml(exam.id)}">Sil</button></div></div>`;
       }).join('') : `<div class="empty">${students.length ? 'Bu öğrencinin kitap değerlendirmesi yok.' : 'Bu sınıfta öğrenci yok.'}</div>`;
     }
@@ -7881,7 +8038,9 @@
       const books = mode === 'academic' ? [] : bookHistory(student.id, mode === 'combined');
       if (mode === 'books' || !exams.length) {
         if (!books.length) return `<div class="empty">${escapeHtml(fullName(student))}: ${mode === 'academic' ? 'seçili sınavlarda kayıtlı sonuç yok.' : 'bu karneye eklenebilecek kitap sonucu yok.'}</div>`;
-        return `<div class="report-header"><div><h2>${escapeHtml(fullName(student))}</h2><p>Kitap Gelişim Karnesi · ${escapeHtml(activeClass()?.name || '')}</p></div><div class="report-photo">${avatarHtml(student)}</div></div>
+        const latest = books.at(-1), latestResult = bookResult(latest, student.id).total, latestStats = bookClassStats(latest);
+        return `<header class="book-report-cover"><div class="book-cover-copy"><span class="book-kicker">OKUMA KURDU KARNESİ</span><h2>${escapeHtml(fullName(student))}</h2><p>${escapeHtml(activeClass()?.name || '')} · ${escapeHtml(state.teacher?.schoolName || '')} · ${formatDate(latest.date)}</p><strong>${escapeHtml(latest.name)}</strong></div><div class="report-photo book-cover-photo">${avatarHtml(student)}</div></header>
+          <div class="book-cover-stats"><div><span>Son kitap başarısı</span><strong>${formatPercent(latestResult.percent)}</strong></div><div><span>Sınıf ortalaması</span><strong>${formatPercent(latestStats.count > 1 ? latestStats.average : null)}</strong></div><div><span>Sınıf sırası</span><strong>${latestStats.count > 1 && latestStats.rankFor(student.id) ? `${latestStats.rankFor(student.id)} / ${latestStats.count}` : 'Veri bekleniyor'}</strong></div></div>
           ${bookReportSections(books, student.id)}${reportFooterHtml()}`;
       }
 
@@ -8406,9 +8565,18 @@
         doc.close();
         await waitForNextFrame();
         const target = doc.querySelector("#reportCard");
+        const contentHeight = Math.ceil(Math.max(
+          target.scrollHeight,
+          target.getBoundingClientRect().height
+        ));
+        iframe.style.height = `${Math.max(contentHeight + 80, 1000)}px`;
+        await waitForNextFrame();
         await waitForExportImages(doc.body);
         return await html2canvas(target, {
           scale: Math.min(2, window.devicePixelRatio || 2),
+          height: contentHeight,
+          windowHeight: Math.max(contentHeight + 80, 1000),
+          scrollY: 0,
           backgroundColor: "#fffdfa",
           allowTaint: false,
           useCORS: false,
@@ -8455,6 +8623,7 @@
         toast("Görsel dışa aktarma kütüphanesi yüklenemedi.");
         return;
       }
+      if (!beginReportExport()) return;
       try {
         const mime = type === "jpeg" ? "image/jpeg" : "image/png";
         const targets = reportExportTargets();
@@ -8469,6 +8638,8 @@
       } catch (error) {
         console.error(error);
         toast("Karne görseli kaydedilemedi. Sayfayı yenileyip tekrar deneyin.");
+      } finally {
+        endReportExport();
       }
     }
 
@@ -8478,33 +8649,35 @@
         toast('Veliye göndermek için tek bir öğrenci seçin.');
         return;
       }
-      if (!window.html2canvas) {
-        toast("Paylaşım için görsel dışa aktarma kütüphanesi yüklenemedi.");
+      if (!window.html2canvas || !window.jspdf) {
+        toast("Çok sayfalı WhatsApp paylaşımı için PDF aracı yüklenemedi.");
         return;
       }
+      if (!beginReportExport()) return;
       try {
         buildReport();
-        const canvas = await renderReportCanvas();
-        const blob = await canvasToBlob(canvas, "image/png", .94);
-        const fileName = `karne-${safeFileName(selectedReportName())}.png`;
+        const pdf = await createReportPdf(reportExportTargets());
+        const blob = pdf.output("blob");
+        const fileName = `karne-${safeFileName(selectedReportName())}.pdf`;
         const student = selectedReportStudentForShare();
         const phone = preferredParentPhone(student);
         const text = whatsappShareText(student);
-        const file = new File([blob], fileName, { type: "image/png" });
+        const file = new File([blob], fileName, { type: "application/pdf" });
 
         if (navigator.canShare?.({ files: [file] }) && navigator.share) {
-          await navigator.share({ title: "Öğretmen Ajandası Karne", text, files: [file] });
-          toast("Karne WhatsApp paylaşımı için hazırlandı.");
+          await navigator.share({ title: selectedReportName(), text, files: [file] });
+          toast("Çok sayfalı karne PDF olarak paylaşım menüsüne hazırlandı.");
           return;
         }
 
-        const copied = await copyImageToClipboard(blob);
         downloadBlob(blob, fileName);
-        openWhatsapp(phone, copied ? `${text}\n\nKarne görseli panoya kopyalandı; WhatsApp görüşmesine yapıştırabilirsiniz.` : `${text}\n\nKarne görseli indirildi; WhatsApp görüşmesine dosya olarak ekleyebilirsiniz.`);
-        toast(copied ? "Karne panoya kopyalandı ve WhatsApp açıldı." : "Karne indirildi ve WhatsApp açıldı.");
+        openWhatsapp(phone, `${text}\n\nKarne, okunaklı çok sayfalı PDF olarak indirildi. WhatsApp görüşmesine belge olarak ekleyebilirsiniz.`);
+        toast("Karne çok sayfalı PDF olarak indirildi; WhatsApp açıldı.");
       } catch (error) {
         console.error(error);
-        toast("WhatsApp paylaşımı hazırlanamadı. PNG olarak kaydedip elle gönderebilirsiniz.");
+        toast("WhatsApp paylaşımı hazırlanamadı. Karnenizi PDF veya JPEG olarak kaydedip elle gönderebilirsiniz.");
+      } finally {
+        endReportExport();
       }
     }
 
@@ -8535,6 +8708,27 @@
       link.download = fileName;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function beginReportExport() {
+      if (reportExportInProgress) {
+        toast("Karne aktarımı sürüyor.");
+        return false;
+      }
+      reportExportInProgress = true;
+      [els.downloadPdfBtn, els.downloadPngBtn, els.downloadJpegBtn, els.shareWhatsappBtn].forEach(button => {
+        button.disabled = true;
+        button.setAttribute("aria-busy", "true");
+      });
+      return true;
+    }
+
+    function endReportExport() {
+      reportExportInProgress = false;
+      [els.downloadPdfBtn, els.downloadPngBtn, els.downloadJpegBtn, els.shareWhatsappBtn].forEach(button => {
+        button.disabled = false;
+        button.removeAttribute("aria-busy");
+      });
     }
 
     function analysisWorkbookRows() {
@@ -8604,25 +8798,33 @@
         toast("PDF dışa aktarma kütüphanesi yüklenemedi.");
         return;
       }
+      if (!beginReportExport()) return;
       try {
-        const { jsPDF } = window.jspdf;
-        const pdf = new jsPDF({orientation: 'p', unit: 'mm', format: 'a4', compress: true});
-        const pageWidth = pdf.internal.pageSize.getWidth();
-        const pageHeight = pdf.internal.pageSize.getHeight();
-        let firstPage = true;
-        for (const target of reportExportTargets()) {
-          const canvas = await renderReportCanvas(target);
-          const scale = Math.min((pageWidth - 16) / canvas.width, (pageHeight - 16) / canvas.height);
-          const width = canvas.width * scale;
-          if (!firstPage) pdf.addPage();
-          firstPage = false;
-          pdf.addImage(canvas.toDataURL('image/jpeg', .94), 'JPEG', (pageWidth - width) / 2, 8, width, canvas.height * scale);
-        }
+        const pdf = await createReportPdf(reportExportTargets());
         pdf.save(`karne-${safeFileName(selectedReportName())}.pdf`);
       } catch (error) {
         console.error(error);
         toast("PDF kaydedilemedi. Sayfayı yenileyip tekrar deneyin.");
+      } finally {
+        endReportExport();
       }
+    }
+
+    async function createReportPdf(targets) {
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({orientation: 'p', unit: 'mm', format: 'a4', compress: true});
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const margin = 8;
+      for (const [index, target] of targets.entries()) {
+        const canvas = await renderReportCanvas(target);
+        const scale = Math.min((pageWidth - margin * 2) / canvas.width, (pageHeight - margin * 2) / canvas.height);
+        const width = canvas.width * scale;
+        const height = canvas.height * scale;
+        if (index) pdf.addPage();
+        pdf.addImage(canvas.toDataURL('image/jpeg', .96), 'JPEG', (pageWidth - width) / 2, (pageHeight - height) / 2, width, height);
+      }
+      return pdf;
     }
 
     function reportExportTargets() {

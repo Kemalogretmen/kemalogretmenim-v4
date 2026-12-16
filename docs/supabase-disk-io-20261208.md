@@ -58,6 +58,8 @@ Bu testler Disk IO'nun belirli oranda düşeceğini kanıtlamaz. Gerçek kullan�
 
 ## Web yayını
 
-Web düzeltmesi mevcut canlı `b3081e0` sürümüyle karşılaştırılan ayrı yayın kopyasında hazırlandı. Dört JS dosyasının farkları yalnız bu görevdeki düzeltmelerden oluşuyor; 13 HTML dosyasında yalnız önbellek sürümleri yenilendi. Çalışma alanındaki diğer bekleyen dosyalar topluca gönderilmeyecek; mevcut canlı oyunlar, ajanda ve APK dosyaları korunacak. Yayın tamamlanınca bu bölüm sonuçla güncellenecek.
+Web düzeltmesi mevcut canlı `b3081e0` sürümüyle karşılaştırılan ayrı yayın kopyasında hazırlandı. Dört JS dosyasının farkları yalnız bu görevdeki düzeltmelerden oluşuyor; 13 HTML dosyasında yalnız önbellek sürümleri yenilendi. Çalışma alanındaki diğer bekleyen dosyalar topluca gönderilmeyecek; mevcut canlı oyunlar, ajanda ve APK dosyaları korunacak. 8 Aralık 2026 02.11 yayınında `81f2846c4998d9f3fce0dcdc67516c94aeebf944` canlıya alındı. Netlify yayını `6b173d0d8afb2eb5e2a04ef6` için Published sonucu görüldü (13 saniye). Canlı veli bağlantısı Opera'da açıldı; balıklar, yalnız kendi çocuğunun puanı ve Balığımı tasarla düğmesi görüldü. Dört JS dosyasının SHA-256 özeti yayın kopyasıyla birebir eşleşti. HTML dosyalarında Netlify Pretty URLs dönüşümü bulundu; bu nedenle bağlantı yolu sadeleştirmesi ve öznitelik sırası hesaba katılarak DOM karşılaştırması yapıldı; 13/13 HTML sayfası eşleşti. Böylece 17/17 genel dosya doğrulandı.
 
-Netlify incelemesinde 64,5 kredi kaldı; dönem 21 Kasım–20 Aralık, yenilenme 21 Aralık 2026. Tek üretim yayını için önceki 15 kredi maliyeti esas alınır; ek paket/ücret satın alınmaz.
+Netlify yayın öncesi incelemesinde 64,5 kredi kaldı; dönem 21 Kasım–20 Aralık, yenilenme 21 Aralık 2026. Tek üretim yayını için önceki 15 kredi maliyeti esas alınır; ek paket/ücret satın alınmaz.
+
+Yayın sonrası fatura ekranı tüketimin birkaç dakika gecikmeli yansıdığını belirtiyordu. 64,5 değeri yeni yayının düşümü henüz görünmeden okunmuştur; kalan kesin kredi olarak yorumlanmamalıdır. Bu çalışma sırasında yalnız bir üretim yayını yapıldı.

@@ -670,6 +670,66 @@ test('reportExportTargets also splits exam rows and chart chunks independently w
     Array.from({length:21}, (_, index) => `Exam chunk-${index + 1}`));
 });
 
+test('WhatsApp shares the paginated comparison report as one multipage PDF instead of a tiny full-length image', async () => {
+  const h = agendaAnalysis();
+  h.run(`state.exams = Array.from({length:3},(_,index)=>analysisExam(
+    'share-'+index, '2026-10-'+String(index+1).padStart(2,'0'), {s1:analysisScore(8+index,2-index)}
+  )); renderReportSelectors(); updateSubjectPicker(); els.reportType.value='comparison'; els.reportStudent.value='s1'; buildReport();
+  window.sharedReportFiles=[]; window.mockPdfPageCount=0;
+  class MockPdf {
+    constructor(){this.internal={pageSize:{getWidth:()=>210,getHeight:()=>297}};window.mockPdfPageCount=1;}
+    addPage(){window.mockPdfPageCount++;}
+    addImage(){}
+    output(){return {type:'application/pdf',size:1200};}
+  }
+  window.jspdf={jsPDF:MockPdf}; window.html2canvas=()=>{};
+  renderReportCanvas=async()=>({width:2000,height:800,toDataURL:()=> 'data:image/jpeg;base64,report'});
+  File=class {constructor(parts,name,options){this.name=name;this.type=options.type;this.size=parts[0].size;}};
+  navigator={canShare:({files})=>files.length===1&&files[0].type==='application/pdf',share:async({files})=>window.sharedReportFiles=files};
+  copyImageToClipboard=async()=>{throw new Error('A long report must not be copied as one raster image');};
+  toast=message=>window.shareToast=message;`);
+  const targetPages = h.run('reportExportTargets().length');
+  const firstShare = h.run('shareReportWhatsapp()');
+  const duplicateShare = h.run('shareReportWhatsapp()');
+  await Promise.all([firstShare, duplicateShare]);
+  assert.ok(targetPages > 1, 'the comparison report is already divided into readable export pages');
+  assert.equal(h.run('window.mockPdfPageCount'), targetPages);
+  assert.equal(h.run('window.sharedReportFiles.length'), 1);
+  assert.equal(h.run('window.sharedReportFiles[0].type'), 'application/pdf');
+  assert.match(h.run('window.sharedReportFiles[0].name'), /\.pdf$/);
+  assert.match(h.run('window.shareToast'), /PDF/);
+
+  h.run(`window.downloadedReport=null;window.whatsappReport=null;
+    navigator.canShare=()=>false;
+    downloadBlob=(blob,name)=>window.downloadedReport={blob,name};
+    openWhatsapp=(phone,text)=>window.whatsappReport={phone,text};`);
+  await h.run('shareReportWhatsapp()');
+  assert.match(h.run('window.downloadedReport.name'), /\.pdf$/);
+  assert.match(h.run('window.whatsappReport.text'), /çok sayfalı PDF/);
+  assert.equal(h.run('window.sharedReportFiles.length'), 1, 'the desktop fallback downloads the PDF instead of copying one image');
+});
+
+test('rapid repeated PDF export saves one file and locks the report actions while rendering', async () => {
+  const h = agendaAnalysis();
+  h.run(`els.reportStudent.value='s1'; els.reportType.value='academic'; buildReport();
+    window.mockPdfSaveCount=0; window.mockPdfInstances=0;
+    class MockPdf {
+      constructor(){window.mockPdfInstances++;this.internal={pageSize:{getWidth:()=>210,getHeight:()=>297}};}
+      addPage(){}
+      addImage(){}
+      save(){window.mockPdfSaveCount++;}
+    }
+    window.jspdf={jsPDF:MockPdf}; window.html2canvas=()=>{};
+    renderReportCanvas=async()=>({width:2000,height:800,toDataURL:()=> 'data:image/jpeg;base64,report'});`);
+  const firstExport = h.run('downloadPdf()');
+  assert.equal(h.$('#downloadPdfBtn').disabled, true);
+  const duplicateExport = h.run('downloadPdf()');
+  await Promise.all([firstExport, duplicateExport]);
+  assert.equal(h.run('window.mockPdfInstances'), 1);
+  assert.equal(h.run('window.mockPdfSaveCount'), 1);
+  assert.equal(h.$('#downloadPdfBtn').disabled, false);
+});
+
 test('reportExportTargets contains no pupil names or school numbers after details are hidden', () => {
   const h = agendaAnalysis();
   pupilReport(h, 41);

@@ -76,6 +76,35 @@ const origin = 'http://agenda.test';
         const pending = page.waitForEvent('download');
         await page.locator('#downloadPdfBtn').click();
         await (await pending).saveAs(path.join(folder, 'comparison.pdf'));
+
+        const exportPageCount = await page.evaluate(() => reportExportTargets().length);
+        assert.ok(exportPageCount > 1, 'a long comparison should be divided into shareable pages');
+        await page.evaluate(() => {
+          Object.defineProperty(navigator, 'canShare', {
+            configurable: true,
+            value: ({ files }) => files?.length === 1 && files[0].type === 'application/pdf'
+          });
+          Object.defineProperty(navigator, 'share', {
+            configurable: true,
+            value: async ({ files }) => {
+              const file = files[0];
+              const bytes = new Uint8Array(await file.arrayBuffer());
+              window.__agendaShareProbe = {
+                fileName: file.name,
+                type: file.type,
+                size: file.size,
+                header: new TextDecoder().decode(bytes.slice(0, 5))
+              };
+            }
+          });
+        });
+        await page.locator('#shareWhatsappBtn').click();
+        await page.waitForFunction(() => Boolean(window.__agendaShareProbe));
+        const shared = await page.evaluate(() => window.__agendaShareProbe);
+        assert.equal(shared.type, 'application/pdf');
+        assert.equal(shared.header, '%PDF-');
+        assert.ok(shared.size > 10000, 'the shared PDF contains the rendered report pages');
+        assert.match(shared.fileName, /\.pdf$/);
       }
       await page.locator('#reportSubjectDetails').uncheck();
       assert.equal(await report.locator('.subject-matrix').count(), 0);

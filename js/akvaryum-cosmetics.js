@@ -16,7 +16,25 @@
     puffer:{x:.80,y:.29,tilt:-5,eye:[.865,.416,.065,.08],body:[.53,.53,.27,.30]},
     piriltop:{x:.75,y:.25,tilt:-5,eye:[.77,.45,.08,.11],body:[.49,.53,.23,.28]},
     blobfish:{x:.67,y:.22,tilt:-3,eye:[.66,.44,.075,.09],body:[.43,.56,.25,.27]},
-    cloudlet:{x:.73,y:.25,tilt:-6,eye:[.80,.45,.08,.10],body:[.49,.54,.24,.28]}
+    cloudlet:{x:.73,y:.25,tilt:-6,eye:[.80,.45,.08,.10],body:[.49,.54,.24,.28]},
+    neon:{x:.82,y:.28,tilt:-7,eye:[.84,.43,.045,.065],body:[.56,.51,.28,.22]},
+    cardinal:{x:.82,y:.28,tilt:-7,eye:[.84,.43,.045,.065],body:[.56,.51,.28,.22]},
+    anthias:{x:.80,y:.29,tilt:-8,eye:[.84,.44,.05,.07],body:[.55,.51,.29,.27]},
+    goby:{x:.80,y:.30,tilt:-7,eye:[.84,.43,.05,.07],body:[.55,.51,.27,.25]},
+    blenny:{x:.82,y:.29,tilt:-7,eye:[.85,.43,.05,.07],body:[.56,.51,.28,.25]},
+    wrasse:{x:.82,y:.27,tilt:-7,eye:[.85,.43,.05,.07],body:[.55,.50,.30,.27]},
+    moorish:{x:.79,y:.27,tilt:-8,eye:[.82,.43,.045,.065],body:[.55,.50,.27,.28]},
+    rabbit:{x:.80,y:.27,tilt:-8,eye:[.83,.43,.05,.07],body:[.55,.51,.28,.27]},
+    flame:{x:.80,y:.28,tilt:-8,eye:[.84,.43,.05,.07],body:[.55,.51,.28,.27]},
+    boxfish:{x:.80,y:.27,tilt:-7,eye:[.83,.43,.05,.07],body:[.56,.52,.27,.28]},
+    bannerfish:{x:.80,y:.25,tilt:-8,eye:[.83,.43,.05,.07],body:[.55,.51,.27,.28]},
+    batfish:{x:.79,y:.25,tilt:-8,eye:[.83,.43,.05,.07],body:[.55,.51,.27,.29]},
+    cuttlefish:{x:.77,y:.25,tilt:-7,eye:[.81,.43,.05,.07],body:[.53,.51,.27,.28]},
+    swordfish:{x:.76,y:.24,tilt:-8,eye:[.79,.43,.045,.065],body:[.52,.51,.26,.24]},
+    hammerhead:{x:.77,y:.25,tilt:-7,eye:[.76,.44,.055,.07],body:[.52,.52,.27,.24]},
+    catfish:{x:.80,y:.28,tilt:-7,eye:[.84,.43,.05,.07],body:[.55,.51,.28,.26]},
+    megalodon:{x:.76,y:.25,tilt:-7,eye:[.78,.43,.05,.07],body:[.52,.51,.28,.24]},
+    odin:{x:.28,y:.26,tilt:5,eye:[.29,.50,.09,.11],body:[.54,.56,.24,.25]}
   };
   const ACCESSORIES=[
     {id:'none',name:'Aksesuarsız',collection:'basic'},
@@ -30,7 +48,15 @@
     {id:'coralbow',name:'Mercan fiyonk',collection:'basic'},
     {id:'coralclip',name:'Mercan tokası',collection:'basic'},
     {id:'pearlcrown',name:'İnci tacı',collection:'together'},
-    {id:'mooncrown',name:'Ay ışığı tacı',collection:'together'}
+    {id:'mooncrown',name:'Ay ışığı tacı',collection:'together'},
+    {id:'seaglass',name:'Deniz camı tokası',collection:'basic'},
+    {id:'bubblebeads',name:'Minik inci dizisi',collection:'basic'},
+    {id:'kelpcrown',name:'Yosun tacı',collection:'basic'},
+    {id:'sunclip',name:'Güneş kabuğu tokası',collection:'basic'},
+    {id:'coralcrown',name:'Mercan tacı',collection:'together'},
+    {id:'starglow',name:'Işıltılı yıldız tokası',collection:'together'},
+    {id:'waveband',name:'Lagün dalgası bandı',collection:'basic'},
+    {id:'rainbowbow',name:'Gökkuşağı fiyonk',collection:'together'}
   ];
   const PALETTES=[
     {id:'original',name:'Özgün renk',swatch:'#b6d5cf'},
@@ -39,7 +65,14 @@
     {id:'pearl',name:'Sedef',swatch:'#b6b9cc'},
     {id:'rose',name:'Gül mercanı',swatch:'#d8a6b2'},
     {id:'mint',name:'Deniz nanesi',swatch:'#9bc9b3'},
-    {id:'violet',name:'Lavanta ışığı',swatch:'#b5a4d4'}
+    {id:'violet',name:'Lavanta ışığı',swatch:'#b5a4d4'},
+    {id:'sapphire',name:'Safir akıntısı',swatch:'#719be0'},
+    {id:'coral',name:'Mercan pembesi',swatch:'#ed8f83'},
+    {id:'amber',name:'Kehribar parıltısı',swatch:'#e1ba60'},
+    {id:'lagoon',name:'Turkuaz lagün',swatch:'#55c5bd'},
+    {id:'lilac',name:'Leylak köpüğü',swatch:'#cc9bdc'},
+    {id:'emerald',name:'Zümrüt resif',swatch:'#71b57a'},
+    {id:'berry',name:'Böğürtlen mercanı',swatch:'#cb78a4'}
   ];
   const SHAPES={
     beanie:'<path d="M20 48Q18 15 50 13Q82 15 80 48Z" fill="url(#green)" stroke="#567b75" stroke-width="2"/><path d="M28 40Q29 22 40 20M43 40V18M57 40V18M72 40Q71 22 62 20" fill="none" stroke="#d0dfcc" stroke-width="2"/><rect x="17" y="40" width="66" height="17" rx="7" fill="#8bb7a5" stroke="#567b75" stroke-width="2"/><circle cx="50" cy="12" r="8" fill="#bdcdb6"/>',
@@ -52,18 +85,26 @@
     leaf:'<path d="M28 58Q13 20 72 12Q85 47 28 58Z" fill="url(#green)" stroke="#527766" stroke-width="2"/><path d="M27 60L66 20M36 48L34 32M45 39L62 38" fill="none" stroke="#c0c9a0" stroke-width="2" stroke-linecap="round"/>',
     shell:'<path d="M23 46Q6 21 28 15Q39 1 50 13Q65 1 74 17Q97 25 77 47L57 62H43Z" fill="url(#shell)" stroke="#aa967b" stroke-width="2"/><path d="M27 22L46 53M50 17V54M73 23L54 53M38 19L48 53M62 19L52 53" stroke="#bba98b" stroke-width="1.5" fill="none"/><ellipse cx="50" cy="55" rx="11" ry="8" fill="url(#cloth)"/>',
     star:'<path d="M50 7L61 29L87 31L68 48L72 72L50 60L28 72L32 48L13 31L39 29Z" fill="url(#sand)" stroke="#b99469" stroke-width="2.2" stroke-linejoin="round"/><g fill="#ecd7ae"><circle cx="50" cy="38" r="4"/><circle cx="49" cy="24" r="2"/><circle cx="34" cy="36" r="2"/><circle cx="65" cy="36" r="2"/><circle cx="39" cy="54" r="2"/><circle cx="61" cy="54" r="2"/></g>',
-    ribbon:'<path d="M45 35Q18 5 13 24L18 56Q25 68 45 46M55 35Q82 5 87 24L82 56Q75 68 55 46" fill="url(#blue)" stroke="#547784" stroke-width="2"/><path d="M43 45L32 69L45 64L50 49L57 67L68 70L57 44" fill="#7198a3"/><path d="M43 30Q50 26 57 30L58 48Q50 53 42 48Z" fill="#adc5c7" stroke="#6e929c" stroke-width="2"/>'
+    ribbon:'<path d="M45 35Q18 5 13 24L18 56Q25 68 45 46M55 35Q82 5 87 24L82 56Q75 68 55 46" fill="url(#blue)" stroke="#547784" stroke-width="2"/><path d="M43 45L32 69L45 64L50 49L57 67L68 70L57 44" fill="#7198a3"/><path d="M43 30Q50 26 57 30L58 48Q50 53 42 48Z" fill="#adc5c7" stroke="#6e929c" stroke-width="2"/>' ,
+    seaglass:'<path d="M31 20Q48 8 68 18L75 42Q60 58 38 52Q24 42 31 20Z" fill="#8dd2c8" stroke="#477e7d" stroke-width="3"/><path d="M37 23Q48 16 62 23L66 38Q53 48 40 42Z" fill="#d7f4dc" opacity=".72"/><path d="M29 49Q46 56 69 49" fill="none" stroke="#c9ad70" stroke-width="5" stroke-linecap="round"/>',
+    bubblebeads:'<path d="M20 48Q50 59 80 47" fill="none" stroke="#8dbab9" stroke-width="5" stroke-linecap="round"/><g fill="url(#cloth)" stroke="#829e9e" stroke-width="2"><circle cx="25" cy="43" r="8"/><circle cx="38" cy="48" r="7"/><circle cx="51" cy="49" r="8"/><circle cx="64" cy="47" r="7"/><circle cx="76" cy="42" r="8"/></g><g fill="#fff"><circle cx="23" cy="40" r="2"/><circle cx="49" cy="46" r="2"/><circle cx="74" cy="39" r="2"/></g>',
+    kelpcrown:'<path d="M19 54Q12 26 29 18Q24 39 38 45Q31 22 46 10Q43 34 54 44Q51 21 70 15Q63 37 78 50Q50 63 19 54Z" fill="url(#green)" stroke="#557b68" stroke-width="2"/><path d="M22 51Q50 57 75 49" fill="none" stroke="#d4dfb4" stroke-width="3"/>',
+    sunclip:'<path d="M50 9L57 28L77 19L68 38L89 44L68 51L78 71L57 61L50 81L43 61L22 71L32 51L11 44L32 38L22 19L43 28Z" fill="url(#sand)" stroke="#aa8651" stroke-width="2"/><circle cx="50" cy="44" r="13" fill="#f5d783" stroke="#bc9560" stroke-width="2"/><circle cx="46" cy="40" r="4" fill="#fff0bf"/>',
+    coralcrown:'<path d="M18 57V34L31 44V22L43 39V13L52 38L65 19V42L82 29V57Q50 68 18 57Z" fill="#e98e83" stroke="#a95f63" stroke-width="3" stroke-linejoin="round"/><path d="M24 55Q50 62 76 55" fill="none" stroke="#ffe1c3" stroke-width="4"/><circle cx="32" cy="33" r="4" fill="#f5d79e"/><circle cx="64" cy="31" r="4" fill="#f5d79e"/>',
+    starglow:'<path d="M50 10L60 34L86 36L66 52L72 77L50 63L28 77L34 52L14 36L40 34Z" fill="#f6e3a0" stroke="#bd9d5f" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="46" r="8" fill="#fff9d8"/><path d="M50 30V21M34 43L27 40M66 43L73 40" stroke="#fff7cf" stroke-width="3" stroke-linecap="round"/>',
+    waveband:'<path d="M18 45Q31 22 50 43T82 40L79 56Q62 64 48 52T21 59Z" fill="url(#blue)" stroke="#547784" stroke-width="2"/><path d="M22 46Q35 30 50 47T78 43" fill="none" stroke="#e4f3e9" stroke-width="4" stroke-linecap="round"/>',
+    rainbowbow:'<path d="M43 35Q18 7 13 24L18 55Q25 66 43 46M57 35Q82 7 87 24L82 55Q75 66 57 46" fill="url(#rainbow)" stroke="#91728d" stroke-width="2"/><path d="M44 45L34 68L47 62L50 48L57 66L68 68L56 44" fill="#e5a7b4"/><circle cx="50" cy="39" r="9" fill="#fff2c6" stroke="#ae8b77" stroke-width="2"/>'
   };
   function svg(id){
     if(!Object.hasOwn(SHAPES,id))return '';
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 80" aria-hidden="true"><defs><linearGradient id="cloth" x2=".6" y2="1"><stop stop-color="#fffdf2"/><stop offset="1" stop-color="#b9cac9"/></linearGradient><radialGradient id="petal"><stop stop-color="#edc5c6"/><stop offset="1" stop-color="#c88f9e"/></radialGradient><linearGradient id="green" x2="1" y2="1"><stop stop-color="#adc09b"/><stop offset="1" stop-color="#5f927b"/></linearGradient><linearGradient id="shell" x2=".6" y2="1"><stop stop-color="#f4e8cc"/><stop offset="1" stop-color="#c5a98c"/></linearGradient><linearGradient id="sand" x2=".5" y2="1"><stop stop-color="#efd6a0"/><stop offset="1" stop-color="#c9a477"/></linearGradient><linearGradient id="blue" x2=".7" y2="1"><stop stop-color="#b5d3d6"/><stop offset="1" stop-color="#658b9c"/></linearGradient></defs>'+SHAPES[id]+'</svg>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 80" aria-hidden="true"><defs><linearGradient id="cloth" x2=".6" y2="1"><stop stop-color="#fffdf2"/><stop offset="1" stop-color="#b9cac9"/></linearGradient><radialGradient id="petal"><stop stop-color="#edc5c6"/><stop offset="1" stop-color="#c88f9e"/></radialGradient><linearGradient id="green" x2="1" y2="1"><stop stop-color="#adc09b"/><stop offset="1" stop-color="#5f927b"/></linearGradient><linearGradient id="shell" x2=".6" y2="1"><stop stop-color="#f4e8cc"/><stop offset="1" stop-color="#c5a98c"/></linearGradient><linearGradient id="sand" x2=".5" y2="1"><stop stop-color="#efd6a0"/><stop offset="1" stop-color="#c9a477"/></linearGradient><linearGradient id="blue" x2=".7" y2="1"><stop stop-color="#b5d3d6"/><stop offset="1" stop-color="#658b9c"/></linearGradient><linearGradient id="rainbow" x2=".9" y2="1"><stop stop-color="#f49a9a"/><stop offset=".28" stop-color="#f3d17c"/><stop offset=".52" stop-color="#9acb9c"/><stop offset=".76" stop-color="#87bde0"/><stop offset="1" stop-color="#c8a0d8"/></linearGradient></defs>'+SHAPES[id]+'</svg>';
   }
   // Resource URLs are generated solely from the static catalog, never from saved input.
   const urls=new Map();
   function accessoryURL(id){if(!Object.hasOwn(SHAPES,id))return '';if(!urls.has(id))urls.set(id,'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg(id)));return urls.get(id);}
   function placement(species,id){
     if(!Object.hasOwn(PROFILES,species)||!ACCESSORIES.some(a=>a.id===id)||id==='none')return null;
-    const p=PROFILES[species],width=id==='sailor'?.22:id==='beanie'?.20:['ribbon','coralbow','pearlcrown','mooncrown'].includes(id)?.18:.14;
+    const p=PROFILES[species],width=id==='sailor'?.22:id==='beanie'?.20:['ribbon','coralbow','pearlcrown','mooncrown','kelpcrown','coralcrown','rainbowbow'].includes(id)?.18:['bubblebeads','waveband'].includes(id)?.20:.15;
     return {x:p.x,y:p.y,tilt:p.tilt,width};
   }
   function normalize(raw,species){
@@ -78,7 +119,7 @@
   // The source and dimensions are unchanged, so articulated pieces still meet exactly.
   function tintPixels(pixels,width,height,species,palette){
     if(!Object.hasOwn(PROFILES,species)||!PALETTES.some(p=>p.id===palette))return pixels;
-    const p=PROFILES[species],color={warm:[220,164,110],cool:[91,160,178],pearl:[180,174,200],rose:[207,138,166],mint:[112,185,153],violet:[161,137,204]}[palette];
+    const p=PROFILES[species],color={warm:[220,164,110],cool:[91,160,178],pearl:[180,174,200],rose:[207,138,166],mint:[112,185,153],violet:[161,137,204],sapphire:[92,126,218],coral:[225,112,101],amber:[210,159,55],lagoon:[54,174,169],lilac:[188,128,203],emerald:[80,156,83],berry:[184,75,134]}[palette];
     if(!p||!color)return pixels;
     const [cx,cy,rx,ry]=p.body,[ex,ey,erx,ery]=p.eye;
     for(let y=0;y<height;y++)for(let x=0;x<width;x++){
