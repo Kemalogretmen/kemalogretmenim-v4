@@ -2,7 +2,7 @@
   'use strict';
   if (window.kemalUserAuth) return;
 
-  var SUPABASE_SRC = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+  var SUPABASE_SRC = '/js/vendor/supabase-2.118.0.min.js';
   var READY_EVENT = 'kemal-user-auth-ready';
   var CHANGE_EVENT = 'kemal-user-auth-changed';
   var ACTIVITY_PREFIX = 'kemal_student_activity_v1_';
