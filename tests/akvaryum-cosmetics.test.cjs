@@ -62,8 +62,8 @@ test('two separate offline awards reaching a shared goal unlock the collection a
  assert.equal(local.classes[0].customization.collectionUnlocked,false);assert.equal(remote.classes[0].customization.collectionUnlocked,false);
  assert.equal(Sync.reconcile(base,local,remote).classes[0].customization.collectionUnlocked,true);
 });
-test('expanded styles cover twelve measured profiles while protecting eyes, alpha, white markings and dark outlines',()=>{
- assert.equal(Object.keys(K.PROFILES).length,12);assert.equal(K.ACCESSORIES.length,12);assert.equal(K.PALETTES.length,7);
+test('expanded styles cover thirty measured profiles while protecting eyes, alpha, white markings and dark outlines',()=>{
+ assert.equal(Object.keys(K.PROFILES).length,30);assert.equal(K.ACCESSORIES.length,20);assert.equal(K.PALETTES.length,14);
  for(const [species,profile] of Object.entries(K.PROFILES))for(const palette of ['rose','mint','violet']){
   const w=200,h=200,pixels=new Uint8ClampedArray(w*h*4);for(let i=0;i<pixels.length;i+=4)pixels.set([140,100,70,255],i);
   const at=(x,y)=>(Math.floor(y*h)*w+Math.floor(x*w))*4;

@@ -119,7 +119,7 @@ test('all species have transparent-capable artwork and all scene assets exist', 
     if(s.file.endsWith('.svg')) {
       const {document}=require('linkedom').parseHTML(buffer.toString());
       const svg=document.querySelector('svg');
-      assert.equal(svg.getAttribute('viewBox'),'0 0 640 426');
+      assert.ok(['0 0 640 426','0 0 900 600'].includes(svg.getAttribute('viewBox')),s.name+' viewBox');
       assert.ok(svg.querySelector('path'));
       assert.equal(svg.querySelector('image,script,foreignObject'),null);
       continue;

@@ -288,10 +288,11 @@ test('planner opens current week, retains manual browsing during week, advances 
   assert.equal(h.run('state.currentWeek'), 7);
   h.run(`focusWeekByDate('2026-10-19'); checkAutomaticWeekFocus()`);
   assert.equal(h.run('state.currentWeek'), 6);
-  h.setNow('2026-11-01T23:59:00+03:00');
+  // Yerel saat kullanılır; test hangi saat diliminde çalışırsa çalışsın gece yarısı sınırını dener.
+  h.setNow('2026-11-01T23:59:00');
   h.run('checkAutomaticWeekFocus()');
   assert.equal(h.run('state.currentWeek'), 6);
-  h.setNow('2026-11-02T00:01:00+03:00');
+  h.setNow('2026-11-02T00:01:00');
   h.run('checkAutomaticWeekFocus()');
   assert.equal(h.run('state.currentWeek'), 8);
 });

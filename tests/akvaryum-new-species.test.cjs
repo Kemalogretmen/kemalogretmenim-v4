@@ -5,7 +5,7 @@ const catalogueAdditions=['hammerhead','axolotl','catfish','megalodon','seal','p
 const clone=v=>JSON.parse(JSON.stringify(v));
 function setup(){const state=C.initialState(),cls=state.classes[0],student=C.newStudent('Deniz');cls.students=[student];cls.tasks[0].points=99;C.ensureDay(student,cls);return {state,cls,student,date:C.dayKey()};}
 test('natural animals and ten milestone characters have complete assets',()=>{
- assert.equal(C.SPECIES.length,67);assert.equal(C.SPECIES.filter(s=>s.unlockAt).length,10);assert.equal(C.species('lina').name,'Lina Balığı');
+ assert.equal(C.SPECIES.length,68);assert.equal(C.SPECIES.filter(s=>s.unlockAt).length,10);assert.equal(C.species('lina').name,'Lina Balığı');
  for(const id of ids){const s=C.SPECIES.find(s=>s.id===id);assert.ok(s);for(const file of s.file.endsWith('.svg')?[s.file]:[s.file,'web-v1/'+s.file.replace(/\.png$/,'.webp')])assert.ok(fs.statSync('assets/akvaryum/canlilar/'+file).size>1000);}
 });
 test('99 points cannot select a character, 100 unlocks all ten without spending or replacing the fish',()=>{

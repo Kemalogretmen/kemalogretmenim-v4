@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const E=require('../js/akvaryum-expressive.js'),R=require('../js/akvaryum-rewards.js');
 const faces={eel:[.86,.52],angler:[.83,.55],mantis:[.7,.27],crab:[.65,.37],lina:[.85,.44],spongebob:[.5,.36],patrick:[.51,.34],mrkrabs:[.49,.4],hammerhead:[.82,.47],axolotl:[.80,.52],
- catfish:[.77,.44],megalodon:[.85,.41],seal:[.88,.37],penguin:[.81,.27],plankton:[.503,.40],gary:[.42,.45],squidward:[.50,.28],sandy:[.49,.32],mermaid:[.70,.23],piriltop:[.74,.43],blobfish:[.66,.44],cloudlet:[.80,.45],captainotter:[.75,.26],coralchef:[.75,.35],pearljelly:[.78,.29]};
+ catfish:[.77,.44],megalodon:[.85,.41],seal:[.88,.37],penguin:[.81,.27],plankton:[.503,.40],gary:[.42,.45],squidward:[.50,.28],sandy:[.49,.32],mermaid:[.70,.23],piriltop:[.74,.43],blobfish:[.66,.44],cloudlet:[.80,.45],captainotter:[.75,.26],coralchef:[.75,.35],pearljelly:[.78,.29],odin:[.82,.40]};
 test('every new creature keeps a pinned face, bounded whole silhouette and non-folding shared mesh edges',()=>{
  for(const id of E.species)for(const lite of [false,true])for(let t=0;t<6.3;t+=.18)for(const boost of [0,.5,1]){
   const [x,y]=faces[id];assert.deepEqual(E.point(id,x,y,t,{boost}),{x,y},id+' face');
@@ -12,7 +12,7 @@ test('every new creature keeps a pinned face, bounded whole silhouette and non-f
 });
 test('the raised hand, claws, feelers and veil have visible local motion without detached parts',()=>{
  const tips={eel:[.16,.55],angler:[.885,.24],mantis:[.88,.29],crab:[.4,.63],lina:[.21,.68],spongebob:[.755,.32],patrick:[.71,.38],mrkrabs:[.3,.34],hammerhead:[.16,.55],axolotl:[.62,.79],
-  catfish:[.08,.42],megalodon:[.09,.31],seal:[.59,.65],penguin:[.80,.72],plankton:[.418,.14],gary:[.56,.37],squidward:[.395,.615],sandy:[.662,.548],mermaid:[.18,.84],piriltop:[.18,.58],blobfish:[.40,.73],cloudlet:[.18,.58],captainotter:[.86,.59],coralchef:[.29,.80],pearljelly:[.17,.72]};
+  catfish:[.08,.42],megalodon:[.09,.31],seal:[.59,.65],penguin:[.80,.72],plankton:[.418,.14],gary:[.56,.37],squidward:[.395,.615],sandy:[.662,.548],mermaid:[.18,.84],piriltop:[.18,.58],blobfish:[.40,.73],cloudlet:[.18,.58],captainotter:[.86,.59],coralchef:[.29,.80],pearljelly:[.17,.72],odin:[.62,.80]};
  for(const id of E.species){const [x,y]=tips[id],frames=Array.from({length:40},(_,i)=>E.point(id,x,y,i/40*Math.PI*2,{boost:1}));
   const span=Math.hypot(Math.max(...frames.map(p=>p.x))-Math.min(...frames.map(p=>p.x)),Math.max(...frames.map(p=>p.y))-Math.min(...frames.map(p=>p.y)));
   assert.ok(span>.018,id+' appendage should visibly move');
