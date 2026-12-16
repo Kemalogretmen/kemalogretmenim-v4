@@ -68,6 +68,17 @@ test('homepage visibility stays local while a chosen dock size is saved for othe
   assert.equal(JSON.parse(other.writes[0][1]).state, 'hidden');
 });
 
+test('inner pages start with the dock closed until the visitor opens it', () => {
+  const h = setup({ home: false });
+  h.api.renderShortcutDock({});
+  h.api.initShortcutDock();
+  const dock = h.document.getElementById('shortcutDock');
+  assert.equal(dock.classList.contains('is-hidden'), true);
+  h.document.getElementById('shortcutDockReopen').click();
+  assert.equal(dock.classList.contains('is-hidden'), false);
+  assert.equal(JSON.parse(h.writes[h.writes.length - 1][1]).state, 'normal');
+});
+
 test('glass dock keeps tool links and controls with one shared versioned stylesheet', () => {
   const h = setup();
   for (let refresh = 0; refresh < 2; refresh++) {

@@ -683,8 +683,8 @@ a { color: inherit; }
   font-weight: 800;
 }
 
-/* MOBİL MENÜ */
-@media (max-width:1180px) {
+/* MOBİL MENÜ: 1024–1439 px arasında menünün sığıp sığmadığına js/site.js karar verir (is-compact). */
+@media (max-width:1023px) {
   #mainNav .hamburger { display: flex; }
   #mainNav .nav-links {
     display: none;

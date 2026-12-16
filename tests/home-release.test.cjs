@@ -17,7 +17,7 @@ function run({ local = memory(), session = memory(), hidden = false } = {}) {
   return { document, click, window, local, session };
 }
 test('home release shows all sections once and records only the current version', () => {
-  const local = memory({ 'kemal:home-release:2026-11-19': '1' });
+  const local = memory({ 'kemal:home-release:2026-11-19': '1', 'kemal:home-visited': '1' });
   const first = run({ local });
   assert.equal(first.document.querySelectorAll('.site-release-section').length, 11);
   assert(first.document.querySelector('dialog').hasAttribute('open'));
@@ -30,6 +30,14 @@ test('home release shows all sections once and records only the current version'
   assert.equal(again.document.querySelector('dialog'), null);
   again.click('[data-release-open]');
   assert(again.document.querySelector('dialog').hasAttribute('open'));
+});
+test('first-time visitors are not interrupted by the release notice', () => {
+  const app = run();
+  assert.equal(app.document.querySelector('dialog'), null);
+  assert.equal(app.local.getItem(key), '1');
+  assert.equal(app.local.getItem('kemal:home-visited'), '1');
+  app.click('[data-release-open]');
+  assert(app.document.querySelector('dialog').hasAttribute('open'));
 });
 test('hidden homepage does not consume the one-time notice', () => {
   const app = run({ hidden: true });

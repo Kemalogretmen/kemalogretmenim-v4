@@ -128,7 +128,7 @@
 .home-platform .home-math-times{color:#b49c73;font-size:29px;align-self:flex-start;margin-top:29px}
 .home-platform .home-math-cube{transform:rotate(8deg)}.home-platform .home-math-cube img{width:80px;height:80px}
 .home-platform .home-math-ruler{position:absolute;left:25px;right:25px;bottom:24px;color:#7e9484;font-size:12px;text-align:center;letter-spacing:3px}
-.home-platform .home-aquarium-visual{background:linear-gradient(#083e4f11,#083e4f44),url('/assets/akvaryum/arka-planlar/mercan-resifi.jpg') center/cover}
+.home-platform .home-aquarium-visual{background:linear-gradient(#083e4f11,#083e4f44),url('/assets/akvaryum/arka-planlar/mercan-resifi-ana-sayfa.webp') center/cover}
 .home-platform .home-aquarium-fish{position:absolute;width:165px;height:110px;object-fit:contain;left:25%;top:27px;filter:drop-shadow(0 5px 8px #001c2f50)}
 .home-platform .home-aquarium-label{position:absolute;bottom:15px;left:17px;color:#fff;background:#063746cc;border:1px solid #ffffff30;border-radius:4px;font-size:9px;padding:5px 8px}
 .home-platform .home-tool-copy{padding:20px 21px}
@@ -260,7 +260,7 @@
 .home-platform .home-live-state a{display:block;margin-top:10px;color:#7151b9;font-weight:700}
 .home-platform .home-aquarium-feature{padding-bottom:27px}
 .home-platform .home-aquarium-feature-inner{display:flex;align-items:center;gap:24px;padding:17px 25px 17px 17px;background:#edf3ef;border:1px solid #dae6de;border-radius:13px}
-.home-platform .home-aquarium-preview{flex:0 0 156px;height:102px;display:grid;place-items:center;background:linear-gradient(#0e4e5b22,#0e4e5b22),url('/assets/akvaryum/arka-planlar/mercan-resifi.jpg') center/cover;border-radius:9px;overflow:hidden}
+.home-platform .home-aquarium-preview{flex:0 0 156px;height:102px;display:grid;place-items:center;background:linear-gradient(#0e4e5b22,#0e4e5b22),url('/assets/akvaryum/arka-planlar/mercan-resifi-ana-sayfa-kucuk.webp') center/cover;border-radius:9px;overflow:hidden}
 .home-platform .home-aquarium-preview img{width:121px;height:81px;object-fit:contain;filter:drop-shadow(0 4px 7px #062b3a40)}
 .home-platform .home-aquarium-feature-copy{min-width:0;flex:1}
 .home-platform .home-aquarium-feature-copy .home-eyebrow{font-size:9px;letter-spacing:1.4px;color:#6c8778}

@@ -2,6 +2,8 @@
   'use strict';
   const version = '2026-11-24';
   const key = 'kemal:home-release:' + version;
+  // İlk kez gelen ziyaretçiye uzun duyuru açılmaz; yalnızca daha önce gelmiş olanlara bir kez gösterilir.
+  const visitedKey = 'kemal:home-visited';
   const sections = [
     ['Akıllı Tahta ve PDF', '/ogretmen/beyaztahta.html', [
       '512 MB ve 2.000 sayfaya kadar PDF dosyalarını cihazınızdan açın; birden fazla belge arasında sekmelerle geçin. Büyük kitaplar gerektiği kadar parçalı okunur. Sayfalara yazın, çizin, görsel veya metin ekleyin; notları seçin, kopyalayın, yapıştırın ve silin.',
@@ -69,10 +71,20 @@
         if (store.getItem(key)) return { seen: true, store };
         store.setItem(key + ':probe', '1');
         store.removeItem(key + ':probe');
-        return { seen: false, store };
+        return { seen: false, store, returning: isReturning(store) };
       } catch (_) { /* Private modes may disable persistent storage. */ }
     }
     return { seen: true, store: null };
+  }
+  function isReturning(store) {
+    if (store.getItem(visitedKey)) return true;
+    try {
+      for (let i = 0; i < (store.length || 0); i += 1) {
+        const name = store.key(i);
+        if (name && name.indexOf('kemal:') === 0) return true;
+      }
+    } catch (_) { /* Key listing is optional. */ }
+    return false;
   }
   function close() {
     if (!dialog?.hasAttribute('open')) return;
@@ -127,6 +139,11 @@
   function open(manual = false) {
     const gate = storage();
     if (!manual && (gate.seen || document.hidden)) return;
+    if (!manual && !gate.returning) {
+      try { gate.store?.setItem(visitedKey, '1'); gate.store?.setItem(key, '1'); } catch (_) { /* Storage is optional. */ }
+      document.removeEventListener('visibilitychange', automatic);
+      return;
+    }
     if (!dialog) create();
     if (dialog.hasAttribute('open')) return;
     lastFocus = manual ? document.activeElement : triggers[0];
@@ -140,7 +157,7 @@
     document.body.style.overflow = 'hidden';
     dialog.querySelector('.site-release-content').scrollTop = 0;
     dialog.querySelector('.site-release-dismiss').focus({ preventScroll: true });
-    try { gate.store?.setItem(key, '1'); } catch (_) { /* The dialog remains usable without storage. */ }
+    try { gate.store?.setItem(key, '1'); gate.store?.setItem(visitedKey, '1'); } catch (_) { /* The dialog remains usable without storage. */ }
     document.removeEventListener('visibilitychange', automatic);
   }
   function automatic() { if (!document.hidden) open(); }

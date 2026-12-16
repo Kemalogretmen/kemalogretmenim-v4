@@ -59,7 +59,7 @@ html.theme-changing body,
 html.theme-changing :where(#kemalNavMount, #mainNav, .site-account-bar, #kemalFooter, .home-live-panel, .home-showcase-panel, .home-showcase-copy, .home-area, .home-resource, .home-tool, .home-grades, .home-audience, .home-demo, .home-search, .home-aquarium-feature-inner, .dropdown-panel, .site-search-panel, .card, .panel, .form-card, .shortcut-dock-bar, .shortcut-dock-reopen) {
   transition: background-color .3s ease, border-color .3s ease, color .3s ease, box-shadow .3s ease;
 }
-@media (max-width: 1180px) {
+@media (max-width: 1023px) {
   #mainNav.platform-navbar.is-compact .site-search-trigger { margin-left: auto; }
 }
 @media (max-width: 540px) {

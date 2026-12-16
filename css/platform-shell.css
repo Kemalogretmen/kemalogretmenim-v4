@@ -153,7 +153,7 @@
 #kemalFooter.platform-footer .footer-bottom { max-width: 1184px; padding-top: 22px; border-top: 1px solid #e5deef; color: #8d8299; font-size: 11px; gap: 12px; }
 body.home-platform.has-shortcut-dock { padding-bottom: 0; }
 
-@media (max-width: 1180px) {
+@media (max-width: 1023px) {
   #mainNav.platform-navbar { height: 72px; }
   #mainNav.platform-navbar .hamburger { display: flex; }
 }

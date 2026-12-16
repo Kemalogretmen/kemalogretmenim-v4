@@ -2202,8 +2202,10 @@
     dock.dataset.bound = '1';
     const storageKey = 'kemal_shortcut_dock_state';
     let preferences = { state: 'normal', size: 'normal', position: 'center' };
+    let hasSavedDockState = false;
     try {
       const saved = localStorage.getItem(storageKey);
+      hasSavedDockState = !!saved;
       preferences = saved && saved.charAt(0) === '{'
         ? Object.assign(preferences, JSON.parse(saved))
         : Object.assign(preferences, { state: saved || 'normal' });
@@ -2212,6 +2214,8 @@
     }
     const globalDockState = preferences.state === 'large' ? 'normal' : preferences.state;
     const isPlatformHome = document.body.classList.contains('home-platform');
+    // Tercih kaydedilmemişse araç çubuğu içeriğin üstünü kapatmasın; küçük "Araçlar" düğmesiyle açılır.
+    if (!isPlatformHome && !hasSavedDockState) preferences.state = 'hidden';
     if (isPlatformHome && initShortcutDock.homePreferences) {
       preferences = Object.assign(preferences, initShortcutDock.homePreferences);
     }
@@ -2541,7 +2545,8 @@
     const searchOverlay = document.getElementById('siteSearchOverlay');
     const searchIsOpen = searchOverlay && searchOverlay.classList.contains('open');
 
-    if (window.innerWidth <= 1180) {
+    // 1024 px ve üzeri ekranlarda (iPad yatay, akıllı tahta, küçük dizüstü) menü sığıyorsa açık gösterilir.
+    if (window.innerWidth <= 1023) {
       navRoot.classList.add('is-compact');
       return;
     }

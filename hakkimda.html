@@ -139,7 +139,7 @@
 
   <header class="page-header">
     <h1 class="page-header-title">Merhaba, Ben <span>Kemal Öğretmen!</span></h1>
-    <p class="page-header-sub">21 yıldır öğrencilerimi geleceğe hazırlayan bir eğitimciyim.</p>
+    <p class="page-header-sub" id="aboutHeaderSub">Sınıf öğretmeni · Öğretmenlikte 21. yıl</p>
   </header>
 
   <section class="section">
@@ -233,6 +233,12 @@
       if (h.isim)  document.getElementById('aboutIsim').textContent  = h.isim;
       if (h.unvan) document.getElementById('aboutUnvan').textContent = h.unvan;
       if (h.metin) document.getElementById('aboutMetin').textContent = h.metin;
+      // Üst başlıktaki yıl, yönetim panelindeki metinle aynı kalsın.
+      const yilEslesme = h.metin ? String(h.metin).match(/(\d+)\.\s*yılında/) : null;
+      if (yilEslesme) {
+        document.getElementById('aboutHeaderSub').textContent =
+          'Sınıf öğretmeni · Öğretmenlikte ' + yilEslesme[1] + '. yıl';
+      }
       if (h.istatistikler && h.istatistikler.length) {
         document.getElementById('aboutStats').innerHTML = h.istatistikler
           .map(s => `<div class="ast"><span class="ast-n">${s.sayi}</span><span class="ast-l">${s.etiket}</span></div>`)
