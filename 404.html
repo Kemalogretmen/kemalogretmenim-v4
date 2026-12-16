@@ -19,9 +19,12 @@
       text-align: center;
       padding: 40px 20px;
     }
-    .err-emoji { font-size: 100px; display:block; margin-bottom:24px; animation: floatB 3s ease-in-out infinite; }
-    .err-title { font-family:var(--font-display); font-size: 80px; font-weight:800; color:var(--purple); line-height:1; }
-    .err-sub   { font-size:22px; font-weight:700; color:var(--navy); margin:12px 0 8px; }
+    .err-mascot { display:block; width:180px; height:auto; margin:0 auto 12px; animation: floatB 3s ease-in-out infinite; filter: drop-shadow(0 10px 14px rgba(8,62,79,.18)); }
+    .err-links { display:flex; gap:8px 18px; justify-content:center; flex-wrap:wrap; margin-top:28px; font-size:14px; font-weight:700; }
+    .err-links a { color:var(--purple); text-decoration:underline; text-underline-offset:3px; min-height:44px; display:inline-flex; align-items:center; }
+    @media (prefers-reduced-motion: reduce) { .err-mascot { animation:none; } }
+    .err-title { font-family:var(--font-display); font-size: 80px; font-weight:800; color:var(--purple); line-height:1; margin:0; }
+    .err-sub   { font-size:24px; font-weight:800; color:var(--navy); margin:12px 0 8px; }
     .err-desc  { font-size:15px; color:var(--slate); margin-bottom:32px; }
     .err-btns  { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
   </style>
@@ -30,18 +33,25 @@
 <link rel="stylesheet" href="/css/platform-icons.css?v=20261030" data-platform-icons-styles>
 </head>
 <body>
-  <div class="err-page">
+  <main class="err-page" id="main-content">
     <div>
-      <span class="err-emoji">🔍</span>
-      <div class="err-title">404</div>
-      <div class="err-sub">Aradığın sayfa bulunamadı!</div>
-      <p class="err-desc">Bu sayfa taşınmış, silinmiş ya da hiç var olmamış olabilir.</p>
+      <img class="err-mascot" src="/assets/akvaryum/canlilar/web-v1/palyaco-baligi.webp" width="180" height="120" alt="" aria-hidden="true">
+      <p class="err-title" aria-hidden="true">404</p>
+      <h1 class="err-sub">Aradığın sayfa bulunamadı</h1>
+      <p class="err-desc">Bu sayfa taşınmış ya da silinmiş olabilir. Aşağıdaki bağlantılardan devam edebilirsin.</p>
       <div class="err-btns">
-        <a href="/index.html" class="btn btn-primary">🏠 Ana Sayfaya Dön</a>
-        <a href="/iletisim.html" class="btn btn-coral">📬 Bana Ulaş</a>
+        <a href="/index.html" class="btn btn-primary">Ana sayfaya dön</a>
+        <a href="/iletisim.html" class="btn btn-coral">Bana ulaş</a>
       </div>
+      <nav class="err-links" aria-label="Sık kullanılan sayfalar">
+        <a href="/hizli-okuma/index.html">Hızlı Okuma</a>
+        <a href="/sinav_sitesi/index.html">Sınavlar</a>
+        <a href="/oyun/oyunlar.html">Oyunlar</a>
+        <a href="/ogretmen-araclari.html">Öğretmen Araçları</a>
+        <a href="/bilsem/index.html">BİLSEM</a>
+      </nav>
     </div>
-  </div>
+  </main>
   <script src="/js/site-data.js"></script>
   <script src="/js/site.js?v=20261030-icons"></script>
   <script>
