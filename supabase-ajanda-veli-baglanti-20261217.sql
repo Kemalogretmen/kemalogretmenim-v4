@@ -1,10 +1,13 @@
 -- Öğretmen Ajandası: veli için QR davet ve PIN'li özel bağlantı (17 Aralık 2026)
 -- Önce supabase-ajanda-veli-karne-20261206.sql kurulu olmalı. Ek (additive) geçiştir:
 -- mevcut tabloları, yetkileri, veli bağlantılarını ve yayınlanmış karneleri değiştirmez.
--- Tekrar çalıştırılabilir. (17 Ara güncellemesi: ders bazında sınıf ortalaması eklendi.)
+-- Tekrar çalıştırılabilir. (17 Ara güncellemeleri: ders bazında sınıf ortalaması; öğretmenin bağlantı,
+-- QR ve PIN'i sonradan yeniden görebilmesi; bağlantı silme.)
 --
 -- Güvenlik ilkeleri:
--- * Bağlantı anahtarı yalnızca oluşturulduğu anda öğretmene gösterilir; veritabanında SHA-256 özeti saklanır.
+-- * Bağlantı anahtarı ile aranırken SHA-256 özeti kullanılır. Öğretmenin bağlantıyı ve PIN'i sonradan yeniden
+--   görebilmesi için açık değerler de saklanır; tabloya doğrudan erişim yoktur, yalnızca sahibi olan öğretmen
+--   agenda_family_access_list ile görür. İptal edilen bağlantının açık değerleri silinir.
 -- * Hesapsız görüntüleme 4 haneli PIN ister; 5 hatalı denemede bağlantı kilitlenir.
 -- * Veliye yalnızca öğretmenin açtığı alanlar ve yalnızca o öğrencinin akademik sonuçları gider.
 --   Sağlık, aile, iletişim, fotoğraf ve öğretmen notları hiçbir koşulda dönmez.
@@ -31,6 +34,8 @@ create table if not exists public.agenda_family_access (
 create index if not exists agenda_family_access_student_idx on public.agenda_family_access (family_class_id, student_id);
 alter table public.agenda_family_access enable row level security;
 revoke all on table public.agenda_family_access from public, anon, authenticated;
+alter table public.agenda_family_access add column if not exists token_plain text;
+alter table public.agenda_family_access add column if not exists pin_plain text;
 
 create or replace function public.agenda_family_access_hash(p_value text)
 returns text language sql immutable set search_path = '' as $$
@@ -78,13 +83,13 @@ begin
     end if;
     if p_kind = 'view' then
       -- Öğrenci başına tek etkin görüntüleme bağlantısı: yenisi eskisini iptal eder.
-      update public.agenda_family_access set revoked_at = now()
+      update public.agenda_family_access set revoked_at = now(), token_plain = null, pin_plain = null
         where family_class_id = c.id and student_id = sid and kind = 'view' and revoked_at is null;
     end if;
     tok := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
     pin := case when p_kind = 'view' then lpad(((('x' || substr(md5(gen_random_uuid()::text), 1, 7))::bit(28)::int) % 10000)::text, 4, '0') else null end;
-    insert into public.agenda_family_access (family_class_id, student_id, kind, token_hash, fields, expires_at, max_uses)
-      values (c.id, sid, p_kind, public.agenda_family_access_hash(tok), case when p_kind = 'view' then f else '{}'::jsonb end,
+    insert into public.agenda_family_access (family_class_id, student_id, kind, token_hash, token_plain, pin_plain, fields, expires_at, max_uses)
+      values (c.id, sid, p_kind, public.agenda_family_access_hash(tok), tok, pin, case when p_kind = 'view' then f else '{}'::jsonb end,
               now() + make_interval(days => p_days), case when p_kind = 'invite' then 1 else null end)
       returning * into acc;
     if pin is not null then
@@ -102,7 +107,9 @@ begin
   return coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'student_id', x.student_id, 'kind', x.kind, 'fields', x.fields,
       'expires_at', x.expires_at, 'use_count', x.use_count, 'max_uses', x.max_uses, 'open_count', x.open_count,
       'last_opened_at', x.last_opened_at, 'locked', x.locked_at is not null, 'revoked', x.revoked_at is not null,
-      'created_at', x.created_at) order by x.created_at desc)
+      'created_at', x.created_at,
+      'token', case when x.revoked_at is null then x.token_plain end,
+      'pin', case when x.revoked_at is null then x.pin_plain end) order by x.created_at desc)
     from public.agenda_family_access x join public.agenda_family_classes c on c.id = x.family_class_id
     where c.teacher_id = auth.uid() and c.class_id = p_class_id
       and (x.revoked_at is null or x.revoked_at > now() - interval '30 days')), '[]'::jsonb);
@@ -112,8 +119,18 @@ create or replace function public.agenda_family_access_revoke(p_id uuid)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   if auth.uid() is null or not public.current_user_is_teacher() then raise exception 'Yetki yok' using errcode = '42501'; end if;
-  update public.agenda_family_access x set revoked_at = coalesce(x.revoked_at, now())
+  update public.agenda_family_access x set revoked_at = coalesce(x.revoked_at, now()), token_plain = null, pin_plain = null
     from public.agenda_family_classes c where x.id = p_id and c.id = x.family_class_id and c.teacher_id = auth.uid();
+  if not found then raise exception 'Yetki yok' using errcode = '42501'; end if;
+end; $$;
+
+-- Öğretmen bağlantıyı listeden tamamen silebilir (silinen bağlantı artık açılmaz).
+create or replace function public.agenda_family_access_delete(p_id uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null or not public.current_user_is_teacher() then raise exception 'Yetki yok' using errcode = '42501'; end if;
+  delete from public.agenda_family_access x using public.agenda_family_classes c
+    where x.id = p_id and c.id = x.family_class_id and c.teacher_id = auth.uid();
   if not found then raise exception 'Yetki yok' using errcode = '42501'; end if;
 end; $$;
 
@@ -265,9 +282,10 @@ begin
 end; $$;
 
 revoke all on function public.agenda_family_access_create(text, text[], text, integer, jsonb), public.agenda_family_access_list(text),
-  public.agenda_family_access_revoke(uuid), public.agenda_family_access_redeem(text, text), public.agenda_family_access_view(text, text)
+  public.agenda_family_access_revoke(uuid), public.agenda_family_access_redeem(text, text), public.agenda_family_access_view(text, text),
+  public.agenda_family_access_delete(uuid)
   from public, anon, authenticated;
 grant execute on function public.agenda_family_access_create(text, text[], text, integer, jsonb), public.agenda_family_access_list(text),
-  public.agenda_family_access_revoke(uuid), public.agenda_family_access_redeem(text, text) to authenticated;
+  public.agenda_family_access_revoke(uuid), public.agenda_family_access_redeem(text, text), public.agenda_family_access_delete(uuid) to authenticated;
 grant execute on function public.agenda_family_access_view(text, text) to anon, authenticated;
 commit;

@@ -52,3 +52,16 @@ html[data-theme="dark"] .vb-dialog, html[data-theme="dark"] .vb-option, html[dat
 html[data-theme="dark"] .vb-panel { background: #1c2736; border-color: #2a3646; }
 .vb-dialog input[type=checkbox], .vb-dialog input[type=radio] { width: 18px; height: 18px; min-width: 18px; min-height: 0; flex: none; margin: 2px 0 0; padding: 0; box-shadow: none; }
 .vb-dialog .vb-fields label, .vb-dialog .vb-students label { align-items: flex-start; line-height: 1.35; }
+/* Mevcut bağlantılar: yeniden görüntüleme, toplu yazdırma, silme */
+.vb-existing .vb-created-head { flex-wrap: wrap; }
+.vb-showall { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: 13px; font-weight: 700; color: #5b6575; }
+.vb-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: #f4f7fa; }
+.vb-bulk label { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; margin-right: auto; }
+.vb-table .vb-pick { width: 34px; text-align: center; }
+.vb-row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.vb-row-actions .ghost-btn { min-height: 34px; padding: 6px 10px; font-size: 13px; }
+.vb-legacy { display: block; margin-top: 4px; font-size: 11.5px; color: #8a5a12; }
+.vb-card-row td { background: #f8fafc; padding: 10px; }
+.vb-card-row .vb-card { max-width: 560px; background: #fff; }
+html[data-theme=dark] .vb-bulk, html[data-theme=dark] .vb-card-row td { background: #1c2736; }
+html[data-theme=dark] .vb-card-row .vb-card { background: #17202c; }

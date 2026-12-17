@@ -10,7 +10,8 @@
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const fmtDate = value => { const d = new Date(value); return value && Number.isFinite(d.getTime()) ? d.toLocaleDateString('tr-TR') : '-'; };
   const fmtDateTime = value => { const d = new Date(value); return value && Number.isFinite(d.getTime()) ? d.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : ''; };
-  let dialog = null, created = [], accessList = [], busy = false;
+  let dialog = null, created = [], accessList = [], busy = false, showAll = false;
+  const openCards = new Set();
 
   function ctx() {
     try {
@@ -80,6 +81,12 @@
     if (row.kind === 'invite' && row.use_count >= (row.max_uses || 1)) return ['Kullanıldı', 'ok'];
     return ['Etkin', 'ok'];
   }
+  // Öğretmenin yeniden görebileceği (QR, PIN, bağlantı) ve hâlâ kullanılabilir bağlantılar.
+  const usable = row => Boolean(row.token) && statusOf(row)[0] === 'Etkin';
+  function classOrder(list) {
+    const order = new Map((ctx()?.students || []).map((s, i) => [s.id, i]));
+    return list.slice().sort((x, y) => (order.get(x.student_id) ?? 1e9) - (order.get(y.student_id) ?? 1e9) || String(x.kind).localeCompare(String(y.kind)));
+  }
 
   function render() {
     const c = ctx();
@@ -106,14 +113,35 @@
           <p class="vb-status" role="status" data-vb-status></p>
         </section>
       </div>
-      ${created.length ? `<section class="vb-created"><div class="vb-created-head"><h4>Yeni oluşturulanlar</h4><span>Bu PIN ve bağlantılar yalnızca şimdi görünür. Yazdırın veya veliye gönderin.</span><button type="button" class="primary-btn" data-vb-print>Veli yazılarını yazdır (A4)</button></div><div class="vb-cards">${created.map(cardHtml).join('')}</div></section>` : ''}
-      <section class="vb-existing"><div class="vb-created-head"><h4>Mevcut bağlantılar</h4><button type="button" class="ghost-btn" data-vb-refresh>Yenile</button></div>
-        ${accessList.length ? `<table class="vb-table"><thead><tr><th>Öğrenci</th><th>Tür</th><th>Durum</th><th>Açılma</th><th>Geçerlilik</th><th></th></tr></thead><tbody>${accessList.map(row => {
-          const [label, tone] = statusOf(row);
-          return `<tr><td>${esc(studentName(row.student_id))}</td><td>${row.kind === 'view' ? 'Karne bağlantısı' : 'QR davet'}</td><td><span class="vb-pill ${tone}">${label}</span></td>
-            <td>${row.open_count ? `${row.open_count} kez · ${fmtDateTime(row.last_opened_at)}` : 'Açılmadı'}</td><td>${fmtDate(row.expires_at)}</td>
-            <td>${!row.revoked ? `<button type="button" class="ghost-btn danger" data-vb-revoke="${esc(row.id)}">İptal et</button>` : ''}</td></tr>`;
-        }).join('')}</tbody></table>` : '<p class="vb-note">Bu sınıf için henüz bağlantı oluşturulmadı.</p>'}
+      ${created.length ? `<section class="vb-created"><div class="vb-created-head"><h4>Yeni oluşturulanlar</h4><span>Bu bağlantıları, QR kodlarını ve PIN'leri daha sonra aşağıdaki listeden de görüntüleyip yazdırabilirsiniz.</span><button type="button" class="primary-btn" data-vb-print>Veli yazılarını yazdır (A4)</button></div><div class="vb-cards">${created.map(cardHtml).join('')}</div></section>` : ''}
+      <section class="vb-existing"><div class="vb-created-head"><h4>Mevcut bağlantılar</h4>
+          <label class="vb-showall"><input type="checkbox" data-vb-showall ${showAll ? 'checked' : ''}> İptal edilen ve süresi dolanları da göster</label>
+          <button type="button" class="ghost-btn" data-vb-refresh>Yenile</button></div>
+        <p class="vb-status" role="status" data-vb-status></p>
+        ${(() => {
+          const rows = classOrder(accessList.filter(row => showAll || !['İptal edildi', 'Süresi doldu'].includes(statusOf(row)[0])));
+          const printable = rows.filter(usable);
+          if (!rows.length) return '<p class="vb-note">Bu sınıf için henüz etkin bağlantı yok.</p>';
+          return `<div class="vb-bulk"><label><input type="checkbox" data-vb-pickall ${printable.length ? '' : 'disabled'}> Tümünü seç</label>
+              <button type="button" class="ghost-btn" data-vb-print-picked>Seçilenleri yazdır</button>
+              <button type="button" class="primary-btn" data-vb-print-all ${printable.length ? '' : 'disabled'}>Tüm sınıfı yazdır (${printable.length})</button></div>
+            <table class="vb-table"><thead><tr><th class="vb-pick"></th><th>Öğrenci</th><th>Tür</th><th>Durum</th><th>Açılma</th><th>Geçerlilik</th><th>İşlemler</th></tr></thead><tbody>${rows.map(row => {
+            const [label, tone] = statusOf(row);
+            const can = usable(row);
+            const legacy = !row.token && !row.revoked && label === 'Etkin';
+            const actions = [
+              can ? `<button type="button" class="ghost-btn" data-vb-show="${esc(row.id)}" aria-expanded="${openCards.has(row.id)}">${openCards.has(row.id) ? 'Gizle' : 'QR ve PIN'}</button>` : '',
+              can ? `<button type="button" class="ghost-btn" data-vb-print-one="${esc(row.id)}">Yazdır</button>` : '',
+              legacy && row.kind === 'view' ? `<button type="button" class="ghost-btn" data-vb-renew="${esc(row.id)}" title="Bu bağlantı eski sürümle oluşturulduğu için PIN'i görüntülenemiyor. Yeniden oluşturunca eskisi iptal edilir.">Yeniden oluştur</button>` : '',
+              !row.revoked ? `<button type="button" class="ghost-btn danger" data-vb-revoke="${esc(row.id)}">İptal et</button>` : '',
+              `<button type="button" class="ghost-btn danger" data-vb-delete="${esc(row.id)}">Sil</button>`
+            ].filter(Boolean).join('');
+            return `<tr><td class="vb-pick">${can ? `<input type="checkbox" data-vb-pick value="${esc(row.id)}" aria-label="${esc(studentName(row.student_id))} seç">` : ''}</td>
+              <td>${esc(studentName(row.student_id))}</td><td>${row.kind === 'view' ? 'Karne bağlantısı' : 'QR davet'}</td><td><span class="vb-pill ${tone}">${label}</span>${legacy ? '<small class="vb-legacy">PIN görüntülenemez (eski bağlantı)</small>' : ''}</td>
+              <td>${row.open_count ? `${row.open_count} kez · ${fmtDateTime(row.last_opened_at)}` : 'Açılmadı'}</td><td>${fmtDate(row.expires_at)}</td>
+              <td><div class="vb-row-actions">${actions}</div></td></tr>${can && openCards.has(row.id) ? `<tr class="vb-card-row"><td colspan="7">${cardHtml(row)}</td></tr>` : ''}`;
+          }).join('')}</tbody></table>`;
+        })()}
       </section>`;
     const all = dialog.querySelector('[data-vb-all]');
     if (all) { all.checked = c.students.length > 0 && selected.size === c.students.length; all.indeterminate = selected.size > 0 && selected.size < c.students.length; }
@@ -125,7 +153,7 @@
     catch (error) { accessList = []; render(); setStatus(errorText(error)); return; }
     render();
   }
-  function setStatus(text) { const el = dialog.querySelector('[data-vb-status]'); if (el) el.textContent = text; }
+  function setStatus(text) { dialog.querySelectorAll('[data-vb-status]').forEach(el => { el.textContent = text; }); }
 
   async function createLinks() {
     const c = ctx();
@@ -182,8 +210,9 @@
       </footer>
     </section>`;
   }
-  function printCards() {
-    if (!created.length) return;
+  function printCards(list) {
+    const items = classOrder(Array.isArray(list) ? list : created);
+    if (!items.length) return;
     const c = ctx();
     let teacher = 'Öğretmen', school = '', logo = new URL('/gorseller/logo.png', window.location.href).href;
     try {
@@ -195,7 +224,6 @@
       /* eslint-enable no-undef */
     } catch { /* varsayılanlar */ }
     const info = { teacher, school, logo, className: c?.className || 'Sınıfım', today: new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) };
-    const items = created.slice();
     const sheets = [];
     for (let i = 0; i < items.length; i += 2) {
       sheets.push(`<div class="sheet">${letterHtml(items[i], info)}${items[i + 1] ? `<div class="cut"><span>✂ Buradan kesin</span></div>${letterHtml(items[i + 1], info)}` : '<section class="letter empty"></section>'}</div>`);
@@ -264,15 +292,40 @@
         if (event.target.matches('[name=vbKind]')) { created = []; render(); }
         else if (event.target.matches('[data-vb-all]')) { dialog.querySelectorAll('[data-vb-student]').forEach(x => { x.checked = event.target.checked; }); render(); }
         else if (event.target.matches('[data-vb-student]')) render();
+        else if (event.target.matches('[data-vb-showall]')) { showAll = event.target.checked; render(); }
+        else if (event.target.matches('[data-vb-pickall]')) dialog.querySelectorAll('[data-vb-pick]').forEach(x => { x.checked = event.target.checked; });
       });
       dialog.addEventListener('click', async event => {
         const t = event.target.closest('button'); if (!t) return;
         if (t.hasAttribute('data-vb-close')) { dialog.close(); created = []; }
         else if (t.hasAttribute('data-vb-create')) createLinks();
-        else if (t.hasAttribute('data-vb-print')) printCards();
+        else if (t.hasAttribute('data-vb-print')) printCards(created);
+        else if (t.hasAttribute('data-vb-print-all')) printCards(accessList.filter(usable));
+        else if (t.hasAttribute('data-vb-print-picked')) {
+          const ids = new Set(Array.from(dialog.querySelectorAll('[data-vb-pick]:checked'), x => x.value));
+          if (!ids.size) { setStatus('Yazdırmak için listeden en az bir bağlantı seçin.'); return; }
+          printCards(accessList.filter(row => ids.has(row.id) && usable(row)));
+        }
+        else if (t.dataset.vbPrintOne) printCards(accessList.filter(row => row.id === t.dataset.vbPrintOne));
+        else if (t.dataset.vbShow) { const id = t.dataset.vbShow; if (openCards.has(id)) openCards.delete(id); else openCards.add(id); render(); }
+        else if (t.dataset.vbRenew) {
+          const row = accessList.find(x => x.id === t.dataset.vbRenew); if (!row) return;
+          if (!confirm(`${studentName(row.student_id)} için yeni karne bağlantısı oluşturulacak ve eskisi iptal edilecek. Devam edilsin mi?`)) return;
+          try {
+            const days = Math.max(30, Math.min(400, Math.ceil((new Date(row.expires_at) - Date.now()) / 86400000) || 90));
+            created = await rpc('agenda_family_access_create', { p_class_id: ctx().classId, p_student_ids: [row.student_id], p_kind: 'view', p_days: days, p_fields: row.fields || {} }) || [];
+            created.forEach(item => openCards.add(item.id));
+            await refreshList(); setStatus('Yeni bağlantı oluşturuldu.');
+          } catch (error) { setStatus(errorText(error)); }
+        }
+        else if (t.dataset.vbDelete) {
+          if (!confirm('Bu bağlantı listeden kalıcı olarak silinsin mi? Veli artık bu bağlantıyı kullanamaz ve açılma kayıtları da silinir.')) return;
+          try { await rpc('agenda_family_access_delete', { p_id: t.dataset.vbDelete }); openCards.delete(t.dataset.vbDelete); await refreshList(); setStatus('Bağlantı silindi.'); }
+          catch (error) { setStatus(errorText(error)); }
+        }
         else if (t.hasAttribute('data-vb-refresh')) refreshList();
         else if (t.dataset.vbCopy) copy(t.dataset.vbCopy);
-        else if (t.dataset.vbMessage) { const item = created.find(x => x.id === t.dataset.vbMessage); if (item) copy(messageFor(item)); }
+        else if (t.dataset.vbMessage) { const item = created.find(x => x.id === t.dataset.vbMessage) || accessList.find(x => x.id === t.dataset.vbMessage); if (item) copy(messageFor(item)); }
         else if (t.dataset.vbRevoke) {
           if (!confirm('Bu bağlantı iptal edilsin mi? Veli artık bu bağlantıyla karneleri göremez.')) return;
           try { await rpc('agenda_family_access_revoke', { p_id: t.dataset.vbRevoke }); await refreshList(); setStatus('Bağlantı iptal edildi.'); }

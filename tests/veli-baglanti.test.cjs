@@ -3,11 +3,18 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const sql = fs.readFileSync('supabase-ajanda-veli-baglanti-20261217.sql', 'utf8');
 
-test('veli bağlantı geçişi ek niteliğinde, anahtarı düz saklamıyor ve yetkileri dar', () => {
-  assert.doesNotMatch(sql, /\b(drop|truncate|delete\s+from)\b/i, 'mevcut veriye dokunmaz');
+test('veli bağlantı geçişi ek niteliğinde, anahtarları yalnızca sahibi öğretmene gösterir ve yetkileri dar', () => {
+  assert.doesNotMatch(sql, /\b(drop|truncate)\b/i, 'mevcut veriye dokunmaz');
+  const deletes = sql.match(/delete\s+from\s+[\w.]+/gi) || [];
+  assert.deepEqual([...new Set(deletes)], ['delete from public.agenda_family_access'], 'yalnızca öğretmenin kendi bağlantısını silme');
+  assert.match(sql, /delete from public\.agenda_family_access x using public\.agenda_family_classes c\s+where x\.id = p_id and c\.id = x\.family_class_id and c\.teacher_id = auth\.uid\(\)/);
   assert.doesNotMatch(sql, /alter\s+table\s+public\.(agenda_family_links|agenda_family_reports|user_profiles|teacher_agenda_states)/i);
   assert.match(sql, /token_hash text not null unique/);
-  assert.doesNotMatch(sql, /^\s*token text/m, 'düz anahtar sütunu yok');
+  assert.doesNotMatch(sql, /^\s*token text/m, 'düz anahtar tablo tanımında yok');
+  const view = sql.slice(sql.indexOf('function public.agenda_family_access_view'), sql.indexOf('revoke all on function public.agenda_family_access_create'));
+  assert.doesNotMatch(view, /token_plain|pin_plain/, 'görüntüleme fonksiyonu anahtar veya PIN döndürmez');
+  assert.match(sql, /'token', case when x\.revoked_at is null then x\.token_plain end/, 'iptal edilen bağlantının anahtarı listelenmez');
+  assert.match(sql, /set revoked_at = coalesce\(x\.revoked_at, now\(\)\), token_plain = null, pin_plain = null/, 'iptalde açık değerler silinir');
   assert.match(sql, /enable row level security/);
   assert.match(sql, /revoke all on table public\.agenda_family_access from public, anon, authenticated/);
   assert.match(sql, /grant execute on function public\.agenda_family_access_view\(text, text\) to anon, authenticated;/);
