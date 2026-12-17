@@ -11,7 +11,7 @@
   var PAGES = [
     { path: /^\/dokuman(\.html)?$/, type: 'document', param: 'id' },
     { path: /^\/calisma-kagidi(\.html)?$/, type: 'worksheet', param: 'id' },
-    { path: /^\/hizli-okuma\/(index(\.html)?)?$/, type: 'reading', param: 'metinId' },
+    { path: /^\/hizli-okuma\/(index(\.html)?)?$/, type: 'reading', param: 'metinId', pageTitle: false },
     { path: /^\/hizli-okuma\/e-kitap-oku(\.html)?$/, type: 'reading', param: 'id' },
     { path: /^\/sinav_sitesi\/(index(\.html)?)?$/, type: 'exam', param: 'examId', pageTitle: false },
     { path: /^\/oyun\/iframe-oyun(\.html)?$/, type: 'game', param: '' },
@@ -69,7 +69,7 @@
       '.kemal-assign-btn:focus-visible{outline:3px solid #A5B4FC;outline-offset:3px}',
       '.kemal-assign-btn svg{width:20px;height:20px;flex:0 0 auto}',
       '.kemal-assign-btn small{font-weight:700;opacity:.8;font-size:12px}',
-      '@media (max-width:640px){.kemal-assign-btn{left:12px;bottom:12px;min-height:44px;padding:0 14px 0 12px;font-size:14px}.kemal-assign-btn small{display:none}}',
+      '@media (max-width:640px){.kemal-assign-btn{left:auto;right:12px;bottom:12px;min-height:44px;padding:0 14px 0 12px;font-size:14px}.kemal-assign-btn small{display:none}}',
       '@media print{.kemal-assign-btn{display:none!important}}',
       'html[data-theme="dark"] .kemal-assign-btn{background:#6366F1;box-shadow:0 10px 28px rgba(0,0,0,.45)}',
     ].join('');

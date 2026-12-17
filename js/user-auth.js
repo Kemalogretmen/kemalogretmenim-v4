@@ -785,7 +785,7 @@
     var profile = state.profile;
     if (assignButtonRequested || !profile || profile.role !== 'teacher' || profile.approval_status !== 'active') return;
     var location = window.location || {};
-    if (!ASSIGNABLE_PAGE.test(String(location.pathname || '')) || !document || !document.head) return;
+    if (!ASSIGNABLE_PAGE.test(String(location.pathname || '')) || typeof document === 'undefined' || !document.head) return;
     assignButtonRequested = true;
     var script = document.createElement('script');
     script.src = '/js/sinifima-ata.js?v=20261218';
