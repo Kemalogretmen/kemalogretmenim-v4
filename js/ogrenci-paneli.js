@@ -1033,7 +1033,12 @@
     renderReadingProgress();
   }
 
+  function renderDailyGoals() {
+    if (window.kemalDailyGoals) window.kemalDailyGoals.renderInto(qs('studentDailyGoals'));
+  }
+
   function renderAll() {
+    renderDailyGoals();
     renderStats();
     renderAccount();
     renderClasses();
@@ -1670,6 +1675,7 @@
   async function init() {
     bindEvents();
     window.addEventListener('kemal-content-progress-changed', function() {
+      renderDailyGoals();
       renderStats();
       renderContentProgress();
       renderSavedContent();

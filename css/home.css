@@ -425,3 +425,4 @@ html[data-theme="dark"] .home-platform .home-role-account-link{background:#8b6fd
 html[data-theme="dark"] .home-platform .home-role-account-link:hover{background:#9c83e0}
 html[data-theme="dark"] .home-platform .home-role-card .home-tone-blue{background:#1f3443;color:#9cc8e2}
 @media(max-width:760px){.home-platform .home-role-grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.home-platform .home-role-grades>span{grid-column:1/-1}.home-platform .home-role-grades button{padding:0 6px}}
+.home-platform .home-role-daily{margin-top:18px;max-width:720px}

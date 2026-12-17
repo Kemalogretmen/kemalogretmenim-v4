@@ -38,6 +38,7 @@
     .merit-bar{height:12px;border-radius:999px;background:#E2E8F0;overflow:hidden}
     .merit-fill{height:100%;width:0;background:linear-gradient(90deg,var(--merit-color,#2563EB),#22C55E);border-radius:inherit;transition:width .25s ease}
     .merit-note{font-size:13px;color:#64748B;font-weight:800;line-height:1.45}
+    .student-daily{margin:0 0 16px}
     .student-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}
     .student-stat{position:relative;overflow:hidden;background:#fff;border:1px solid rgba(226,217,255,.9);border-radius:18px;padding:18px 16px 16px 58px;box-shadow:0 16px 34px rgba(26,16,64,.06)}
     .student-stat::before{position:absolute;left:16px;top:18px;width:30px;height:30px;border-radius:11px;display:grid;place-items:center;color:#fff;font-size:17px}
@@ -133,6 +134,7 @@
     @media(max-width:1120px){.student-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.student-hero,.student-grid,.student-saved-grid{grid-template-columns:1fr}.student-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.student-table-head{display:none}.student-table-row{grid-template-columns:1fr 1fr}.student-table-row>div:first-child{grid-column:1/-1}}
     @media(max-width:860px){.student-shell{margin:0;padding:18px 14px 34px}.student-tabs{position:static;width:auto;height:auto;border-radius:0 0 22px 22px;flex-direction:row;align-items:center;overflow-x:auto;padding:14px;margin:0 0 18px}.student-sidebar-brand{min-width:210px;margin:0}.student-sidebar-brand img{display:none}.student-sidebar-label,.student-sidebar-spacer,.student-sidebar-link{display:none}.student-tabs .student-tab{width:auto;white-space:nowrap;min-width:max-content}.student-module-grid{grid-template-columns:1fr}.student-module-card{min-height:160px}.student-profile-head,.student-two{grid-template-columns:1fr}.student-stats{grid-template-columns:1fr}.student-row{grid-template-columns:1fr}.student-table-row{grid-template-columns:1fr}.student-filterbar input,.student-filterbar select{width:100%;min-width:0}}
   </style>
+<link rel="stylesheet" href="/css/gunluk-gorev.css?v=20261218">
 <link rel="stylesheet" href="/css/site-theme.css?v=20261030-glass" data-site-theme-styles>
 <link rel="stylesheet" href="/css/theme-control.css?v=20261217">
 <link rel="stylesheet" href="/css/platform-icons.css?v=20261030" data-platform-icons-styles>
@@ -196,6 +198,7 @@
       </div>
 
       <section class="student-section active" id="student-section-home">
+        <div class="student-daily" id="studentDailyGoals" aria-live="polite"></div>
         <div class="student-module-grid">
           <button class="student-module-card student-tab tone-pink" type="button" data-tab="tasks">
             <span class="student-module-icon">📝</span>
@@ -444,8 +447,9 @@
   <script defer src="/js/site-adsense.js?v=20261126-consent"></script>
   <script src="/js/site.js?v=20261030-icons"></script>
   <script src="/js/user-auth.js?v=20261218-ata"></script>
-  <script src="/js/content-progress.js?v=20261208-io"></script>
+  <script src="/js/content-progress.js?v=20261218-seri"></script>
   <script src="/js/odev-sonuc.js?v=20261218"></script>
-  <script src="/js/ogrenci-paneli.js?v=20261218-odev"></script>
+  <script src="/js/gunluk-gorev.js?v=20261218"></script>
+  <script src="/js/ogrenci-paneli.js?v=20261218-seri"></script>
 </body>
 </html>

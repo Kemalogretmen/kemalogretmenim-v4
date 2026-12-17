@@ -156,8 +156,12 @@
           }).join('') +
         '</div>' +
         gradePage +
+        (state.role === 'student' ? '<div class="home-role-daily" id="homeDailyGoals"></div>' : '') +
       '</div>';
     panel.hidden = false;
+    if (state.role === 'student' && window.kemalDailyGoals) {
+      window.kemalDailyGoals.renderInto(document.getElementById('homeDailyGoals'), { compact: true });
+    }
   }
 
   function render() {

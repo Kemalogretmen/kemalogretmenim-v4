@@ -163,6 +163,37 @@
     ).trim();
   }
 
+  // Günlük görev ve seri için gün bazında etkinlik özeti (js/gunluk-gorev.js okur).
+  var ACTIVITY_KEY = 'kemal_activity_days_v1';
+  var ACTIVITY_KINDS = { reading: 'read', ebook: 'read', exam: 'quiz', worksheet: 'quiz', document: 'explore', video: 'explore' };
+
+  function localDayKey(date) {
+    var d = date || new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function logActivityDay(ownerId, type, status) {
+    var kind = ACTIVITY_KINDS[type];
+    if (!kind) return;
+    if (kind === 'quiz' && status !== 'completed') return;
+    var storageKey = ownerId ? ACTIVITY_KEY + '_user_' + String(ownerId) : ACTIVITY_KEY;
+    try {
+      var data = safeJsonParse(localStorage.getItem(storageKey), null);
+      if (!data || typeof data !== 'object' || !data.days || typeof data.days !== 'object') data = { days: {} };
+      var day = localDayKey();
+      var entry = data.days[day] && typeof data.days[day] === 'object' ? data.days[day] : { count: 0, kinds: {} };
+      entry.count = Number(entry.count || 0) + 1;
+      entry.kinds = entry.kinds && typeof entry.kinds === 'object' ? entry.kinds : {};
+      entry.kinds[kind] = Number(entry.kinds[kind] || 0) + 1;
+      data.days[day] = entry;
+      var keys = Object.keys(data.days).sort();
+      while (keys.length > 400) delete data.days[keys.shift()];
+      localStorage.setItem(storageKey, JSON.stringify(data));
+    } catch (error) {
+      return;
+    }
+  }
+
   function upsertRecord(item, patch) {
     var key = buildItemKey(item);
     if (!key) {
@@ -205,6 +236,9 @@
 
     store.records[key] = nextRecord;
     persistStore(store, storeKey);
+    if (!(patch && patch.updatedAt)) {
+      logActivityDay(ownerId, type, status);
+    }
     if (ownerId && ownerId === getAuthUserId()) {
       pushRecordToRemote(nextRecord);
     }

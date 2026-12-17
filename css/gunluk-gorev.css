@@ -1,0 +1,46 @@
+/* Günlük görev, seri ve rozet kartı (js/gunluk-gorev.js) */
+.daily-goals{border:1px solid #e6e1f0;border-radius:14px;background:#fff;padding:16px 18px;display:grid;gap:12px;color:#202a40;font-family:inherit}
+.daily-goals-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.daily-goals-kicker{margin:0;font-size:11px;letter-spacing:.08em;font-weight:800;color:#7a6aa6}
+.daily-goals h3{margin:3px 0 0;font-size:18px;font-weight:800;line-height:1.2}
+.daily-streak{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:#f3f1f6;color:#5d5872;font-size:13px;font-weight:800}
+.daily-streak.has-streak{background:#fff1e3;color:#9a4a0c}
+.daily-week{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.daily-week li{display:flex;align-items:center;justify-content:center;height:30px;border-radius:8px;background:#f3f1f6;color:#8a86a0;font-size:11px;font-weight:800}
+.daily-week li.is-active{background:#7151b9;color:#fff}
+.daily-week li.is-today{box-shadow:inset 0 0 0 2px #7151b9}
+.daily-week li.is-today.is-active{box-shadow:inset 0 0 0 2px #3d2a73}
+.daily-tasks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.daily-tasks li{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;min-height:32px}
+.daily-tasks a{color:#3d2a73;text-decoration:underline;text-decoration-color:#c8bce6;text-underline-offset:3px}
+.daily-tasks a:hover{text-decoration-color:currentColor}
+.daily-tasks li.is-done{color:#2f6b4f}
+.daily-check{flex:0 0 auto;width:22px;height:22px;border-radius:7px;border:2px solid #cfc6e4;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:900}
+.daily-tasks li.is-done .daily-check{background:#22a06b;border-color:#22a06b;color:#fff}
+.daily-badges summary{cursor:pointer;font-size:13px;font-weight:800;color:#5b4b8a;min-height:32px;display:flex;align-items:center}
+.daily-badges ul{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.daily-badges li{display:flex;gap:8px;align-items:flex-start;padding:9px 10px;border-radius:10px;border:1px dashed #ddd6ea;color:#8a86a0}
+.daily-badges li.is-earned{border-style:solid;border-color:#f0c56a;background:#fff8e6;color:#6b4a00}
+.daily-badge-medal{font-size:18px;line-height:1}
+.daily-badges strong{display:block;font-size:13px;color:inherit}
+.daily-badges small{display:block;font-size:11px;line-height:1.4;margin-top:2px}
+.daily-note{margin:0;font-size:11px;color:#8a86a0}
+.daily-goals.is-compact{padding:14px 16px}
+html[data-theme="dark"] .daily-goals{background:#1b2030;border-color:#2e3448;color:#e8ebf3}
+html[data-theme="dark"] .daily-goals-kicker{color:#b7a6ec}
+html[data-theme="dark"] .daily-streak{background:#262c40;color:#c9cee0}
+html[data-theme="dark"] .daily-streak.has-streak{background:#3c2a17;color:#ffc58a}
+html[data-theme="dark"] .daily-week li{background:#262c40;color:#8f96ad}
+html[data-theme="dark"] .daily-week li.is-active{background:#8b6fd6;color:#fff}
+html[data-theme="dark"] .daily-week li.is-today{box-shadow:inset 0 0 0 2px #b7a6ec}
+html[data-theme="dark"] .daily-tasks a{color:#cfc2ff;text-decoration-color:#5d4fa0}
+html[data-theme="dark"] .daily-tasks li.is-done{color:#8fdcb4}
+html[data-theme="dark"] .daily-check{border-color:#4a4f68}
+html[data-theme="dark"] .daily-badges summary{color:#cfc2ff}
+html[data-theme="dark"] .daily-badges li{border-color:#3a4058;color:#8f96ad}
+html[data-theme="dark"] .daily-badges li.is-earned{background:#3a3016;border-color:#8c6d22;color:#ffd98a}
+html[data-theme="dark"] .daily-note{color:#8f96ad}
+.daily-badges summary{list-style:none;gap:6px}
+.daily-badges summary::-webkit-details-marker{display:none}
+.daily-badges summary::before{content:'▸';display:inline-block;transition:transform .15s}
+.daily-badges[open] summary::before{transform:rotate(90deg)}
