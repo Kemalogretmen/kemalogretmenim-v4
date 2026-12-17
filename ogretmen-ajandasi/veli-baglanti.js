@@ -35,7 +35,13 @@
     if (result.error) throw result.error;
     return result.data;
   }
-  const origin = () => (window.location.origin && window.location.origin !== 'null' ? window.location.origin : 'https://kemalogretmenim.com.tr');
+  // Yerel önizlemede (localhost, dosya) oluşturulan bağlantılar da velinin açabileceği canlı adrese gider.
+  const SITE_ORIGIN = 'https://kemalogretmenim.com.tr';
+  const origin = () => {
+    const o = window.location.origin;
+    if (!o || o === 'null' || /^https?:\/\/(localhost|127\.|0\.0\.0\.0|\[::1\]|[^/]*\.local(:|$))/i.test(o)) return SITE_ORIGIN;
+    return o;
+  };
   const urlFor = item => item.kind === 'view' ? `${origin()}/veli-karne.html#t=${item.token}` : `${origin()}/veli-paneli.html#davet=${item.token}`;
   function qrSvg(text, size) {
     if (typeof window.qrcode !== 'function') return '';
@@ -100,7 +106,7 @@
           <p class="vb-status" role="status" data-vb-status></p>
         </section>
       </div>
-      ${created.length ? `<section class="vb-created"><div class="vb-created-head"><h4>Yeni oluşturulanlar</h4><span>Bu PIN ve bağlantılar yalnızca şimdi görünür. Yazdırın veya veliye gönderin.</span><button type="button" class="primary-btn" data-vb-print>QR kartlarını yazdır</button></div><div class="vb-cards">${created.map(cardHtml).join('')}</div></section>` : ''}
+      ${created.length ? `<section class="vb-created"><div class="vb-created-head"><h4>Yeni oluşturulanlar</h4><span>Bu PIN ve bağlantılar yalnızca şimdi görünür. Yazdırın veya veliye gönderin.</span><button type="button" class="primary-btn" data-vb-print>Veli yazılarını yazdır (A4)</button></div><div class="vb-cards">${created.map(cardHtml).join('')}</div></section>` : ''}
       <section class="vb-existing"><div class="vb-created-head"><h4>Mevcut bağlantılar</h4><button type="button" class="ghost-btn" data-vb-refresh>Yenile</button></div>
         ${accessList.length ? `<table class="vb-table"><thead><tr><th>Öğrenci</th><th>Tür</th><th>Durum</th><th>Açılma</th><th>Geçerlilik</th><th></th></tr></thead><tbody>${accessList.map(row => {
           const [label, tone] = statusOf(row);
@@ -143,21 +149,109 @@
     } catch (error) { busy = false; render(); setStatus(errorText(error)); }
   }
 
+  // Veliye verilecek yazı: A4'e iki adet (A5 yarım sayfa), kesim çizgili, tarayıcı üst/alt bilgisi olmadan.
+  function letterHtml(item, info) {
+    const url = urlFor(item);
+    const view = item.kind === 'view';
+    const name = esc(studentName(item.student_id));
+    const steps = view
+      ? ['Telefonunuzun kamerasını açın ve karekodu okutun.', 'Açılan sayfada yandaki 4 haneli PIN kodunu girin.', 'Çocuğunuzun sınav sonuçlarını ve gelişimini güncel olarak görün.']
+      : ['Telefonunuzun kamerasını açın ve karekodu okutun.', 'Veli hesabınızla giriş yapın veya ücretsiz hesap açın.', 'Hesabınız çocuğunuza otomatik bağlanır; karneler panelinize gelir.'];
+    return `<section class="letter">
+      <header class="lh">
+        <img class="logo" src="${esc(info.logo)}" alt="">
+        <div class="lh-text"><strong>${esc(info.school || 'Kemal Öğretmenim')}</strong><span>${esc(info.className)} · ${esc(info.teacher)}</span></div>
+        <div class="lh-date">${esc(info.today)}</div>
+      </header>
+      <div class="body">
+        <div class="text">
+          <p class="kicker">${view ? 'Özel karne bağlantısı' : 'Veli paneli daveti'}</p>
+          <h2>${name}</h2>
+          <p class="intro">Sayın Veli, ${view ? 'çocuğunuzun okul gelişimini artık telefonunuzdan izleyebilirsiniz. Bu bağlantı yalnızca sizin içindir ve yalnızca öğretmenin paylaşmaya izin verdiği bilgileri gösterir.' : 'çocuğunuzun karnelerini ve duyuruları Kemal Öğretmenim veli panelinden takip edebilirsiniz. Bu davet yalnızca sizin içindir ve tek kullanımlıktır.'}</p>
+          <ol>${steps.map(x => `<li>${x}</li>`).join('')}</ol>
+        </div>
+        <div class="qrbox">
+          <div class="qr">${qrSvg(url, 220)}</div>
+          ${view ? `<div class="pin"><span>PIN</span><b>${esc(item.pin)}</b></div>` : '<div class="pin invite"><b>Tek kullanımlık davet</b></div>'}
+          <div class="exp">Son geçerlilik: <b>${fmtDate(item.expires_at)}</b></div>
+        </div>
+      </div>
+      <footer class="lf">
+        <p>Karekod okunmazsa bu adresi yazın: <span class="url">${esc(url)}</span></p>
+        <p>Bu bilgileri başkalarıyla paylaşmayın. Kaybederseniz öğretmeninizden yenisini isteyebilirsiniz; eskisi iptal edilir.</p>
+      </footer>
+    </section>`;
+  }
   function printCards() {
-    const frame = document.createElement('iframe');
-    frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:900px;height:1200px;border:0';
-    document.body.appendChild(frame);
+    if (!created.length) return;
     const c = ctx();
-    frame.contentDocument.open();
-    frame.contentDocument.write(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Veli QR kartları</title><style>
-      @page{size:A4;margin:10mm} body{font-family:Nunito,Arial,sans-serif;margin:0;color:#17202c}
-      h1{font-size:16px;margin:0 0 8px} .grid{display:grid;grid-template-columns:1fr 1fr;gap:6mm}
-      .vb-card{display:flex;gap:4mm;border:1px dashed #9aa6b5;border-radius:3mm;padding:4mm;break-inside:avoid}
-      .vb-qr svg{width:36mm;height:36mm} .vb-kicker{font-size:9pt;color:#1f6f8b;font-weight:800;text-transform:uppercase}
-      h4{margin:1mm 0;font-size:13pt} p{margin:1mm 0;font-size:10pt} .vb-small{font-size:8.5pt;color:#4a5566} .vb-pin{font-size:15pt;letter-spacing:2px}
-      .no-print{display:none}</style></head><body><h1>${esc(c?.className || '')} · Veli bağlantı kartları</h1><div class="grid">${created.map(cardHtml).join('')}</div></body></html>`);
-    frame.contentDocument.close();
-    setTimeout(() => { frame.contentWindow.focus(); frame.contentWindow.print(); setTimeout(() => frame.remove(), 2000); }, 300);
+    let teacher = 'Öğretmen', school = '', logo = new URL('/gorseller/logo.png', window.location.href).href;
+    try {
+      /* eslint-disable no-undef */
+      const cls = (state.classes || []).find(x => x.id === state.activeClassId);
+      teacher = cls?.teacherName || state.teacher?.name || teacher;
+      school = state.teacher?.schoolName || '';
+      if (/^data:image\//.test(state.teacher?.schoolLogo || '')) logo = state.teacher.schoolLogo;
+      /* eslint-enable no-undef */
+    } catch { /* varsayılanlar */ }
+    const info = { teacher, school, logo, className: c?.className || 'Sınıfım', today: new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) };
+    const items = created.slice();
+    const sheets = [];
+    for (let i = 0; i < items.length; i += 2) {
+      sheets.push(`<div class="sheet">${letterHtml(items[i], info)}${items[i + 1] ? `<div class="cut"><span>✂ Buradan kesin</span></div>${letterHtml(items[i + 1], info)}` : '<section class="letter empty"></section>'}</div>`);
+    }
+    const frame = document.createElement('iframe');
+    frame.setAttribute('aria-hidden', 'true');
+    frame.style.cssText = 'position:fixed;right:0;bottom:0;width:210mm;height:297mm;border:0;opacity:0;pointer-events:none';
+    document.body.appendChild(frame);
+    const doc = frame.contentDocument;
+    doc.open();
+    doc.write(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${esc(info.className)} - Veli bağlantı yazıları</title><style>
+      @page{size:A4 portrait;margin:0}
+      *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      html,body{margin:0;padding:0;background:#fff}
+      body{font-family:-apple-system,"Segoe UI",Nunito,Arial,sans-serif;color:#17202c}
+      .sheet{width:210mm;height:297mm;display:flex;flex-direction:column;overflow:hidden;break-after:page;page-break-after:always}
+      .sheet:last-child{break-after:auto;page-break-after:auto}
+      .letter{flex:1 1 0;min-height:0;padding:11mm 14mm 8mm;display:flex;flex-direction:column}
+      .cut{position:relative;height:0;border-top:1px dashed #9aa6b5}
+      .cut span{position:absolute;left:50%;top:-2.2mm;transform:translateX(-50%);background:#fff;padding:0 3mm;font-size:7.5pt;color:#7b8798}
+      .lh{display:flex;align-items:center;gap:4mm;padding-bottom:3mm;border-bottom:2px solid #1f6f8b}
+      .logo{width:12mm;height:12mm;object-fit:contain;border-radius:2mm}
+      .lh-text{flex:1;display:flex;flex-direction:column;line-height:1.25}
+      .lh-text strong{font-size:12pt}
+      .lh-text span{font-size:9pt;color:#4a5566}
+      .lh-date{font-size:9pt;color:#4a5566}
+      .body{flex:1;display:flex;gap:8mm;align-items:center;padding-top:5mm}
+      .text{flex:1;min-width:0}
+      .kicker{margin:0;font-size:8.5pt;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#1f6f8b}
+      h2{margin:1mm 0 2.5mm;font-size:18pt;line-height:1.15}
+      .intro{margin:0 0 3mm;font-size:10pt;line-height:1.45;color:#2b3645}
+      ol{margin:0;padding-left:5.5mm;font-size:10pt;line-height:1.5}
+      ol li{margin-bottom:1mm}
+      .qrbox{width:58mm;flex:none;display:flex;flex-direction:column;align-items:center;gap:2.5mm;padding:4mm;border:1.5px solid #d5dde6;border-radius:4mm;background:#f6f9fb}
+      .qr{width:48mm;height:48mm;background:#fff;border-radius:2mm}
+      .qr svg{width:100%;height:100%;display:block}
+      .pin{display:flex;align-items:baseline;gap:3mm;padding:1.5mm 5mm;border-radius:2.5mm;background:#17202c;color:#fff}
+      .pin span{font-size:8pt;font-weight:700;letter-spacing:.1em}
+      .pin b{font-size:20pt;letter-spacing:.18em;font-family:"SF Mono",Menlo,Consolas,monospace}
+      .pin.invite b{font-size:11pt;letter-spacing:.02em;font-family:inherit;white-space:nowrap}
+      .exp{font-size:8.5pt;color:#4a5566}
+      .lf{margin-top:auto;padding-top:3mm;border-top:1px solid #e3e8ee}
+      .lf p{margin:0 0 1mm;font-size:7.5pt;line-height:1.35;color:#5a6575}
+      .url{font-family:"SF Mono",Menlo,Consolas,monospace;word-break:break-all;color:#17202c}
+      .letter.empty{visibility:hidden}
+      @media screen{body{background:#e9edf2}.sheet{margin:8mm auto;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.12)}}
+    </style></head><body>${sheets.join('')}</body></html>`);
+    doc.close();
+    const imgs = Array.from(doc.images);
+    const ready = Promise.all(imgs.map(img => img.complete ? null : new Promise(res => { img.onload = img.onerror = res; })));
+    Promise.race([ready, new Promise(res => setTimeout(res, 2500))]).then(() => {
+      imgs.forEach(img => { if (!img.naturalWidth) img.remove(); });
+      frame.contentWindow.focus();
+      frame.contentWindow.print();
+      setTimeout(() => frame.remove(), 60000);
+    });
   }
 
   function open() {
