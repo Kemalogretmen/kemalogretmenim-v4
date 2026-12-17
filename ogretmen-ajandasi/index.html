@@ -91,6 +91,37 @@
       min-width: 0;
     }
 
+    a.brand-home {
+      color: inherit;
+      text-decoration: none;
+      border-radius: calc(var(--radius) + 4px);
+      margin: -6px;
+      padding: 6px;
+      transition: background-color .15s ease;
+    }
+
+    a.brand-home:hover {
+      background: rgba(47, 126, 203, .08);
+    }
+
+    a.brand-home:hover h1 {
+      color: var(--sky-strong);
+    }
+
+    a.brand-home:focus-visible {
+      outline: 3px solid rgba(47, 126, 203, .45);
+      outline-offset: 2px;
+    }
+
+    .side-card-home {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .side-card-home:hover {
+      text-decoration: underline;
+    }
+
     .brand-mark {
       width: 52px;
       height: 52px;
@@ -2714,13 +2745,13 @@
   <div class="app" hidden>
     <button id="agendaMenuBackdrop" type="button" tabindex="-1" aria-hidden="true" hidden></button>
     <aside class="sidebar" id="agendaSidebar" aria-label="Ajanda menüsü">
-      <div class="brand">
+      <a class="brand brand-home" href="/" title="kemalogretmenim.com.tr ana sayfasına dön" aria-label="Öğretmen Ajandası, kemalogretmenim.com.tr ana sayfasına dön">
         <div class="brand-mark"><img id="agendaBrandLogo" src="assets/kemal-kocar-logo-2025.png" alt=""></div>
         <div>
           <h1>Öğretmen Ajandası</h1>
           <p>By Kemal Öğretmen</p>
         </div>
-      </div>
+      </a>
 
       <div class="agenda-sidebar-tools">
         <button class="icon-btn" id="agendaMenuPin" type="button" aria-pressed="false" title="Menüyü sabitle" aria-label="Menüyü sabitle"><span data-ui-icon="bookmark" aria-hidden="true"></span></button>
@@ -2740,7 +2771,7 @@
       </nav>
 
       <div class="side-card">
-        <strong>kemalogretmenim.com.tr</strong>
+        <strong><a class="side-card-home" href="/" title="Ana sayfaya dön">kemalogretmenim.com.tr</a></strong>
         <span class="badge cloud-local" id="cloudSyncBadge">Yerel mod</span>
         <div class="cloud-sync-card">
           <p id="cloudSyncStatus">Ajanda için öğretmen oturumu gerekir.</p>
