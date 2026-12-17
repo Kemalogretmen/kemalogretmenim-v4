@@ -1,0 +1,14 @@
+/* İçerik sayfaları: Benzer içerikler */
+.related-content{max-width:1280px;margin:28px auto 40px;padding:0 20px}
+.related-title{font-family:var(--font-display,inherit);font-size:20px;font-weight:800;margin:0 0 12px;color:#221a35}
+.related-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.related-card{display:flex;gap:12px;align-items:center;padding:12px 14px;border:1px solid #e5deef;border-radius:14px;background:#fff;text-decoration:none;color:#221a35;min-height:64px;transition:border-color .15s,transform .15s}
+.related-card:hover{border-color:#9f87d6;transform:translateY(-1px)}
+.related-card strong{display:block;font-size:14px;font-weight:800;line-height:1.35}
+.related-card small{display:block;font-size:12px;font-weight:700;color:#6b6280;margin-top:2px}
+.related-icon{flex:0 0 40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#f3eefb;font-size:20px}
+@media (prefers-reduced-motion: reduce){.related-card{transition:none}.related-card:hover{transform:none}}
+html[data-theme="dark"] .related-title{color:#eef0f7}
+html[data-theme="dark"] .related-card{background:#1b2030;border-color:#2e3448;color:#e8ebf3}
+html[data-theme="dark"] .related-card small{color:#a7afc2}
+html[data-theme="dark"] .related-icon{background:#262c40}

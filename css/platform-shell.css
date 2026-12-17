@@ -214,3 +214,16 @@ body.home-platform.has-shortcut-dock { padding-bottom: 0; }
   #mainNav .theme-control .theme-system { min-width: 32px; }
   #kemalFooter.platform-footer .footer-links a { display: inline-flex; align-items: center; min-height: 32px; }
 }
+
+/* Site içi arama: sınıf ve tür çipleri */
+.site-search-filters { display: grid; gap: 8px; padding: 0 22px 12px; }
+.site-search-chiprow { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.site-search-chiprow::-webkit-scrollbar { display: none; }
+.site-search-chip { flex: 0 0 auto; border: 1px solid #ddd3ee; background: #fff; color: #2f2547; border-radius: 999px; padding: 7px 12px; min-height: 36px; font: 800 13px/1 var(--font-body, system-ui, sans-serif); cursor: pointer; white-space: nowrap; }
+.site-search-chip:hover { border-color: #9f87d6; background: #f7f4fb; }
+.site-search-chip[aria-pressed="true"] { background: #5b3d9a; border-color: #5b3d9a; color: #fff; }
+.site-search-chip:focus-visible { outline: 3px solid #b9a5ea; outline-offset: 2px; }
+html[data-theme="dark"] .site-search-chip { background: var(--theme-surface-alt, #1b2030); border-color: var(--theme-border, #2e3448); color: var(--theme-text, #e8ebf3); }
+html[data-theme="dark"] .site-search-chip:hover { border-color: #7d68c4; }
+html[data-theme="dark"] .site-search-chip[aria-pressed="true"] { background: #7c5cd6; border-color: #7c5cd6; color: #fff; }
+@media (max-width: 640px) { .site-search-filters { padding: 0 16px 10px; } }

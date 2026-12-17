@@ -11,7 +11,7 @@
   if (!document.querySelector('link[data-platform-shell]')) {
     const shellStyles = document.createElement('link');
     shellStyles.rel = 'stylesheet';
-    shellStyles.href = '/css/platform-shell.css?v=20261029';
+    shellStyles.href = '/css/platform-shell.css?v=20261218-arama';
     shellStyles.dataset.platformShell = '';
     document.head.appendChild(shellStyles);
   }
@@ -544,7 +544,11 @@
     loading: false,
     items: null,
     query: '',
+    filters: { grade: '', type: '' },
   };
+  const SEARCH_QUERY_SRC = '/js/site-search-query.js?v=20261218';
+  const SEARCH_GRADE_CHIPS = [['', 'Tüm sınıflar'], ['1', '1. sınıf'], ['2', '2. sınıf'], ['3', '3. sınıf'], ['4', '4. sınıf'], ['orta', 'Ortaokul']];
+  const SEARCH_TYPE_CHIPS = [['', 'Tüm türler'], ['game', 'Oyun'], ['exam', 'Sınav ve test'], ['reading', 'Okuma'], ['document', 'Doküman'], ['video', 'Video']];
   let siteSearchReturnFocus = null;
   let homeDockState = 'hidden';
   let contentFeedScriptPromise = null;
@@ -1721,9 +1725,10 @@
           '</div>' +
           '<label class="site-search-box" for="siteSearchInput">' +
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4.2-4.2"></path></svg>' +
-            '<input id="siteSearchInput" type="search" autocomplete="off" placeholder="Doküman, test, okuma metni veya oyun ara">' +
+            '<input id="siteSearchInput" type="search" autocomplete="off" placeholder="Örn. kesirler 3. sınıf oyun">' +
           '</label>' +
-          '<div class="site-search-status" id="siteSearchStatus">Aramak için en az 2 harf yaz.</div>' +
+          '<div class="site-search-filters" id="siteSearchFilters"></div>' +
+          '<div class="site-search-status" id="siteSearchStatus" aria-live="polite">Aramak için en az 2 harf yaz.</div>' +
           '<div class="site-search-results" id="siteSearchResults"></div>' +
         '</div>' +
       '</div>';
@@ -1738,6 +1743,46 @@
     return escHtml(item && item.icon || '📄');
   }
 
+  function getSearchFilterArgs(parsed) {
+    const f = siteSearchState.filters;
+    const args = {};
+    if (f.grade && f.grade !== 'orta') args.grade = Number(f.grade);
+    if (f.type) args.type = f.type;
+    if (f.grade === 'orta') parsed.level = 'ortaokul';
+    return args;
+  }
+
+  function renderSiteSearchFilters(parsed) {
+    const box = document.getElementById('siteSearchFilters');
+    if (!box) return;
+    if (!window.kemalSearchQuery) {
+      box.innerHTML = '';
+      return;
+    }
+    const f = siteSearchState.filters;
+    const grade = f.grade || (parsed && parsed.grade ? String(parsed.grade) : (parsed && parsed.level === 'ortaokul' ? 'orta' : ''));
+    const type = f.type || (parsed && parsed.type ? parsed.type : '');
+    function chips(list, current, attr, label) {
+      return '<div class="site-search-chiprow" role="group" aria-label="' + escAttr(label) + '">' + list.map(function(entry) {
+        return '<button type="button" class="site-search-chip" ' + attr + '="' + escAttr(entry[0]) + '" aria-pressed="' + (current === entry[0]) + '">' + escHtml(entry[1]) + '</button>';
+      }).join('') + '</div>';
+    }
+    box.innerHTML = chips(SEARCH_GRADE_CHIPS, grade, 'data-search-grade', 'Sınıf') + chips(SEARCH_TYPE_CHIPS, type, 'data-search-type', 'İçerik türü');
+  }
+
+  function renderSearchResultItems(items) {
+    return items.map(function(item) {
+      return '' +
+        '<a class="site-search-result" href="' + escAttr(item.href || '#') + '" data-access-scope="' + escAttr(item.accessScope || 'public') + '">' +
+          '<span class="site-search-result-icon">' + getSearchResultIconHtml(item) + '</span>' +
+          '<span class="site-search-result-copy">' +
+            '<strong>' + escHtml(item.title || 'İçerik') + '</strong>' +
+            '<small>' + escHtml([item.gradeLabel, item.subjectLabel, item.contentTypeLabel || item.sourceLabel].filter(Boolean).join(' · ')) + '</small>' +
+          '</span>' +
+        '</a>';
+    }).join('');
+  }
+
   function renderSiteSearch() {
     const status = document.getElementById('siteSearchStatus');
     const results = document.getElementById('siteSearchResults');
@@ -1748,37 +1793,61 @@
 
     const query = normalizeSearchText(input.value);
     siteSearchState.query = query;
+    const engine = window.kemalSearchQuery;
+    const parsed = engine ? engine.parse(input.value) : null;
+    renderSiteSearchFilters(parsed);
+    const hasFilter = Boolean(siteSearchState.filters.grade || siteSearchState.filters.type);
     if (siteSearchState.loading) {
       status.textContent = 'İçerikler taranıyor...';
       results.innerHTML = '';
       return;
     }
-    if (query.length < 2) {
-      status.textContent = 'Aramak için en az 2 harf yaz.';
+    if (query.length < 2 && !(engine && hasFilter)) {
+      status.textContent = 'Aramak için en az 2 harf yaz ya da bir sınıf veya tür seç.';
       results.innerHTML = '';
       return;
     }
 
-    const items = (siteSearchState.items || []).filter(function(item) {
-      return itemSearchBlob(item).indexOf(query) !== -1;
-    }).slice(0, 36);
+    let items;
+    let total;
+    if (engine) {
+      const found = engine.search(siteSearchState.items || [], parsed, getSearchFilterArgs(parsed), 36);
+      items = found.items;
+      total = found.total;
+    } else {
+      items = (siteSearchState.items || []).filter(function(item) {
+        return itemSearchBlob(item).indexOf(query) !== -1;
+      });
+      total = items.length;
+      items = items.slice(0, 36);
+    }
 
     status.textContent = items.length
-      ? items.length + ' sonuç bulundu'
+      ? (total > items.length ? total + ' sonuçtan en uygun ' + items.length + ' tanesi' : total + ' sonuç bulundu')
       : 'Sonuç bulunamadı';
 
     results.innerHTML = items.length
-      ? items.map(function(item) {
-        return '' +
-          '<a class="site-search-result" href="' + escAttr(item.href || '#') + '" data-access-scope="' + escAttr(item.accessScope || 'public') + '">' +
-            '<span class="site-search-result-icon">' + getSearchResultIconHtml(item) + '</span>' +
-            '<span class="site-search-result-copy">' +
-              '<strong>' + escHtml(item.title || 'İçerik') + '</strong>' +
-              '<small>' + escHtml([item.gradeLabel, item.subjectLabel, item.contentTypeLabel || item.sourceLabel].filter(Boolean).join(' · ')) + '</small>' +
-            '</span>' +
-          '</a>';
-      }).join('')
-      : '<div class="site-search-empty">Bu kelimeyle eşleşen içerik bulunamadı.</div>';
+      ? renderSearchResultItems(items)
+      : '<div class="site-search-empty">Bu aramayla eşleşen içerik bulunamadı. Daha kısa bir kelime deneyin ya da sınıf ve tür seçimini kaldırın.</div>';
+  }
+
+  function stripSearchGrade(value) {
+    return String(value || '').replace(/(^|\s)[1-8]\s*\.?\s*s[ıi]n[ıi]f\S*/i, ' ').replace(/(^|\s)(ilkokul|ortaokul)(?=\s|$)/i, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  function stripSearchWord(value, normalizedWord) {
+    const engine = window.kemalSearchQuery;
+    if (!engine) return value;
+    const target = normalizedWord.split(' ');
+    const words = String(value || '').split(/\s+/);
+    for (let i = 0; i <= words.length - target.length; i += 1) {
+      const slice = words.slice(i, i + target.length).map(engine.norm).join(' ');
+      if (slice === normalizedWord) {
+        words.splice(i, target.length);
+        break;
+      }
+    }
+    return words.join(' ').trim();
   }
 
   function openSiteSearch(query, options) {
@@ -1812,6 +1881,7 @@
       input.select();
     }, 40);
     renderSiteSearch();
+    ensureScript(SEARCH_QUERY_SRC, 'kemalSearchQuery').then(renderSiteSearch).catch(function() {});
     return loadSiteSearchItems().then(function(items) {
       renderSiteSearch();
       return items;
@@ -1868,6 +1938,36 @@
       }
     });
     input.addEventListener('input', function() {
+      loadSiteSearchItems().then(renderSiteSearch);
+    });
+    overlay.addEventListener('click', function(event) {
+      const chip = event.target.closest('[data-search-grade], [data-search-type]');
+      if (!chip) return;
+      const parsed = window.kemalSearchQuery ? window.kemalSearchQuery.parse(input.value) : {};
+      if (chip.hasAttribute('data-search-grade')) {
+        const value = chip.getAttribute('data-search-grade');
+        const fromQuery = parsed.grade ? String(parsed.grade) : (parsed.level === 'ortaokul' ? 'orta' : '');
+        const effective = siteSearchState.filters.grade || fromQuery;
+        if (fromQuery && value !== fromQuery) input.value = stripSearchGrade(input.value);
+        if (value === effective) {
+          siteSearchState.filters.grade = '';
+          if (fromQuery) input.value = stripSearchGrade(input.value);
+        } else {
+          siteSearchState.filters.grade = value;
+        }
+      } else {
+        const value = chip.getAttribute('data-search-type');
+        const fromQuery = parsed.type || '';
+        const effective = siteSearchState.filters.type || fromQuery;
+        const stripType = function() { if (parsed.typeWord) input.value = stripSearchWord(input.value, parsed.typeWord); };
+        if (fromQuery && value !== fromQuery) stripType();
+        if (value === effective) {
+          siteSearchState.filters.type = '';
+          if (fromQuery) stripType();
+        } else {
+          siteSearchState.filters.type = value;
+        }
+      }
       loadSiteSearchItems().then(renderSiteSearch);
     });
 
