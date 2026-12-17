@@ -1597,7 +1597,7 @@
       return Promise.resolve(window.kemalUserAuth);
     }
     if (!userAuthScriptPromise) {
-      userAuthScriptPromise = ensureScript('/js/user-auth.js?v=20261204-session', 'kemalUserAuth')
+      userAuthScriptPromise = ensureScript('/js/user-auth.js?v=20261218-ata', 'kemalUserAuth')
         .catch(function() {
           return null;
         });

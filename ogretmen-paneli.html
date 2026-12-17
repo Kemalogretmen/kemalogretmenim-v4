@@ -136,6 +136,40 @@
     .teacher-assignment-group h3{margin:0;color:#0F172A;font-size:15px}
     .teacher-assignment-group ul{margin:0;padding-left:18px;color:#475569;font-weight:850}
     .teacher-assignment-group li{margin:5px 0}
+    .teacher-assignment-meter{height:6px;border-radius:99px;background:#E2E8F0;overflow:hidden;margin-top:6px;max-width:320px}
+    .teacher-assignment-meter span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#22C55E,#16A34A)}
+    .teacher-row>.teacher-assignment-detail{grid-column:1/-1;min-width:0}
+    #assignmentList .teacher-row{grid-template-columns:minmax(0,1fr)}
+    #assignmentList .teacher-row-actions{justify-content:flex-start}
+    .assignment-result-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+    .assignment-result-stats div{background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:10px 12px;display:grid;gap:2px}
+    .assignment-result-stats span{font-size:12px;color:#64748B;font-weight:700}
+    .assignment-result-stats strong{font-size:18px;color:#0F172A}
+    .assignment-result-table-wrap{position:relative;overflow-x:auto;border:1px solid #E2E8F0;border-radius:10px;background:#fff}
+    .assignment-result-table{width:100%;border-collapse:collapse;font-size:14px}
+    .assignment-result-table th,.assignment-result-table td{padding:9px 12px;text-align:left;border-bottom:1px solid #F1F5F9;white-space:nowrap}
+    .assignment-result-table thead th{font-size:12px;color:#64748B;font-weight:800;background:#F8FAFC}
+    .assignment-result-table tbody th{font-weight:800;color:#0F172A;white-space:normal;min-width:140px}
+    .assignment-result-table tbody tr:last-child th,.assignment-result-table tbody tr:last-child td{border-bottom:0}
+    .assignment-state{display:inline-block;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:800;background:#F1F5F9;color:#475569}
+    .assignment-state.ok{background:#DCFCE7;color:#166534}.assignment-state.warn{background:#FEF3C7;color:#92400E}.assignment-state.info{background:#DBEAFE;color:#1E40AF}
+    .assignment-auto{display:block;margin:3px 0 0 4px;font-size:11px;color:#64748B;font-weight:700}
+    .assignment-score{display:inline-block;min-width:38px;text-align:center;padding:3px 8px;border-radius:8px;font-weight:900}
+    .assignment-score.high{background:#DCFCE7;color:#166534}.assignment-score.mid{background:#FEF9C3;color:#854D0E}.assignment-score.low{background:#FEE2E2;color:#991B1B}
+    .assignment-muted{color:#94A3B8}
+    html[data-theme="dark"] .assignment-result-stats div,html[data-theme="dark"] .assignment-result-table-wrap{background:var(--theme-surface,#1b2130);border-color:var(--theme-border,#2b3346)}
+    html[data-theme="dark"] .assignment-result-stats strong,html[data-theme="dark"] .assignment-result-table tbody th{color:var(--theme-text,#e7ecf5)}
+    html[data-theme="dark"] .assignment-result-table thead th{background:var(--theme-surface-2,#202839);color:var(--theme-muted,#a3adc2)}
+    html[data-theme="dark"] .assignment-result-table th,html[data-theme="dark"] .assignment-result-table td{border-color:var(--theme-border,#2b3346)}
+    html[data-theme="dark"] .teacher-assignment-meter{background:var(--theme-border,#2b3346)}
+    html[data-theme="dark"] .assignment-state{background:#2b3346;color:#cbd5e1}
+    html[data-theme="dark"] .assignment-state.ok{background:rgba(34,197,94,.18);color:#86efac}
+    html[data-theme="dark"] .assignment-state.warn{background:rgba(245,158,11,.18);color:#fcd34d}
+    html[data-theme="dark"] .assignment-state.info{background:rgba(59,130,246,.2);color:#93c5fd}
+    html[data-theme="dark"] .assignment-score.high{background:rgba(34,197,94,.18);color:#86efac}
+    html[data-theme="dark"] .assignment-score.mid{background:rgba(234,179,8,.18);color:#fde047}
+    html[data-theme="dark"] .assignment-score.low{background:rgba(239,68,68,.18);color:#fca5a5}
+    @media(max-width:860px){.assignment-result-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
     .teacher-module-card.tone-pink{background:linear-gradient(135deg,#D93676,#ED2DF2)}
     .teacher-module-card.tone-purple{background:linear-gradient(135deg,#8B2EE6,#D345C8)}
     .teacher-module-card.tone-blue{background:linear-gradient(135deg,#4DB4E9,#2868F0)}
@@ -618,15 +652,16 @@
 
   <script src="/js/site-data.js"></script>
   <script defer src="/js/site-adsense.js?v=20261126-consent"></script>
-  <script src="/js/user-auth.js?v=20261204-session"></script>
+  <script src="/js/user-auth.js?v=20261218-ata"></script>
   <script src="/js/site.js?v=20261030-icons"></script>
   <script src="/js/content-progress.js?v=20261208-io"></script>
+  <script src="/js/odev-sonuc.js?v=20261218"></script>
   <script src="/js/content-feed.js"></script>
   <script src="/js/content-reactions.js"></script>
   <script src="/js/content-saves.js"></script>
   <script src="/sinav_sitesi/js/exam-analysis.js?v=20261118"></script>
   <script src="/sinav_sitesi/js/exam-analysis-view.js?v=20261118"></script>
   <script src="/sinav_sitesi/js/teacher-exam-analysis.js?v=20261118"></script>
-  <script src="/js/ogretmen-paneli.js?v=20261217-gelisim"></script>
+  <script src="/js/ogretmen-paneli.js?v=20261218-odev"></script>
 </body>
 </html>

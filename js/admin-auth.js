@@ -1105,7 +1105,7 @@
     if (!window.localStorage && !window.indexedDB) return null;
     await new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = '/js/user-auth.js?v=20261206-privacy';
+      script.src = '/js/user-auth.js?v=20261218-ata';
       const timer = window.setTimeout(() => reject(new Error('Güvenli cihaz temizliği yüklenemedi. Sayfayı yenileyip çıkışı yeniden deneyin.')), 8000);
       script.onload = () => { window.clearTimeout(timer); resolve(); };
       script.onerror = () => { window.clearTimeout(timer); reject(new Error('Güvenli cihaz temizliği yüklenemedi.')); };

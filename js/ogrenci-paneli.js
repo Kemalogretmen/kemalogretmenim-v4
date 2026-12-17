@@ -303,6 +303,68 @@
     }) || {};
   }
 
+  function getAllContentRecords() {
+    return window.kemalContentProgress && typeof window.kemalContentProgress.listRecords === 'function'
+      ? window.kemalContentProgress.listRecords()
+      : [];
+  }
+
+  function resolveAssignment(assignment) {
+    var progress = getProgressForAssignment(assignment);
+    if (!window.kemalAssignmentResults) {
+      return { done: progress.status === 'completed', auto: false, score: null, progress: progress };
+    }
+    var result = window.kemalAssignmentResults.resolve(assignment, progress, getAllContentRecords());
+    result.progress = progress;
+    return result;
+  }
+
+  var autoSyncedAssignments = {};
+  // Öğrenci içeriği bitirip "Tamamladım" demeyi unutursa sonucu ödeve sessizce işler.
+  async function syncAutoCompletedAssignments() {
+    if (!window.kemalAssignmentResults || !state.user) return;
+    var pending = state.assignments.filter(function(assignment) {
+      if (autoSyncedAssignments[assignment.id]) return false;
+      var result = resolveAssignment(assignment);
+      return result.done && result.auto && result.record && getMembershipForAssignment(assignment);
+    });
+    for (var i = 0; i < pending.length; i += 1) {
+      var assignment = pending[i];
+      autoSyncedAssignments[assignment.id] = true;
+      var result = resolveAssignment(assignment);
+      var membership = getMembershipForAssignment(assignment);
+      var payload = {
+        assignment_id: assignment.id,
+        student_membership_id: membership.id,
+        student_profile_id: state.user.id,
+        status: 'completed',
+        score: result.score,
+        completed_at: result.completedAt || new Date().toISOString(),
+        evidence_ref: String(result.record.href || '').slice(0, 300),
+        detail_json: { auto_from_content: true, content_key: result.record.key || '', content_type: result.record.type || '' },
+      };
+      try {
+        var response = await getClient()
+          .from('teacher_assignment_progress')
+          .upsert(payload, { onConflict: 'assignment_id,student_membership_id' })
+          .select('*')
+          .maybeSingle();
+        if (response.error) continue;
+        var row = response.data || payload;
+        var index = state.progress.findIndex(function(item) {
+          return sameId(item.assignment_id, assignment.id) && sameId(item.student_membership_id, membership.id);
+        });
+        if (index >= 0) state.progress[index] = Object.assign({}, state.progress[index], row);
+        else state.progress.push(row);
+      } catch (error) {}
+    }
+    if (pending.length) {
+      renderAssignments();
+      renderStats();
+      renderPanelBadges();
+    }
+  }
+
   function getAssignmentMetadata(item) {
     return item && item.metadata && typeof item.metadata === 'object' ? item.metadata : {};
   }
@@ -652,10 +714,12 @@
       return;
     }
     box.innerHTML = rows.map(function(item) {
-      var progress = getProgressForAssignment(item);
+      var result = resolveAssignment(item);
+      var progress = result.progress || {};
       var metadata = getAssignmentMetadata(item);
       var teacherName = metadata.teacherName || state.teacherNames[item.teacher_id] || '';
-      var done = progress.status === 'completed';
+      var done = Boolean(result.done);
+      var scoreText = done && result.score !== null && result.score !== undefined ? 'Puan: ' + result.score : '';
       return '<div class="student-row ' + (done ? 'assignment-done' : '') + '">' +
         '<div>' +
           '<div class="student-row-title">' + esc(item.title) + '</div>' +
@@ -668,6 +732,7 @@
         '<div class="student-row-actions">' +
           renderAssignmentAction(item) +
           '<span class="student-pill ' + (done ? 'ok' : 'warn') + '">' + esc(done ? 'Yapıldı' : getAssignmentStatusLabel(progress.status)) + '</span>' +
+          (scoreText ? '<span class="student-pill ok">' + esc(scoreText) + '</span>' : '') +
         '</div>' +
       '</div>';
     }).join('');
@@ -1166,6 +1231,7 @@
     await loadParentLinks();
     await loadMessages();
     renderAll();
+    syncAutoCompletedAssignments();
   }
 
   async function joinClass(event) {
@@ -1320,17 +1386,24 @@
     }
   }
 
+  // Sınav, çalışma kâğıdı ve okuma ödevleri açılınca "başlandı" olur; sonuç gelince tamamlanır.
+  var RESULT_TRACKED_TYPES = { exam: true, worksheet: true, reading: true };
+
   async function markAssignmentCompleted(assignmentId) {
     var assignment = state.assignments.find(function(item) { return sameId(item.id, assignmentId); }) || null;
     var membership = assignment ? getMembershipForAssignment(assignment) : null;
     if (!assignment || !membership) return;
+    var current = getProgressForAssignment(assignment);
+    if (current.status === 'completed') return;
+    var tracked = Boolean(RESULT_TRACKED_TYPES[assignment.content_type]);
+    if (tracked && current.status === 'started') return;
     try {
       var payload = {
         assignment_id: assignment.id,
         student_membership_id: membership.id,
         student_profile_id: state.user.id,
-        status: 'completed',
-        completed_at: new Date().toISOString(),
+        status: tracked ? 'started' : 'completed',
+        completed_at: tracked ? null : new Date().toISOString(),
         detail_json: { opened_from_panel: true },
       };
       var result = await getClient()

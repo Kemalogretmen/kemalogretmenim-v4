@@ -778,6 +778,23 @@
     updateProfile: updateProfile,
   };
 
+  // Onaylı öğretmen içerik sayfasındaysa "Sınıfıma ata" düğmesini yükler.
+  var ASSIGNABLE_PAGE = /^\/(dokuman|calisma-kagidi|hizli-okuma\/(index|e-kitap-oku)?|hizli-okuma\/|sinav_sitesi\/(index)?|oyun\/(iframe-oyun|matematik-vadisi))(\.html)?$/;
+  var assignButtonRequested = false;
+  function maybeLoadAssignButton() {
+    var profile = state.profile;
+    if (assignButtonRequested || !profile || profile.role !== 'teacher' || profile.approval_status !== 'active') return;
+    var location = window.location || {};
+    if (!ASSIGNABLE_PAGE.test(String(location.pathname || '')) || !document || !document.head) return;
+    assignButtonRequested = true;
+    var script = document.createElement('script');
+    script.src = '/js/sinifima-ata.js?v=20261218';
+    script.defer = true;
+    document.head.appendChild(script);
+  }
+  window.addEventListener(READY_EVENT, maybeLoadAssignButton);
+  window.addEventListener(CHANGE_EVENT, maybeLoadAssignButton);
+
   installContentAccessGuard();
   ready();
 })();

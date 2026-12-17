@@ -396,12 +396,26 @@
   }
 
   function getAssignmentProgressRows(assignment) {
+    var results = window.kemalAssignmentResults;
     return getAssignmentTargetStudents(assignment).map(function(student) {
+      var progress = getAssignmentProgressForStudent(assignment, student);
+      var result = results
+        ? results.resolve(assignment, progress, getProgressForStudent(student))
+        : { done: Boolean(progress && progress.status === 'completed'), state: progress ? progress.status : 'assigned', score: progress && progress.score !== null ? Number(progress.score) : null, completedAt: progress ? progress.completed_at : '', record: null };
       return {
         student: student,
-        progress: getAssignmentProgressForStudent(assignment, student),
+        progress: progress,
+        result: result,
       };
     });
+  }
+
+  function summarizeAssignmentRows(rows) {
+    if (window.kemalAssignmentResults) {
+      return window.kemalAssignmentResults.summarize(rows.map(function(row) { return row.result; }));
+    }
+    var done = rows.filter(function(row) { return row.result && row.result.done; }).length;
+    return { total: rows.length, done: done, started: 0, waiting: rows.length - done, late: 0, ratio: rows.length ? Math.round(done / rows.length * 100) : 0, scored: 0, average: null, min: null, max: null };
   }
 
   function getContentTypeLabel(type) {
@@ -850,11 +864,9 @@
       var classRow = getClassById(item.class_id);
       var metadata = getAssignmentMetadata(item);
       var rows = getAssignmentProgressRows(item);
-      var completed = rows.filter(function(row) {
-        return row.progress && row.progress.status === 'completed';
-      }).length;
-      var targets = rows.map(function(row) { return row.student.id; });
-      var total = Math.max(targets.length, 1);
+      var summary = summarizeAssignmentRows(rows);
+      var completed = summary.done;
+      var total = Math.max(summary.total, 1);
       var ratio = Math.round((completed / total) * 100);
       var refTitle = metadata.contentTitle || item.content_ref || '';
       var refLink = item.content_ref && !String(item.content_ref).trim().match(/^<iframe/i)
@@ -866,52 +878,92 @@
           '<div class="teacher-row-sub">' + esc(classRow ? classRow.name : 'Sınıf yok') + ' · ' + esc(getContentTypeLabel(item.content_type)) + ' · ' + formatDate(item.start_at) + ' - ' + formatDate(item.due_at) + '</div>' +
           (refTitle ? '<div class="teacher-row-sub">İçerik: ' + esc(refTitle) + '</div>' : '') +
           (metadata.gradeWarning ? '<div class="teacher-row-sub"><span class="teacher-pill warn">' + esc(metadata.gradeWarning) + '</span></div>' : '') +
-          '<div class="teacher-row-sub">Tamamlayan: ' + completed + ' / ' + total + ' · %' + ratio + '</div>' +
+          '<div class="teacher-row-sub">Tamamlayan: ' + completed + ' / ' + total + ' · %' + ratio +
+            (summary.average !== null ? ' · Ortalama puan: ' + summary.average : '') + '</div>' +
+          '<div class="teacher-assignment-meter" aria-hidden="true"><span style="width:' + ratio + '%"></span></div>' +
           renderEmbedPreviewHtml(item.content_ref) +
-          renderAssignmentProgressDetail(item) +
         '</div>' +
         '<div class="teacher-row-actions">' +
           refLink +
           '<span class="teacher-pill ' + (ratio >= 80 ? 'ok' : 'warn') + '">' + esc(getAssignmentStatusLabel(item.status)) + '</span>' +
-          '<button class="teacher-mini-btn primary" type="button" data-show-assignment-details="' + esc(item.id) + '">' + esc(String(state.activeAssignmentDetailsId) === String(item.id) ? 'Kapat' : 'Göster') + '</button>' +
+          '<button class="teacher-mini-btn primary" type="button" data-show-assignment-details="' + esc(item.id) + '">' + esc(String(state.activeAssignmentDetailsId) === String(item.id) ? 'Sonuçları kapat' : 'Sonuçları gör') + '</button>' +
           '<button class="teacher-mini-btn danger" type="button" data-archive-assignment="' + esc(item.id) + '">Arşivle</button>' +
           '<button class="teacher-mini-btn danger" type="button" data-delete-assignment="' + esc(item.id) + '">Sil</button>' +
         '</div>' +
+        renderAssignmentProgressDetail(item) +
       '</div>';
     }).join('');
+  }
+
+  function getAssignmentResultLabel(result) {
+    if (!result) return { text: 'Başlamadı', tone: 'idle' };
+    if (result.done) return { text: result.late ? 'Geç tamamladı' : 'Tamamladı', tone: result.late ? 'warn' : 'ok' };
+    if (result.state === 'excused') return { text: 'Muaf', tone: 'idle' };
+    if (result.state === 'started') return { text: 'Başladı', tone: 'info' };
+    return { text: 'Başlamadı', tone: 'idle' };
+  }
+
+  function assignmentScoreTone(score) {
+    if (score === null || score === undefined || !Number.isFinite(Number(score))) return '';
+    if (score >= 85) return 'high';
+    if (score >= 50) return 'mid';
+    return 'low';
   }
 
   function renderAssignmentProgressDetail(item) {
     if (String(state.activeAssignmentDetailsId || '') !== String(item.id)) return '';
     var rows = getAssignmentProgressRows(item);
-    var completed = rows.filter(function(row) {
-      return row.progress && row.progress.status === 'completed';
+    var summary = summarizeAssignmentRows(rows);
+    var order = { completed: 0, started: 1, assigned: 2, excused: 3 };
+    var sorted = rows.slice().sort(function(a, b) {
+      var rank = function(result) {
+        var key = result.done ? 'completed' : result.state;
+        return Object.prototype.hasOwnProperty.call(order, key) ? order[key] : 2;
+      };
+      var stateDiff = rank(a.result) - rank(b.result);
+      if (stateDiff) return stateDiff;
+      var scoreA = a.result.score === null ? -1 : a.result.score;
+      var scoreB = b.result.score === null ? -1 : b.result.score;
+      if (scoreB !== scoreA) return scoreB - scoreA;
+      return String(a.student.display_name || '').localeCompare(String(b.student.display_name || ''), 'tr');
     });
-    var missing = rows.filter(function(row) {
-      return !row.progress || row.progress.status !== 'completed';
-    });
-    var completedList = completed.length
-      ? completed.map(function(row) {
-        return '<li>' + esc(row.student.display_name || 'Öğrenci') + (row.progress && row.progress.completed_at ? ' · ' + esc(formatDate(row.progress.completed_at)) : '') + '</li>';
-      }).join('')
-      : '<li>Henüz tamamlayan yok.</li>';
-    var missingList = missing.length
-      ? missing.map(function(row) {
-        return '<li>' + esc(row.student.display_name || 'Öğrenci') + (row.student.email ? ' · ' + esc(row.student.email) : '') + '</li>';
-      }).join('')
-      : '<li>Tüm öğrenciler tamamladı.</li>';
+    var waitingCount = rows.filter(function(row) { return !row.result.done; }).length;
+    var stats = [
+      ['Tamamlayan', summary.done + ' / ' + summary.total],
+      ['Başlayıp bitirmeyen', String(summary.started)],
+      ['Ortalama puan', summary.average !== null ? String(summary.average) : '—'],
+      ['En düşük – en yüksek', summary.min !== null ? summary.min + ' – ' + summary.max : '—'],
+    ];
+    var tableRows = sorted.map(function(row) {
+      var result = row.result;
+      var label = getAssignmentResultLabel(result);
+      var record = result.record;
+      var karne = record && record.type === 'exam' && record.meta && record.meta.resultSnapshot && record.remoteId
+        ? '<button class="teacher-mini-btn" type="button" data-teacher-exam-karne="' + esc(record.remoteId) + '">Karne</button>'
+        : '';
+      var tone = assignmentScoreTone(result.score);
+      return '<tr>' +
+        '<th scope="row">' + esc(row.student.display_name || 'Öğrenci') + '</th>' +
+        '<td><span class="assignment-state ' + label.tone + '">' + esc(label.text) + '</span>' + (result.auto ? '<small class="assignment-auto" title="Öğrencinin içerik kaydından otomatik alındı">otomatik</small>' : '') + '</td>' +
+        '<td>' + (result.score !== null ? '<span class="assignment-score ' + tone + '">' + esc(result.score) + '</span>' : '<span class="assignment-muted">—</span>') + '</td>' +
+        '<td>' + (result.completedAt ? esc(formatDate(result.completedAt)) : '<span class="assignment-muted">—</span>') + '</td>' +
+        '<td>' + karne + '</td>' +
+      '</tr>';
+    }).join('');
     return '<div class="teacher-assignment-detail">' +
+      '<div class="assignment-result-stats">' + stats.map(function(stat) {
+        return '<div><span>' + esc(stat[0]) + '</span><strong>' + esc(stat[1]) + '</strong></div>';
+      }).join('') + '</div>' +
+      (rows.length ? '<div class="assignment-result-table-wrap"><table class="assignment-result-table">' +
+        '<thead><tr><th scope="col">Öğrenci</th><th scope="col">Durum</th><th scope="col">Puan</th><th scope="col">Tarih</th><th scope="col"><span class="sr-only">Karne</span></th></tr></thead>' +
+        '<tbody>' + tableRows + '</tbody></table></div>' : '<div class="teacher-empty">Bu ödevin hedefinde öğrenci yok.</div>') +
       '<div class="teacher-row-actions" style="justify-content:space-between">' +
-        '<span class="teacher-pill ok">Tamamlayan: ' + completed.length + '</span>' +
-        '<span class="teacher-pill warn">Tamamlamayan: ' + missing.length + '</span>' +
-        (missing.length ? '<button class="teacher-mini-btn primary" type="button" data-remind-assignment="' + esc(item.id) + '">Tamamlamayanlara Hatırlat</button>' : '') +
-      '</div>' +
-      '<div class="teacher-assignment-columns">' +
-        '<div class="teacher-assignment-group"><h3>Tamamlayanlar</h3><ul>' + completedList + '</ul></div>' +
-        '<div class="teacher-assignment-group"><h3>Tamamlamayanlar</h3><ul>' + missingList + '</ul></div>' +
+        '<small class="assignment-muted">Sınav, okuma ve doküman sonuçları öğrencinin kayıtlarından otomatik gelir. Oyunlarda öğrenci "Tamamladım" ile işaretler.</small>' +
+        (waitingCount ? '<button class="teacher-mini-btn primary" type="button" data-remind-assignment="' + esc(item.id) + '">Tamamlamayanlara hatırlat (' + waitingCount + ')</button>' : '') +
       '</div>' +
     '</div>';
   }
+
 
   function getRemoteMeta(row) {
     var detail = row && row.detail_json && typeof row.detail_json === 'object' ? row.detail_json : {};
@@ -1974,7 +2026,7 @@
     var assignment = state.assignments.find(function(item) { return String(item.id) === String(assignmentId); }) || null;
     if (!assignment) return;
     var rows = getAssignmentProgressRows(assignment).filter(function(row) {
-      return !row.progress || row.progress.status !== 'completed';
+      return !(row.result && row.result.done);
     });
     if (!rows.length) {
       toast('Bu ödevi tüm öğrenciler tamamlamış.');
@@ -2405,6 +2457,36 @@
     });
   }
 
+  function applyAssignRequestFromUrl() {
+    var api = window.kemalAssignmentResults;
+    var request = api ? api.readAssignParams(window.location.search) : null;
+    if (!request) return;
+    try {
+      window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+    } catch (error) {}
+    if (!isTeacherApproved()) {
+      toast('Ödev vermek için öğretmen hesabınızın onaylanması gerekiyor.', 'error');
+      return;
+    }
+    var wanted = api.normalizeHref(request.href);
+    var item = state.libraryItems.find(function(entry) {
+      return (request.id && String(entry.id || '') === request.id && api.normalizeType(entry.type) === request.type)
+        || (wanted && api.normalizeHref(entry.href) === wanted);
+    }) || {
+      type: request.type,
+      id: request.id || api.hrefIds(request.href)[0] || '',
+      title: request.title || 'Seçilen içerik',
+      href: request.href,
+      uid: request.type + ':' + (request.id || request.href),
+    };
+    var tab = document.querySelector('.teacher-tab[data-tab="assignments"]');
+    if (tab) tab.click();
+    selectAssignmentItem(item);
+    if (!state.classes.length) {
+      toast('Ödev vermek için önce Sınıflarım bölümünden bir sınıf oluşturun.', 'error');
+    }
+  }
+
   async function init() {
     fillGradeSelects();
     bindEvents();
@@ -2416,6 +2498,7 @@
       } else if (ok) {
         renderAll();
       }
+      if (ok) applyAssignRequestFromUrl();
     } catch (error) {
       document.querySelector('.teacher-shell').classList.add('teacher-access-error');
       setText('teacherIntro', 'Hesap bilgileri yüklenemedi. Kayıtlarınız korunuyor; Yenile ile tekrar deneyin.');
