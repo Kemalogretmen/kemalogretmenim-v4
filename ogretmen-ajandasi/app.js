@@ -317,7 +317,8 @@
       bindAgendaTracking();
 
       els.activeClassSelect.addEventListener("change", () => {
-        if (!finishClassEditing()) { els.activeClassSelect.value = state.activeClassId; return; }
+        // Sınıf değişince yarım kalan elle sınav girişi sessizce kaybolmasın: önce kaydet ya da onay al.
+        if (!finishClassEditing() || !canDiscardManualExam()) { els.activeClassSelect.value = state.activeClassId; return; }
         resetManualExam();
         state.activeClassId = els.activeClassSelect.value;
         selectedStudentIds.clear();
@@ -407,7 +408,7 @@
         resetManualExam(); renderManualExamSelectors(); renderManualExamEntry();
       });
       els.manualClass.addEventListener("change", () => {
-        if (!finishClassEditing()) { els.manualClass.value = state.activeClassId; return; }
+        if (!finishClassEditing() || !canDiscardManualExam()) { els.manualClass.value = state.activeClassId; return; }
         resetManualExam();
         state.activeClassId = els.manualClass.value;
         selectedStudentIds.clear();
@@ -1381,6 +1382,10 @@
       if (!cloudSync.userId || agendaStorage.getItem(`${STORE_KEY}.owner`) !== cloudSync.userId) return;
       const student = state.students.find(item => item.id === id && item.classId === classId);
       if (!student || !state.classes.some(item => item.id === classId)) return;
+      if (classId !== state.activeClassId) {
+        if (!canDiscardManualExam()) return;
+        resetManualExam();
+      }
       state.activeClassId = classId;
       renderClassSelect(); renderStudents(); showView('studentsView');
       openedLinkedStudent = id;
@@ -1448,7 +1453,7 @@
     }
 
     function selectClassFromPanel(classId) {
-      if (!state.classes.some((item) => item.id === classId) || classId === state.activeClassId || !finishClassEditing()) return;
+      if (!state.classes.some((item) => item.id === classId) || classId === state.activeClassId || !finishClassEditing() || !canDiscardManualExam()) return;
       resetManualExam();
       state.activeClassId = classId;
       selectedStudentIds.clear();
@@ -5077,6 +5082,16 @@
 
       collectManualExamDraft();
       const existing = activeExams().find(exam => exam.id === editingManualExamId);
+      const examDate = els.manualExamDate.value || today();
+      const duplicate = !existing && activeExams().find(exam => normalize(exam.name) === normalize(name) && (exam.date || '') === examDate);
+      if (duplicate) {
+        // Aynı sınavın iki kez girilmesi analizlerde ve sıralamada çift sayılır.
+        if (options.automatic) {
+          els.manualExamStatus.textContent = 'Aynı ad ve tarihte kayıtlı bir sınav var. Adı değiştirin ya da "Sınavı Kaydet" ile onaylayın.';
+          return false;
+        }
+        if (!confirm(`"${duplicate.name}" adlı ve ${formatDate(examDate)} tarihli bir sınav zaten kayıtlı. Yine de yeni bir sınav olarak kaydedilsin mi?`)) return false;
+      }
       let scoring, results, answerSheet;
       try {
         scoring = manualExamScoring(subjects);
@@ -5127,7 +5142,7 @@
         targetStudentId: manualIndividual() ? els.manualStudent.value : undefined,
         answerSheet,
         entryMode: 'manual',
-        date: els.manualExamDate.value || today(),
+        date: examDate,
         sourceFile: "Elle giriş",
         scope: manualIndividual() ? 'class' : els.manualExamScope.value,
         showRankings: !manualIndividual() && els.manualShowRankings.checked,

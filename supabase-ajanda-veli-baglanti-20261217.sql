@@ -185,7 +185,7 @@ create or replace function public.agenda_family_access_view(p_token text, p_pin 
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   acc public.agenda_family_access; c public.agenda_family_classes; a jsonb; s jsonb; f jsonb; t public.user_profiles;
-  e jsonb; res jsonb; subjects jsonb; subject record; item jsonb; exams jsonb := '[]'::jsonb; books jsonb := '[]'::jsonb;
+  e jsonb; res jsonb; subjects jsonb; subject record; item jsonb; exams jsonb := '[]'::jsonb; books jsonb := '[]'::jsonb; show_rank boolean;
   att jsonb := '{}'::jsonb; mean numeric; rank integer; n integer; status text; rec jsonb;
   sm jsonb; sn integer; smean numeric;
 begin
@@ -242,6 +242,9 @@ begin
         end loop;
         item := item || jsonb_build_object('subjects', subjects);
       end if;
+      -- Öğretmen bu sınav için sıralamayı kapattıysa veya sınav bireyselse veliye sıra gösterilmez (ajandadaki kuralla aynı).
+      show_rank := coalesce(e ->> 'showRankings', 'true') <> 'false' and coalesce(e ->> 'category', '') <> 'individual'
+        and coalesce(e ->> 'targetStudentId', '') = '';
       if f -> 'class_average' = 'true'::jsonb or f -> 'rank' = 'true'::jsonb then
         select count(*), avg((v.value -> 'total' ->> 'percent')::numeric),
             1 + count(*) filter (where (v.value -> 'total' ->> 'percent')::numeric > (res -> 'total' ->> 'percent')::numeric)
@@ -251,7 +254,7 @@ begin
         -- Küçük gruplarda ortalama/sıra tek tek öğrencileri ele verebilir: en az 5 katılımcı.
         if n >= 5 then
           if f -> 'class_average' = 'true'::jsonb then item := item || jsonb_build_object('class_average', round(mean, 1)); end if;
-          if f -> 'rank' = 'true'::jsonb then item := item || jsonb_build_object('rank', rank, 'participant_count', n); end if;
+          if f -> 'rank' = 'true'::jsonb and show_rank then item := item || jsonb_build_object('rank', rank, 'participant_count', n); end if;
         end if;
       end if;
       exams := exams || jsonb_build_array(item);
