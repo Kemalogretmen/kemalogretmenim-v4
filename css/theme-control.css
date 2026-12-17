@@ -146,3 +146,27 @@ html.a11y-motion *, html.a11y-motion *::before, html.a11y-motion *::after {
   animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important;
 }
 html.a11y-links :is(p, li, td, dd, blockquote) a:not([class*="btn"]) { text-decoration: underline !important; text-underline-offset: 3px; text-decoration-thickness: 2px; }
+
+/* Tasarım birliği (17 Ara 2026): bölüm başlıkları tüm sayfalarda aynı ölçek ve ağırlıkta. */
+:root {
+  --k-hero-title: clamp(1.75rem, 1.2rem + 2.2vw, 3rem);
+  --k-hero-lead: clamp(1rem, .95rem + .25vw, 1.125rem);
+}
+html .sp-hero h1,
+html .ho-hero h1,
+html .bilsem-hero h1,
+html .exam-hero-title,
+html .games-hero h1,
+html .page-header-title {
+  font-size: var(--k-hero-title);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+html .sp-hero h1 + p,
+html .ho-hero h1 + p,
+html .page-header-sub {
+  font-size: var(--k-hero-lead);
+  line-height: 1.5;
+}
