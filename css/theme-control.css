@@ -80,3 +80,69 @@ html.theme-changing :where(#kemalNavMount, #mainNav, .site-account-bar, #kemalFo
   .theme-control *, html.theme-changing body, html.theme-changing :where(#kemalNavMount, #mainNav, .site-account-bar, #kemalFooter, .home-live-panel, .home-showcase-panel, .home-showcase-copy, .home-area, .home-resource, .home-tool, .home-grades, .home-audience, .home-demo, .home-search, .home-aquarium-feature-inner, .dropdown-panel, .site-search-panel, .card, .panel, .form-card, .shortcut-dock-bar, .shortcut-dock-reopen) { transition: none !important; animation: none !important; }
 }
 @media print { .theme-control { display: none !important; } }
+
+/* Erişilebilirlik düğmesi ve paneli */
+.theme-control .theme-a11y {
+  display: grid; place-items: center; width: 30px; height: 44px; min-width: 30px;
+  padding: 0; margin: 0; border: 0; border-radius: 8px; background: transparent; color: var(--theme-muted, #716b7d);
+}
+.theme-control .theme-a11y svg { display: block; width: 19px; height: 19px; pointer-events: none; }
+.theme-control .theme-a11y:hover { color: var(--theme-accent, #7151b9); background: var(--theme-accent-soft, #f1edf7); }
+.theme-control .theme-a11y:focus-visible { outline: 2px solid var(--theme-accent, #7151b9); outline-offset: 2px; }
+.a11y-dialog {
+  margin: auto; inset: 0; position: fixed;
+  width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto;
+  padding: 22px; border: 1px solid #e4dfed; border-radius: 18px; background: #fff; color: #282438;
+  box-shadow: 0 24px 60px #1d17302e; font-family: 'Nunito', system-ui, sans-serif;
+}
+.a11y-dialog::backdrop { background: #1d17304d; }
+.a11y-dialog button { font: inherit; cursor: pointer; }
+.a11y-dialog :focus-visible { outline: 3px solid #7151b9; outline-offset: 2px; }
+.a11y-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.a11y-head h2 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -.2px; }
+.a11y-close { width: 40px; height: 40px; border: 1px solid #e4dfed; border-radius: 10px; background: #faf9fc; font-size: 22px; line-height: 1; color: #5c5670; }
+.a11y-group { margin: 0 0 14px; padding: 0; border: 0; }
+.a11y-group legend { margin-bottom: 8px; font-size: 13px; font-weight: 800; color: #5c5670; }
+.a11y-sizes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.a11y-size { display: grid; justify-items: center; gap: 2px; min-height: 64px; padding: 8px 4px; border: 1.5px solid #e4dfed; border-radius: 12px; background: #fff; color: #3d384a; font-size: 12px; font-weight: 700; }
+.a11y-size-sample { font-size: var(--sample, 15px); font-weight: 800; line-height: 1.2; }
+.a11y-size[aria-pressed="true"] { border-color: #7151b9; background: #f3effa; color: #4f2f95; }
+.a11y-toggles { display: grid; gap: 8px; }
+.a11y-toggle { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 56px; padding: 10px 12px; border: 1.5px solid #ece8f3; border-radius: 12px; background: #fff; color: inherit; text-align: left; }
+.a11y-toggle-copy { display: grid; gap: 2px; }
+.a11y-toggle-copy strong { font-size: 14px; font-weight: 800; }
+.a11y-toggle-copy span { font-size: 12px; color: #6e687e; line-height: 1.4; }
+.a11y-switch { position: relative; flex: 0 0 42px; width: 42px; height: 24px; border-radius: 999px; background: #d9d4e3; transition: background .2s; }
+.a11y-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0003; transition: transform .2s; }
+.a11y-toggle[aria-checked="true"] { border-color: #cbbcea; background: #faf7fe; }
+.a11y-toggle[aria-checked="true"] .a11y-switch { background: #7151b9; }
+.a11y-toggle[aria-checked="true"] .a11y-switch::after { transform: translateX(18px); }
+.a11y-note { margin: 14px 0 0; font-size: 12px; color: #6e687e; }
+.a11y-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.a11y-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; }
+.a11y-reset, .a11y-done { min-height: 44px; padding: 0 18px; border-radius: 12px; font-weight: 800; }
+.a11y-reset { border: 1.5px solid #e4dfed; background: #fff; color: #5c5670; }
+.a11y-done { border: 0; background: #7151b9; color: #fff; }
+html[data-theme="dark"] .a11y-dialog { background: #1d2231; border-color: #343b50; color: #eef0f6; }
+html[data-theme="dark"] :is(.a11y-size, .a11y-toggle, .a11y-reset, .a11y-close) { background: #252b3c; border-color: #3a4258; color: #e6e8f0; }
+html[data-theme="dark"] :is(.a11y-toggle-copy span, .a11y-note, .a11y-group legend) { color: #b5b9c9; }
+html[data-theme="dark"] .a11y-size[aria-pressed="true"], html[data-theme="dark"] .a11y-toggle[aria-checked="true"] { background: #2e2747; border-color: #8a6fd0; color: #fff; }
+@media (max-width: 390px) { #mainNav .theme-control .theme-system { display: none; } }
+
+/* Tercihlerin etkisi. Yazı boyutu tarayıcı yakınlaştırması gibi tüm sayfayı büyütür; oyun ve çizim alanı (canvas) olan sayfalarda dokunma konumları bozulmasın diye uygulanmaz. */
+html[data-a11y-size="115"] { --a11y-zoom: 1.15; }
+html[data-a11y-size="130"] { --a11y-zoom: 1.3; }
+html[data-a11y-size="150"] { --a11y-zoom: 1.5; }
+html[data-a11y-size] body:not(:has(canvas, .exam-workspace)) { zoom: var(--a11y-zoom, 1); }
+html.a11y-readable body, html.a11y-readable body :where(*:not(svg):not(svg *):not(i):not([class*="fa-"]):not(.material-icons):not([class*="icon"])) {
+  font-family: Verdana, Tahoma, 'Segoe UI', system-ui, sans-serif !important; letter-spacing: .02em; word-spacing: .08em;
+}
+html.a11y-spacing :is(p, li, dd, dt, td, th, blockquote, label, figcaption) { line-height: 1.9 !important; }
+html.a11y-spacing :is(p, li) { margin-bottom: .45em; }
+html.a11y-contrast { filter: contrast(1.22) saturate(1.05); }
+html.a11y-contrast :is(p, li, td, small, label) { color: inherit; }
+html.a11y-contrast :focus-visible { outline: 3px solid #1d1048 !important; outline-offset: 2px !important; }
+html.a11y-motion *, html.a11y-motion *::before, html.a11y-motion *::after {
+  animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important;
+}
+html.a11y-links :is(p, li, td, dd, blockquote) a:not([class*="btn"]) { text-decoration: underline !important; text-underline-offset: 3px; text-decoration-thickness: 2px; }

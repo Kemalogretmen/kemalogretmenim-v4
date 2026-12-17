@@ -19,6 +19,32 @@
     var saved = window.localStorage.getItem(storageKey);
     if (valid(saved)) preference = saved;
   } catch (_) {}
+  // Erişilebilirlik tercihleri sayfa çizilmeden uygulanır; panel js/erisilebilirlik.js içindedir.
+  var a11yKey = 'kemal-erisilebilirlik';
+  var a11yFlags = ['readable', 'spacing', 'contrast', 'motion', 'links'];
+  function applyA11y(prefs) {
+    prefs = prefs && typeof prefs === 'object' ? prefs : {};
+    var size = ['115', '130', '150'].indexOf(String(prefs.size)) !== -1 ? String(prefs.size) : '';
+    if (size) root.setAttribute('data-a11y-size', size); else root.removeAttribute('data-a11y-size');
+    a11yFlags.forEach(function (name) {
+      if (prefs[name] === true) root.classList.add('a11y-' + name); else root.classList.remove('a11y-' + name);
+    });
+  }
+  function readA11y() {
+    try { var parsed = JSON.parse(window.localStorage.getItem(a11yKey) || '{}'); return parsed && typeof parsed === 'object' ? parsed : {}; }
+    catch (_) { return {}; }
+  }
+  applyA11y(readA11y());
+  var a11yLoading = null;
+  function openA11y(trigger) {
+    if (window.kemalA11y) { window.kemalA11y.open(trigger); return; }
+    if (a11yLoading) return;
+    a11yLoading = document.createElement('script');
+    a11yLoading.src = '/js/erisilebilirlik.js?v=20261217';
+    a11yLoading.onload = function () { if (window.kemalA11y) window.kemalA11y.open(trigger); };
+    a11yLoading.onerror = function () { a11yLoading = null; };
+    document.head.appendChild(a11yLoading);
+  }
   function resolved() { return preference === 'system' ? (system.matches ? 'dark' : 'light') : preference; }
   function syncMetadata() {
     [['color-scheme', theme], ['theme-color', theme === 'dark' ? '#151a27' : '#fafaf7']].forEach(function (entry) {
@@ -84,6 +110,7 @@
       '<span class="theme-switch-track" aria-hidden="true"><span class="theme-switch-sun">' + sun + '</span><span class="theme-switch-moon">' + moon + '</span>' +
       '<span class="theme-switch-thumb"><span class="theme-thumb-sun">' + sun + '</span><span class="theme-thumb-moon">' + moon + '</span></span></span></button>' +
       '<button class="theme-system" type="button" data-theme-system aria-label="Sistem temasını izle" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg></button>' +
+      '<button class="theme-a11y" type="button" data-a11y-open aria-label="Erişilebilirlik ve yazı ayarları" aria-haspopup="dialog" title="Erişilebilirlik ve yazı ayarları"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.6" r="1.9"/><path d="M5 8.4c2.3.8 4.6 1.2 7 1.2s4.7-.4 7-1.2M12 9.6v4.6m0 0-3 6.6m3-6.6 3 6.6"/></svg></button>' +
       '<span class="theme-control-status" data-theme-status role="status" aria-live="polite"></span>';
     return host;
   }
@@ -123,7 +150,10 @@
     setPreference: setPreference,
     toggle: toggle,
     mountControls: mountControls,
-    syncMetadata: syncMetadata
+    syncMetadata: syncMetadata,
+    a11yKey: a11yKey,
+    readA11y: readA11y,
+    applyA11y: applyA11y
   };
   apply(false, preference);
   function systemChanged() { if (preference === 'system') apply(true, preference); }
@@ -144,6 +174,8 @@
       toggle();
     } else if (target.closest('[data-theme-system]')) {
       setPreference(preference === 'system' ? theme : 'system');
+    } else if (target.closest('[data-a11y-open]')) {
+      openA11y(target.closest('[data-a11y-open]'));
     }
   });
   document.addEventListener('keydown', function (event) {

@@ -2568,13 +2568,17 @@
     const searchOverlay = document.getElementById('siteSearchOverlay');
     const searchIsOpen = searchOverlay && searchOverlay.classList.contains('open');
 
+    // Erişilebilirlik panelindeki yazı büyütme (CSS zoom) kullanılabilir genişliği daraltır.
+    let pageZoom = 1;
+    try { pageZoom = parseFloat(window.getComputedStyle(document.body).zoom) || 1; } catch (error) { pageZoom = 1; }
+    const viewportWidth = window.innerWidth / pageZoom;
     // 1024 px ve üzeri ekranlarda (iPad yatay, akıllı tahta, küçük dizüstü) menü sığıyorsa açık gösterilir.
-    if (window.innerWidth <= 1023) {
+    if (viewportWidth <= 1023) {
       navRoot.classList.add('is-compact');
       return;
     }
 
-    if (window.innerWidth >= 1440) {
+    if (viewportWidth >= 1440) {
       navRoot.classList.remove('is-compact');
       links.classList.remove('open');
       btn.classList.remove('open');
