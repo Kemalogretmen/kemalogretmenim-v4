@@ -43,6 +43,9 @@
     if (!o || o === 'null' || /^https?:\/\/(localhost|127\.|0\.0\.0\.0|\[::1\]|[^/]*\.local(:|$))/i.test(o)) return SITE_ORIGIN;
     return o;
   };
+  // Yerel önizlemede (site canlıya alınmadan) bağlantıyı denemek için aynı sayfanın yerel adresi.
+  const isLocalPreview = () => /^https?:\/\/(localhost|127\.|0\.0\.0\.0|\[::1\])/i.test(window.location.origin || '');
+  const localUrlFor = item => item.kind === 'view' ? `${window.location.origin}/veli-karne.html#t=${item.token}` : `${window.location.origin}/veli-paneli.html#davet=${item.token}`;
   const urlFor = item => item.kind === 'view' ? `${origin()}/veli-karne.html#t=${item.token}` : `${origin()}/veli-paneli.html#davet=${item.token}`;
   function qrSvg(text, size) {
     if (typeof window.qrcode !== 'function') return '';
@@ -60,7 +63,7 @@
       <p>${view ? `PIN: <b class="vb-pin">${esc(item.pin)}</b>` : 'Tek kullanımlık QR davet'}</p>
       <p class="vb-small">Geçerlilik: ${fmtDate(item.expires_at)}</p>
       <p class="vb-small">${view ? 'Telefonunuzun kamerasıyla okutun, PIN ile açın.' : 'Okutun, veli hesabınızla giriş yapın, çocuğunuza otomatik bağlanın.'}</p>
-      <div class="vb-actions no-print"><button type="button" class="ghost-btn" data-vb-copy="${esc(url)}">Bağlantıyı kopyala</button>
+      <div class="vb-actions no-print">${isLocalPreview() ? `<a class="ghost-btn" href="${esc(localUrlFor(item))}" target="_blank" rel="noopener" title="Site canlıya alınana kadar bağlantıyı bu bilgisayardaki önizlemede deneyin">Bu bilgisayarda dene</a>` : ''}<button type="button" class="ghost-btn" data-vb-copy="${esc(url)}">Bağlantıyı kopyala</button>
       <button type="button" class="ghost-btn" data-vb-message="${esc(item.id)}">Mesajı kopyala</button></div></div></article>`;
   }
   function messageFor(item) {
