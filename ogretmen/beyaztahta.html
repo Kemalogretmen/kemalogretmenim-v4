@@ -457,8 +457,8 @@
     .sandbox-cursor {
       z-index: 16; width: 58px; height: 58px; inset: auto; left: 0; top: 0; pointer-events: none;
       display: none; align-items: center; justify-content: center;
-      filter: drop-shadow(0 10px 10px rgba(67,34,11,0.22));
-      transform: translate(-100px, -100px);
+      transform: translate3d(-100px, -100px, 0);
+      will-change: transform; backface-visibility: hidden; -webkit-backface-visibility: hidden; contain: layout paint;
     }
     .sandbox-cursor.is-visible { display: flex; }
     .sandbox-cursor svg { width: 58px; height: 58px; }
@@ -1898,6 +1898,8 @@
       var headerBottom = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
       var top = Math.max(inset + headerBottom, rect.top + inset);
       var bottom = Math.min(viewportHeight - inset, rect.bottom - inset);
+      // When too little of the board is on screen, scroll the bar with the board instead of pinning it over the page.
+      if(bottom - top < (toolbarHeight || 0)) { top = rect.top + inset; bottom = Math.max(top + (toolbarHeight || 0), rect.bottom - inset); }
       if(right <= left) right = Math.min(viewportWidth - inset, left + Math.max(0, toolbarWidth || 0));
       if(bottom <= top) bottom = Math.min(viewportHeight - inset, top + Math.max(0, toolbarHeight || 0));
       if(right <= left || bottom <= top) return null;
@@ -1922,6 +1924,7 @@
         var dockBottom = Math.min(stageRect.top + stageRect.height, window.innerHeight || document.documentElement.clientHeight || stageRect.bottom);
         E.boardToolbar.style.top = Math.max(8, dockBottom - E.boardToolbar.offsetHeight - (mobile ? 8 : 16)) + 'px';
         E.boardToolbar.style.right = 'auto'; E.boardToolbar.style.bottom = 'auto';
+        clipBoardToolbar();
         if(lessonUi) lessonUi.sync();
         return;
       }
@@ -1942,6 +1945,7 @@
         E.boardToolbar.style.top = (bounds.top + S.board.toolbarTop) + 'px';
         E.boardToolbar.style.right = 'auto';
         E.boardToolbar.style.bottom = 'auto';
+        clipBoardToolbar();
         return;
       }
       E.boardToolbar.style.width = '62px';
@@ -1953,6 +1957,21 @@
       E.boardToolbar.style.top = (bounds.top + S.board.toolbarTop) + 'px';
       E.boardToolbar.style.right = 'auto';
       E.boardToolbar.style.bottom = 'auto';
+      clipBoardToolbar();
+    }
+    // The bar is fixed to the window, so hide whatever part of it lies outside the visible board.
+    function clipBoardToolbar() {
+      var bar = E.boardToolbar;
+      if(!bar || !E.boardStage) return;
+      if(fsEl()) { bar.style.clipPath = ''; bar.style.webkitClipPath = ''; bar.style.visibility = ''; return; }
+      var r = E.boardStage.getBoundingClientRect(), t = bar.getBoundingClientRect();
+      var header = document.getElementById('kemalNavMount');
+      var visTop = Math.max(r.top, header ? Math.max(0, header.getBoundingClientRect().bottom) : 0, 0);
+      var visBottom = Math.min(r.bottom, window.innerHeight || document.documentElement.clientHeight || r.bottom);
+      var cutTop = Math.max(0, visTop - t.top), cutBottom = Math.max(0, t.bottom - visBottom);
+      var clip = (cutTop || cutBottom) ? 'inset(' + cutTop.toFixed(1) + 'px -2000px ' + cutBottom.toFixed(1) + 'px -2000px)' : '';
+      bar.style.clipPath = clip; bar.style.webkitClipPath = clip;
+      bar.style.visibility = (t.height > 0 && cutTop + cutBottom >= t.height) ? 'hidden' : '';
     }
     function positionSandActions() {
       if(!S.sand.active)return;
@@ -2262,8 +2281,17 @@
       var hotspot = S.sand.tool === 'finger' ? { x: 20, y: 2 } : S.sand.tool === 'rake' ? { x: 32, y: 54 } : { x: 32, y: 32 };
       var scale = 58 / 64;
       var zoom = S.board.zoom || 1;
-      E.sandCursor.style.transform = 'translate(' + (point.x * zoom - hotspot.x * scale) + 'px, ' + (point.y * zoom - hotspot.y * scale) + 'px)';
-      E.sandCursor.classList.add('is-visible');
+      sandCursorPos = { x: point.x * zoom - hotspot.x * scale, y: point.y * zoom - hotspot.y * scale };
+      if(!E.sandCursor.classList.contains('is-visible')) { applySandCursor(); E.sandCursor.classList.add('is-visible'); return; }
+      if(!sandCursorFrame) sandCursorFrame = requestAnimationFrame(applySandCursor);
+    }
+    // Safari leaves stale copies of a moving, filtered overlay above the sand canvas.
+    // Move it on its own compositor layer, once per frame, with no CSS filter.
+    var sandCursorPos = null, sandCursorFrame = 0;
+    function applySandCursor() {
+      sandCursorFrame = 0;
+      if(!E.sandCursor || !sandCursorPos) return;
+      E.sandCursor.style.transform = 'translate3d(' + sandCursorPos.x.toFixed(1) + 'px, ' + sandCursorPos.y.toFixed(1) + 'px, 0)';
     }
     function hideSandCursor() {
       if(E.sandCursor) E.sandCursor.classList.remove('is-visible');
