@@ -1,0 +1,129 @@
+/* Öğretmen Ajandası: odak modu, mobil alt sekmeler, Bugünün Dersleri, Gelişim Karnesi (17 Ara 2026) */
+
+/* Odak modu: site çerçevesini gizle, ajanda tam ekran */
+html.agenda-focus #kemalAnnounceMount,
+html.agenda-focus #kemalNavMount,
+html.agenda-focus #kemalFooterMount,
+html.agenda-focus #shortcutDock,
+html.agenda-focus .skip-link { display: none !important; }
+.agenda-focus-toggle { white-space: nowrap; }
+html.agenda-focus .theme-control-fallback { top: auto !important; bottom: 16px; right: 16px; }
+@media (min-width: 1021px) {
+  html.agenda-focus body .app > .sidebar, html.agenda-focus body:has(> #kemalNavMount) .app .sidebar { top: 0; height: 100dvh; }
+  /* Menü sabitken Bugün ekranındaki kısayol kartları menünün tekrarı */
+  html:not(.kemal-native) .app[data-menu-pinned=true] #dashboardView .agenda-shortcuts { display: none; }
+}
+.agenda-focus-toggle span:first-child { font-size: 15px; line-height: 1; }
+
+/* Küçük kırıklar */
+html .app .agenda-shortcuts button, html .app .agenda-shortcuts button span:not([data-ui-icon]) { overflow-wrap: normal; word-break: normal; hyphens: none; line-height: 1.2; }
+#statsGrid { margin-top: 14px; margin-bottom: 14px; }
+
+/* Bugünün Dersleri */
+.agenda-today-lessons { background: #fff; border: 1px solid #e3e8ef; border-radius: 16px; padding: 16px 18px; margin: 0 0 14px; box-shadow: 0 6px 18px -14px rgba(20, 40, 70, .35); }
+.agenda-today-lessons .atl-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.agenda-today-lessons h4 { margin: 0; font-size: 17px; }
+.agenda-today-lessons .atl-head span { color: #6b7686; font-size: 13px; font-weight: 700; text-transform: capitalize; }
+.agenda-today-lessons .atl-live { margin: 10px 0 4px; padding: 8px 12px; border-radius: 10px; background: #e6f4ef; color: #165a45; font-weight: 700; }
+.agenda-today-lessons .atl-live.next { background: #eef3fb; color: #24456f; }
+.agenda-today-lessons .atl-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.agenda-today-lessons .atl-list li { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 1px solid #e7ebf1; border-radius: 12px; background: #fafbfd; min-width: 0; }
+.agenda-today-lessons .atl-list li.is-now { border-color: #2f8f6f; background: #eaf7f1; box-shadow: inset 3px 0 0 #2f8f6f; }
+.agenda-today-lessons .atl-list li.is-next { border-color: #9db6dc; }
+.agenda-today-lessons .atl-period { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #1f6f8b; color: #fff; font-weight: 800; font-size: 13px; }
+.agenda-today-lessons .atl-lesson { display: grid; min-width: 0; }
+.agenda-today-lessons .atl-lesson b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.agenda-today-lessons .atl-lesson small { color: #6b7686; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.agenda-today-lessons .atl-list li { flex-wrap: wrap; align-content: flex-start; }
+.agenda-today-lessons .atl-lesson { flex: 1 1 0; }
+.agenda-today-lessons time { flex-basis: 100%; padding-left: 36px; color: #6b7686; font-size: 12px; font-weight: 700; white-space: nowrap; margin-top: -4px; }
+.agenda-today-lessons .atl-empty { color: #5b6575; margin: 8px 0 10px; }
+.agenda-today-lessons .atl-source { margin: 10px 0 0; color: #7a8494; font-size: 12px; }
+.agenda-today-lessons .link-btn { background: none; border: 0; padding: 0; color: #1f6f8b; font-weight: 800; cursor: pointer; text-decoration: underline; }
+/* Bugün ekranında saat zaten kartta var: başlıktaki saat kutusunu tekrar gösterme */
+body[data-agenda-view="dashboardView"] .topbar .top-clock { display: none; }
+
+/* Mobil alt sekme çubuğu */
+.agenda-tabbar { display: none; }
+@media (max-width: 760px) {
+  .agenda-tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+    background: rgba(255, 255, 255, .97); border-top: 1px solid #e3e8ef; padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); backdrop-filter: blur(8px); }
+  .agenda-tabbar button { display: grid; justify-items: center; gap: 2px; min-height: 52px; border: 0; background: none; color: #5b6575; font: 700 11px/1.1 inherit; border-radius: 10px; }
+  .agenda-tabbar button [data-ui-icon], .agenda-tabbar button svg { width: 22px; height: 22px; }
+  .agenda-tabbar button.active { color: #1f6f8b; background: #e8f3f6; }
+  .app .main { padding-bottom: 76px; }
+  html.agenda-focus .app .topbar { padding-top: 8px; }
+  .agenda-focus-toggle span:last-child { display: none; }
+  .toast { bottom: 84px !important; }
+  html.agenda-focus .theme-control-fallback { display: none !important; }
+}
+
+/* Gelişim Karnesi */
+.development-report .student-report-page { padding: 24px; background: #fff; border-radius: 14px; margin-bottom: 18px; }
+.dev-hero { display: grid; grid-template-columns: 84px 1fr auto; gap: 16px; align-items: center; margin: 18px 0 14px; }
+.dev-photo { width: 84px; height: 84px; border-radius: 18px; overflow: hidden; display: grid; place-items: center; background: #e5f0f4; color: #1f6f8b; font-size: 26px; font-weight: 800; }
+.dev-photo img { width: 100%; height: 100%; }
+.dev-hero h2 { margin: 0; font-size: 26px; }
+.dev-hero p { margin: 4px 0 0; color: #5b6575; font-weight: 700; }
+.dev-trend { padding: 10px 14px; border-radius: 12px; font-weight: 800; text-align: center; background: #eef2f6; color: #3c4756; }
+.dev-trend small { display: block; font-size: 12px; font-weight: 700; opacity: .8; }
+.dev-trend.up { background: #e6f4ef; color: #17694f; }
+.dev-trend.down { background: #fdecec; color: #a33a3a; }
+.dev-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 8px 0 16px; }
+.dev-kpis.small { grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 6px 0 10px; }
+.dev-kpi { border: 1px solid #e3e8ef; border-radius: 12px; padding: 10px 12px; background: #fafbfd; min-width: 0; }
+.dev-kpi span { display: block; font-size: 12px; color: #6b7686; font-weight: 700; }
+.dev-kpi b { display: block; font-size: 22px; margin-top: 2px; color: #1d2735; }
+.dev-kpi small { display: block; font-size: 11px; color: #7a8494; margin-top: 2px; }
+.dev-kpi.good b { color: #17694f; }
+.dev-kpi.warn b { color: #b4572b; }
+.dev-section { border-top: 1px solid #edf0f4; padding-top: 12px; margin-top: 12px; break-inside: avoid; }
+.dev-section h3 { margin: 0 0 8px; font-size: 16px; }
+.dev-section h3 small { font-size: 12px; color: #7a8494; font-weight: 700; margin-left: 6px; }
+.dev-chart { width: 100%; height: auto; max-height: 230px; display: block; }
+.dev-legend { display: flex; gap: 14px; align-items: center; font-size: 12px; color: #5b6575; margin: 4px 0 0; }
+.dev-legend span { display: inline-block; width: 18px; height: 3px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+.dev-legend .me { background: #1f6f8b; }
+.dev-legend .avg { background: repeating-linear-gradient(90deg, #b9c2cf 0 5px, transparent 5px 8px); }
+.dev-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.dev-table th, .dev-table td { padding: 7px 8px; border-bottom: 1px solid #eef1f5; text-align: left; }
+.dev-table th { font-size: 12px; color: #6b7686; }
+.dev-table td:nth-child(4) { width: 34%; }
+.dev-bar { position: relative; height: 10px; border-radius: 6px; background: #eef1f5; }
+.dev-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: linear-gradient(90deg, #2f8fae, #1f6f8b); }
+.dev-bar em { position: absolute; top: -3px; width: 2px; height: 16px; background: #5b6575; }
+.dev-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.dev-box { border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
+.dev-box h4 { margin: 0 0 6px; font-size: 14px; }
+.dev-box ul { margin: 0; padding-left: 18px; }
+.dev-box p { margin: 0; font-size: 13px; }
+.dev-box.good { background: #eaf7f1; }
+.dev-box.grow { background: #fff5e8; }
+.dev-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dev-chips span { padding: 5px 10px; border-radius: 999px; background: #eef2f6; font-size: 13px; font-weight: 700; }
+.dev-chips .chip-present { background: #e6f4ef; color: #17694f; }
+.dev-chips .chip-absent { background: #fdecec; color: #a33a3a; }
+.dev-chips .chip-late { background: #fff3dc; color: #8a5a12; }
+.dev-list { list-style: none; margin: 0; padding: 0; }
+.dev-list li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px dashed #e8ecf1; font-size: 14px; }
+.dev-list li span { color: #5b6575; white-space: nowrap; }
+.dev-muted { color: #6b7686; font-size: 13px; }
+.dev-comment p { font-size: 15px; line-height: 1.6; margin: 0; }
+#developmentReportOptions textarea { width: 100%; min-height: 96px; }
+#developmentReportOptions .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+@media (max-width: 760px) {
+  .dev-kpis, .dev-kpis.small { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dev-two { grid-template-columns: 1fr; }
+  .dev-hero { grid-template-columns: 64px 1fr; }
+  .dev-hero .dev-trend { grid-column: 1 / -1; }
+  .dev-photo { width: 64px; height: 64px; }
+  .development-report .student-report-page { padding: 14px; }
+  .dev-table th:nth-child(4), .dev-table td:nth-child(4) { display: none; }
+  .dev-table th, .dev-table td { padding: 6px 4px; font-size: 13px; }
+  .dev-table td:last-child { white-space: normal; }
+}
+html[data-theme="dark"] .agenda-today-lessons, html[data-theme="dark"] .development-report .student-report-page { background: #17202c; border-color: #2a3646; color: #e6ebf2; }
+html[data-theme="dark"] .agenda-today-lessons .atl-list li, html[data-theme="dark"] .dev-kpi { background: #1c2736; border-color: #2a3646; }
+html[data-theme="dark"] .dev-kpi b, html[data-theme="dark"] .dev-hero h2 { color: #e6ebf2; }
+html[data-theme="dark"] .agenda-tabbar { background: rgba(20, 28, 38, .97); border-color: #2a3646; }
+@media print { .agenda-tabbar { display: none !important; } }

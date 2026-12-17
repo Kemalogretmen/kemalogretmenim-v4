@@ -1500,6 +1500,7 @@
           buildReport();
         });
       });
+      window.KemalAgendaDevelopmentUI?.renderToday();
     }
 
     function renderDashboardBriefing(students, exams) {
@@ -1610,7 +1611,7 @@
       const desktop = window.matchMedia?.('(min-width:1021px)');
       if (desktop && !document.documentElement.classList.contains('kemal-native')) {
         sidebar.querySelectorAll('.nav [data-view]').forEach(button => { button.title = button.textContent.trim(); });
-        let pinned = agendaPreference('menu-pinned') === 'yes';
+        let pinned = agendaPreference('menu-pinned') === 'yes' || (agendaPreference('menu-pinned') !== 'no' && window.innerWidth >= 1280);
         let open = false;
         const render = () => {
           const fixed = desktop.matches && pinned;
@@ -6980,6 +6981,7 @@
       if (type === "rankingList") els.rankingReportOptions.classList.add("active");
       if (type === "meetings") els.meetingReportOptions.classList.add("active");
       if (type === "studentSummary") els.studentSummaryOptions.classList.add("active");
+      if (type === "development") { els.reportStudent.closest(".field").style.display = ""; document.getElementById("developmentReportOptions")?.classList.add("active"); }
     }
 
     function selectedRankingExam() {
@@ -7868,6 +7870,7 @@
         (type === 'academic' && reportBookMode() === 'books') ||
         !reportTopicExams(els.reportStudent.value, selectedExamSet()).length;
       renderAnalysisOverview();
+      if (type === 'development') return window.KemalAgendaDevelopmentUI?.buildReport();
       if (type === 'classAnalysis') return buildClassAnalysisReport();
       if (type === "classList") return buildClassListReport();
       if (type === "rankingList") return buildRankingListReport();
