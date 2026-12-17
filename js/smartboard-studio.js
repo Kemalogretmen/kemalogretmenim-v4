@@ -286,23 +286,64 @@
         '<button type="button" class="sb-command sb-roll">' + icon('dice-5') + '<span>At</span></button>';
       var tray = b.querySelector('.sb-dice-tray'), out = b.querySelector('output'), button = b.querySelector('.sb-roll'), timer = null;
       var PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-      function die(v) { var html = '<span class="sb-die">'; for(var i = 0; i < 9; i++) html += '<i' + (PIPS[v].indexOf(i) >= 0 ? ' class="on"' : '') + '></i>'; return html + '</span>'; }
-      function coin(v) { return '<span class="sb-coin' + (v ? ' is-heads' : '') + '">' + (v ? 'YAZI' : 'TURA') + '</span>'; }
+      // Opposite faces add up to 7, as on a real die. Each value lists the cube turn that brings it to the front.
+      var FACES = [[1, 'front'], [6, 'back'], [3, 'right'], [4, 'left'], [2, 'top'], [5, 'bottom']];
+      var FRONT = { 1: [0, 0], 6: [0, 180], 3: [0, -90], 4: [0, 90], 2: [-90, 0], 5: [90, 0] };
+      var TILT = 'rotateX(-16deg) rotateY(18deg) ';
+      function pips(v) { var html = ''; for(var i = 0; i < 9; i++) html += '<i' + (PIPS[v].indexOf(i) >= 0 ? ' class="on"' : '') + '></i>'; return html; }
+      function cube(v, z) { var f = FRONT[v]; return TILT + 'rotateZ(' + (z || 0) + 'deg) rotateX(' + f[0] + 'deg) rotateY(' + f[1] + 'deg)'; }
+      function die(v, k) {
+        var z = [-9, 7, -4][k || 0];
+        return '<span class="sb-die3d"><span class="sb-die-shadow"></span><span class="sb-die-cube" style="transform:' + cube(v, z) + '">' +
+          FACES.map(function(f) { return '<span class="sb-die-face is-' + f[1] + (f[0] === 1 ? ' is-one' : '') + '">' + pips(f[0]) + '</span>'; }).join('') + '</span></span>';
+      }
+      function coin(v) { return '<span class="sb-coin3d"><span class="sb-die-shadow"></span><span class="sb-coin-body" style="transform:rotateX(' + (v ? 0 : 180) + 'deg)"><span class="sb-coin sb-coin-face is-heads">YAZI</span><span class="sb-coin sb-coin-face is-tails">TURA</span></span></span>'; }
       function sync() { b.querySelectorAll('[data-dice-count]').forEach(function(x) { x.setAttribute('aria-pressed', String(String(s.count) === x.dataset.diceCount || (s.count === 'coin' && x.dataset.diceCount === 'coin'))); }); }
-      function show(values) { tray.innerHTML = s.count === 'coin' ? coin(values[0]) : values.map(die).join(''); }
-      b.querySelectorAll('[data-dice-count]').forEach(function(x) { x.addEventListener('click', function() { s.count = x.dataset.diceCount === 'coin' ? 'coin' : Number(x.dataset.diceCount); sync(); show(s.count === 'coin' ? [1] : rollDice(s.count).map(function() { return 1; })); out.textContent = 'Atmak için düğmeye bas'; save(); }); });
+      function show(values) { tray.innerHTML = s.count === 'coin' ? coin(values[0]) : values.map(function(v, k) { return die(v, k); }).join(''); }
+      function rnd(a, c) { return a + Math.random() * (c - a); }
+      var running = [];
+      function stopAll() { running.forEach(function(a) { try { a.cancel(); } catch (e) {} }); running = []; }
+      function play(el, frames, opts) { if(!el || !el.animate) return null; var a = el.animate(frames, Object.assign({ fill: 'forwards' }, opts)); running.push(a); return a; }
+      b.querySelectorAll('[data-dice-count]').forEach(function(x) { x.addEventListener('click', function() { stopAll(); s.count = x.dataset.diceCount === 'coin' ? 'coin' : Number(x.dataset.diceCount); sync(); show(s.count === 'coin' ? [1] : Array.from({ length: s.count }, function(_, i) { return [6, 3, 5][i]; })); out.textContent = 'Atmak için düğmeye bas'; button.disabled = false; save(); }); });
       button.addEventListener('click', function() {
-        clearInterval(timer); var n = 0, reduce = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        function final() {
-          var values = s.count === 'coin' ? [Math.random() < 0.5 ? 1 : 0] : rollDice(s.count); show(values); tray.classList.remove('is-rolling'); button.disabled = false;
+        stopAll(); var reduce = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var values = s.count === 'coin' ? [Math.random() < 0.5 ? 1 : 0] : rollDice(s.count);
+        function done() {
+          button.disabled = false;
           out.textContent = s.count === 'coin' ? (values[0] ? 'Yazı geldi' : 'Tura geldi') : values.length > 1 ? values.join(' + ') + ' = ' + values.reduce(function(a, v) { return a + v; }, 0) : values[0] + ' geldi';
         }
-        if(reduce) { final(); return; }
-        button.disabled = true; tray.classList.add('is-rolling');
-        timer = setInterval(function() { n++; show(s.count === 'coin' ? [n % 2] : rollDice(s.count)); if(n >= 9) { clearInterval(timer); final(); } }, 70);
+        show(values);
+        if(reduce || !tray.animate) { done(); return; }
+        button.disabled = true; out.textContent = s.count === 'coin' ? 'Para havada…' : 'Zar yuvarlanıyor…';
+        var last = null;
+        if(s.count === 'coin') {
+          var wrap = tray.querySelector('.sb-coin3d'), body = tray.querySelector('.sb-coin-body'), shadow = tray.querySelector('.sb-die-shadow'), turns = 6 + Math.floor(Math.random() * 3), end = turns * 360 + (values[0] ? 0 : 180), dur = 1500;
+          play(body, [{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(' + end + 'deg)' }], { duration: dur, easing: 'cubic-bezier(.2,.6,.3,1)' });
+          last = play(wrap, [{ transform: 'translateY(0)', offset: 0 }, { transform: 'translateY(-62px) scale(.8)', offset: .42, easing: 'ease-in' }, { transform: 'translateY(0)', offset: .8, easing: 'ease-out' }, { transform: 'translateY(-10px)', offset: .9, easing: 'ease-in' }, { transform: 'translateY(0)', offset: 1 }], { duration: dur });
+          play(shadow, [{ transform: 'scale(1)', opacity: .5 }, { transform: 'scale(.45)', opacity: .15, offset: .42 }, { transform: 'scale(1)', opacity: .5, offset: .8 }, { transform: 'scale(1)', opacity: .5 }], { duration: dur });
+        } else {
+          tray.querySelectorAll('.sb-die3d').forEach(function(el, k) {
+            var cubeEl = el.querySelector('.sb-die-cube'), shadow = el.querySelector('.sb-die-shadow'), v = values[k], f = FRONT[v], z = [-9, 7, -4][k];
+            var dur = 1250 + k * 140 + Math.random() * 200, from = -150 - Math.random() * 60, lift = rnd(50, 80);
+            var sx = (2 + Math.floor(Math.random() * 2)) * 360, sy = (1 + Math.floor(Math.random() * 2)) * 360 * (Math.random() < 0.5 ? -1 : 1);
+            var finalT = cube(v, z), startT = TILT + 'rotateZ(' + Math.round(rnd(-60, 60)) + 'deg) rotateX(' + (f[0] - sx) + 'deg) rotateY(' + (f[1] - sy) + 'deg)';
+            var midT = TILT + 'rotateZ(' + Math.round(z + rnd(-20, 20)) + 'deg) rotateX(' + (f[0] - 120) + 'deg) rotateY(' + (f[1] + (sy > 0 ? -60 : 60)) + 'deg)';
+            play(cubeEl, [{ transform: startT }, { transform: midT, offset: .55 }, { transform: TILT + 'rotateZ(' + (z + 6) + 'deg) rotateX(' + (f[0] - 14) + 'deg) rotateY(' + f[1] + 'deg)', offset: .86 }, { transform: finalT }], { duration: dur, easing: 'cubic-bezier(.25,.7,.35,1)' });
+            var a = play(el, [
+              { transform: 'translate(' + from + 'px,' + (-lift) + 'px)', offset: 0, easing: 'ease-in' },
+              { transform: 'translate(' + (from * 0.45) + 'px,0)', offset: .3, easing: 'ease-out' },
+              { transform: 'translate(' + (from * 0.2) + 'px,' + (-lift * 0.45) + 'px)', offset: .5, easing: 'ease-in' },
+              { transform: 'translate(' + (from * 0.06) + 'px,0)', offset: .7, easing: 'ease-out' },
+              { transform: 'translate(' + (from * 0.02) + 'px,' + (-lift * 0.12) + 'px)', offset: .82, easing: 'ease-in' },
+              { transform: 'translate(0,0)', offset: .92 }, { transform: 'translate(0,0)', offset: 1 }], { duration: dur });
+            play(shadow, [{ transform: 'scale(.5)', opacity: .12 }, { transform: 'scale(1)', opacity: .45, offset: .3 }, { transform: 'scale(.75)', opacity: .25, offset: .5 }, { transform: 'scale(1)', opacity: .45, offset: .7 }, { transform: 'scale(1)', opacity: .45 }], { duration: dur });
+            if(!last || dur > last.effect.getTiming().duration) last = a;
+          });
+        }
+        if(last) last.finished.then(done, function() {}); else done();
       });
       sync(); show(s.count === 'coin' ? [1] : Array.from({ length: s.count }, function(_, i) { return [6, 3, 5][i]; }));
-      w.dispose = function() { clearInterval(timer); };
+      w.dispose = function() { clearInterval(timer); stopAll(); };
     }
     function raceWidget(w) {
       var b = w.body, s = w.state; w.el.classList.add('sb-race-widget');
