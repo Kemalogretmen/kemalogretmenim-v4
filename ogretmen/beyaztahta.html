@@ -2455,7 +2455,15 @@
       ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     }
 
+    // Döndürülmüş öğeler (yazı, şekil, görsel) kendi merkezleri etrafında çizilir; kalem çizgilerinde dönüş noktalara işlenir.
+    function boardItemCenter(item) { var b = getBounds(item); return { x: b.x + b.w / 2, y: b.y + b.h / 2 }; }
+    function rotatePoint(p, c, a) { var cos = Math.cos(a), sin = Math.sin(a), dx = p.x - c.x, dy = p.y - c.y; return { x: c.x + dx * cos - dy * sin, y: c.y + dx * sin + dy * cos }; }
+    function toItemLocal(item, p) { return item && item.rotation ? rotatePoint(p, boardItemCenter(item), -item.rotation) : p; }
     function drawBoardItem(ctx, item) {
+      if(!item.rotation || item.kind === 'path') { drawBoardItemRaw(ctx, item); return; }
+      var c = boardItemCenter(item); ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(item.rotation); ctx.translate(-c.x, -c.y); drawBoardItemRaw(ctx, item); ctx.restore();
+    }
+    function drawBoardItemRaw(ctx, item) {
       if(item.kind === 'image' && typeof item.src === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(item.src)) {
         var cached = boardImages.get(item.src);
         if(!cached) {
@@ -2485,8 +2493,13 @@
       return {x:0, y:0, w:0, h:0};
     }
 
-    function drawSelectionBox(ctx, bounds) {
-      ctx.save(); ctx.strokeStyle = '#6c3ded'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.strokeRect(bounds.x, bounds.y, bounds.w, bounds.h); ctx.fillStyle = '#ffffff'; ctx.setLineDash([]); var hs = 10;
+    function boardRotateHandle(bounds) { return { x: bounds.x + bounds.w / 2, y: bounds.y - 34 / Math.max(0.4, S.board.zoom || 1) }; }
+    function drawSelectionBox(ctx, bounds, item) {
+      ctx.save();
+      if(item && item.rotation && item.kind !== 'path') { var rc = { x: bounds.x + bounds.w / 2, y: bounds.y + bounds.h / 2 }; ctx.translate(rc.x, rc.y); ctx.rotate(item.rotation); ctx.translate(-rc.x, -rc.y); }
+      var rh = boardRotateHandle(bounds); ctx.strokeStyle = '#6c3ded'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bounds.x + bounds.w / 2, bounds.y); ctx.lineTo(rh.x, rh.y); ctx.stroke();
+      ctx.beginPath(); ctx.arc(rh.x, rh.y, 9, 0, Math.PI * 2); ctx.fillStyle = '#6c3ded'; ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(rh.x, rh.y, 4, -Math.PI * 0.9, Math.PI * 0.5); ctx.stroke(); ctx.strokeStyle = '#6c3ded'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.strokeRect(bounds.x, bounds.y, bounds.w, bounds.h); ctx.fillStyle = '#ffffff'; ctx.setLineDash([]); var hs = 10;
       var handles = [ {x: bounds.x, y: bounds.y}, {x: bounds.x + bounds.w, y: bounds.y}, {x: bounds.x, y: bounds.y + bounds.h}, {x: bounds.x + bounds.w, y: bounds.y + bounds.h} ];
       handles.forEach(function(h) { ctx.strokeRect(h.x - hs/2, h.y - hs/2, hs, hs); ctx.fillRect(h.x - hs/2, h.y - hs/2, hs, hs); }); ctx.restore();
     }
@@ -2511,7 +2524,7 @@
         }
       });
       inkLayers.refresh(Object.keys(S.board.activeStrokes || {}).map(function(id) { return S.board.activeStrokes[id]; }));
-      if (S.board.tool === 'select' && S.board.selectedItem) { drawSelectionBox(boardCtx, getBounds(S.board.selectedItem)); }
+      if (S.board.tool === 'select' && S.board.selectedItem) { drawSelectionBox(boardCtx, getBounds(S.board.selectedItem), S.board.selectedItem); }
       if(E.boardStage) E.boardStage.classList.toggle('has-content', page.items.length > 0 || Object.keys(S.board.activeStrokes || {}).length > 0);
     }
     function saveSnapshot() {
@@ -2533,7 +2546,42 @@
       page.undoIndex = page.undoStack.length - 1;
       scheduleBoardAutosave();
     }
+    // Silgi artık beyaz boya bırakmaz: kalem çizgilerinin silinen kısmı gerçekten kesilir, kalan parçalar ayrı çizgi olur.
+    // Yalnızca yazı, şekil veya görselin üstünden geçen silgi izi (bunlar parça parça kesilemez) eski yöntemle saklanır.
+    function eraseBoardPaths(eraser) {
+      var page = getActivePage(), pts = eraser.points, radius = eraser.size * 1.8 / 2;
+      if(!pts || !pts.length) return;
+      var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      pts.forEach(function(p) { minX = Math.min(minX, p.x); minY = Math.min(minY, p.y); maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y); });
+      function segDist(p, a, b) { var vx = b.x - a.x, vy = b.y - a.y, len = vx * vx + vy * vy, t = len ? Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / len)) : 0; return Math.hypot(p.x - (a.x + vx * t), p.y - (a.y + vy * t)); }
+      function hit(p, reach) { if(p.x < minX - reach || p.x > maxX + reach || p.y < minY - reach || p.y > maxY + reach) return false; if(pts.length === 1) return Math.hypot(p.x - pts[0].x, p.y - pts[0].y) <= reach; for(var i = 1; i < pts.length; i++) if(segDist(p, pts[i - 1], pts[i]) <= reach) return true; return false; }
+      var changed = false, keepMark = false, next = [];
+      page.items.forEach(function(item) {
+        if(item.kind !== 'path' || item.tool === 'eraser') {
+          if(item.kind !== 'path') { var b = getBounds(item); if(b.x < maxX + radius && b.x + b.w > minX - radius && b.y < maxY + radius && b.y + b.h > minY - radius) keepMark = true; }
+          next.push(item); return;
+        }
+        var reach = radius + Math.max(1, item.size) * 0.35, step = Math.max(2, radius / 2), dense = [];
+        item.points.forEach(function(p, i) {
+          if(i) { var a = item.points[i - 1], d = Math.hypot(p.x - a.x, p.y - a.y), n = Math.floor(d / step); for(var k = 1; k < n; k++) { var q = { x: a.x + (p.x - a.x) * k / n, y: a.y + (p.y - a.y) * k / n }; if(a.w != null) q.w = a.w; dense.push(q); } }
+          dense.push(Object.assign({}, p));
+        });
+        var parts = [], cur = [], cut = false;
+        dense.forEach(function(p) { if(hit(p, reach)) { cut = true; if(cur.length) parts.push(cur); cur = []; } else cur.push(p); });
+        if(cur.length) parts.push(cur);
+        if(!cut) { next.push(item); return; }
+        changed = true;
+        parts.forEach(function(part) {
+          if(part.length < 2) return;
+          var piece = JSON.parse(JSON.stringify(item)); piece.points = simplifyBoardPoints(part, item.tool); next.push(piece);
+        });
+      });
+      if(keepMark) next.push(eraser);
+      if(!changed && !keepMark) { redrawBoard(); return; }
+      page.items = next; S.board.selectedItem = null; saveSnapshot(); redrawBoard();
+    }
     function pushBoardItem(item, skipRedraw) {
+      if(item && item.kind === 'path' && item.tool === 'eraser') { eraseBoardPaths(item); return; }
       getActivePage().items.push(item);
       saveAppendSnapshot(item);
       if(skipRedraw) {
@@ -2556,13 +2604,17 @@
       if(S.board.tool === 'select') {
         S.board.drawing = true; S.board.startX = point.x; S.board.startY = point.y; var hit = false;
         if(S.board.selectedItem) {
-          var bounds = getBounds(S.board.selectedItem); var handle = getHitHandle(bounds, point.x, point.y);
-          if(handle) { S.board.selectAction = 'resize-' + handle; S.board.dragStartItem = JSON.parse(JSON.stringify(S.board.selectedItem)); S.board.dragStartBounds = bounds; hit = true; }
-          else if(pointInRect(point.x, point.y, bounds)) { S.board.selectAction = 'move'; S.board.dragStartItem = JSON.parse(JSON.stringify(S.board.selectedItem)); hit = true; }
+          var bounds = getBounds(S.board.selectedItem), local = toItemLocal(S.board.selectedItem, point), handle = getHitHandle(bounds, local.x, local.y), rh = boardRotateHandle(bounds);
+          if(Math.hypot(local.x - rh.x, local.y - rh.y) <= 16 / Math.max(0.4, S.board.zoom || 1)) {
+            var rc = boardItemCenter(S.board.selectedItem); S.board.selectAction = 'rotate'; S.board.dragStartItem = JSON.parse(JSON.stringify(S.board.selectedItem));
+            S.board.rotateCenter = rc; S.board.rotateStart = Math.atan2(point.y - rc.y, point.x - rc.x); hit = true;
+          }
+          else if(handle) { S.board.selectAction = 'resize-' + handle; S.board.dragStartItem = JSON.parse(JSON.stringify(S.board.selectedItem)); S.board.dragStartBounds = bounds; hit = true; }
+          else if(pointInRect(local.x, local.y, bounds)) { S.board.selectAction = 'move'; S.board.dragStartItem = JSON.parse(JSON.stringify(S.board.selectedItem)); hit = true; }
         }
         if(!hit) {
           S.board.selectedItem = null; var page = getActivePage();
-          for(var i = page.items.length - 1; i >= 0; i--) { if(pointInRect(point.x, point.y, getBounds(page.items[i]))) { S.board.selectedItem = page.items[i]; S.board.selectAction = 'move'; S.board.dragStartItem = JSON.parse(JSON.stringify(S.board.selectedItem)); break; } }
+          for(var i = page.items.length - 1; i >= 0; i--) { var lp = toItemLocal(page.items[i], point); if(pointInRect(lp.x, lp.y, getBounds(page.items[i]))) { S.board.selectedItem = page.items[i]; S.board.selectAction = 'move'; S.board.dragStartItem = JSON.parse(JSON.stringify(S.board.selectedItem)); break; } }
         }
         redrawBoard(); return;
       }
@@ -2576,6 +2628,18 @@
       if(!S.board.drawing) return;
       if(S.board.tool === 'select' && S.board.selectedItem) {
         var dx = point.x - S.board.startX; var dy = point.y - S.board.startY; var orig = S.board.dragStartItem; var item = S.board.selectedItem;
+        if(S.board.selectAction === 'rotate') {
+          var rc2 = S.board.rotateCenter, delta = Math.atan2(point.y - rc2.y, point.x - rc2.x) - S.board.rotateStart;
+          var total = (orig.rotation || 0) + delta, step = Math.PI / 12, snapped = Math.round(total / step) * step;
+          if(Math.abs(total - snapped) < 0.06) { delta += snapped - total; total = snapped; }
+          if(item.kind === 'path') { for(var r = 0; r < item.points.length; r++) { var rp = rotatePoint(orig.points[r], rc2, delta); item.points[r].x = rp.x; item.points[r].y = rp.y; } }
+          else item.rotation = ((total % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+          redrawBoard(); return;
+        }
+        if(S.board.selectAction && S.board.selectAction.startsWith('resize') && orig.rotation && item.kind !== 'path') {
+          var oc = { x: S.board.dragStartBounds.x + S.board.dragStartBounds.w / 2, y: S.board.dragStartBounds.y + S.board.dragStartBounds.h / 2 };
+          point = rotatePoint(point, oc, -orig.rotation);
+        }
         if(S.board.selectAction === 'move') {
           if(item.kind === 'path') { for(var i=0; i<item.points.length; i++) { item.points[i].x = orig.points[i].x + dx; item.points[i].y = orig.points[i].y + dy; } }
           else if(item.kind === 'shape') { item.start.x = orig.start.x + dx; item.start.y = orig.start.y + dy; item.end.x = orig.end.x + dx; item.end.y = orig.end.y + dy; }
