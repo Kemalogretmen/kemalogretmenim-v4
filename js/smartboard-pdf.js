@@ -325,7 +325,17 @@
       catch(error){try{if(previous)await mount(previous);}catch(restoreError){}setBusy(false,'PDF sekmesi açılamadı. Belgeyi yerel dosyasından tekrar açın.');renderTabs();status.classList.add('is-error');}
     }
     async function openFiles(files) {
-      for(var i=0;i<files.length;i++){await open(files[i]);if(status.classList.contains('is-error'))break;}
+      for(var i=0;i<files.length;i++){
+        if(api.lessonFile&&/\.tahta$/i.test(files[i].name||'')){
+          var head='';try{head=await files[i].slice(0,80).text();}catch(error){}
+          if(api.lessonFile(head)){
+            if(session){message('Ders dosyasını açmak için önce PDF sekmelerini kapatın.',true);break;}
+            try{await api.openLesson(files[i]);}catch(error){message(error.message||'Ders dosyası açılamadı.',true);break;}
+            continue;
+          }
+        }
+        await open(files[i]);if(status.classList.contains('is-error'))break;
+      }
     }
     function cancelRender(all) { generation++; if(rendering) rendering.cancel(); rendering = null;if(all){if(views)views.clear();clearText();} }
     function sync() {

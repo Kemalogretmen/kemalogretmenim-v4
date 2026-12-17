@@ -154,3 +154,60 @@ svg.sb-icon { background: none; mask: none; -webkit-mask: none; max-width: none;
   .sb-icon-button { width: 40px; height: 40px; flex-basis: 40px; }
   .sb-focus-controls { top: 6px; right: 6px; gap: 4px; }
 }
+/* 17 Ara 2026: kategorili katalog, arama ve yeni ders araçları */
+.sb-search { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f7fafb; color: #5b6b80; }
+.sb-search input { flex: 1; min-width: 0; min-height: 42px; border: 0; background: transparent; font: inherit; color: #25354d; outline: none; }
+.sb-search:focus-within { border-color: #6c3ded; box-shadow: 0 0 0 3px #6c3ded26; }
+.sb-group { margin-bottom: 12px; }
+.sb-group[hidden], .sb-tool-grid > button[hidden] { display: none !important; }
+.sb-group h4, .sb-recent h4 { margin: 0 0 6px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #64748b; }
+.sb-recent { margin-bottom: 12px; }
+.sb-recent-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.sb-recent-row button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 10px; border: 1px solid #d9ccfb; border-radius: 999px; background: #f4efff; color: #4c1d95; font-size: 12px; font-weight: 700; }
+.sb-empty { margin: 8px 0; color: #64748b; font-size: 13px; }
+.sb-blackout { background: #05060a; cursor: pointer; display: grid; place-items: center; z-index: 6; }
+.sb-blackout-message { display: grid; gap: 8px; text-align: center; color: #e5e7eb; }
+.sb-blackout-message strong { font-size: clamp(28px, 4vw, 54px); font-weight: 900; }
+.sb-blackout-message span { font-size: 16px; color: #9ca3af; }
+.sb-magnifier { cursor: none; background: transparent; }
+.sb-lens { position: absolute; border-radius: 50%; border: 5px solid #fff; box-shadow: 0 0 0 2px #6c3ded, 0 18px 40px #0f172a55; pointer-events: none; background: #fff; }
+.sb-dice-widget { width: 320px; }
+.sb-dice-modes { display: flex; gap: 6px; flex-wrap: wrap; }
+.sb-dice-modes button { flex: 1; min-height: 40px; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; font-weight: 700; font-size: 13px; }
+.sb-dice-modes button[aria-pressed="true"] { background: #6c3ded; border-color: #6c3ded; color: #fff; }
+.sb-dice-tray { display: flex; justify-content: center; align-items: center; gap: 14px; min-height: 120px; padding: 12px; border-radius: 10px; background: #f3f0ff; }
+.sb-die { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); width: 76px; height: 76px; padding: 10px; box-sizing: border-box; border-radius: 16px; background: #fff; box-shadow: inset 0 -4px 0 #ddd6fe, 0 6px 14px #4c1d9522; }
+.sb-die i { width: 13px; height: 13px; margin: auto; border-radius: 50%; }
+.sb-die i.on { background: #312e81; }
+.sb-coin { display: grid; place-items: center; width: 100px; height: 100px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fde68a, #f59e0b 70%); color: #78350f; font-weight: 900; font-size: 20px; letter-spacing: .06em; box-shadow: inset 0 0 0 6px #fbbf24, 0 6px 16px #92400e33; }
+.sb-coin.is-heads { background: radial-gradient(circle at 35% 30%, #e5e7eb, #9ca3af 70%); color: #1f2937; box-shadow: inset 0 0 0 6px #d1d5db, 0 6px 16px #11182733; }
+.sb-dice-tray.is-rolling .sb-die, .sb-dice-tray.is-rolling .sb-coin { animation: sb-shake .14s linear infinite; }
+@keyframes sb-shake { 0% { transform: rotate(-8deg) translateY(-2px); } 50% { transform: rotate(8deg) translateY(2px); } 100% { transform: rotate(-8deg) translateY(-2px); } }
+.sb-dice-widget .sb-result { text-align: center; }
+.sb-roll { font-weight: 800; }
+.sb-race { position: absolute; inset: 0; display: flex; pointer-events: none; z-index: 0; }
+.sb-race-zone { flex: 1; position: relative; border-right: 3px dashed color-mix(in srgb, var(--zone) 55%, transparent); background: color-mix(in srgb, var(--zone) 4%, transparent); }
+.sb-race-zone:last-child { border-right: 0; }
+.sb-race-zone span { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); padding: 4px 14px; border-radius: 999px; background: var(--zone); color: #fff; font-weight: 800; font-size: 15px; }
+/* ders modunda üst çubuğun altında */ #whiteboardStage.is-lesson-mode .sb-race-zone span { top: 86px; }
+.sb-race-widget { width: 300px; }
+.sb-race-help { margin: 0; font-size: 13px; color: #475569; }
+.sb-race-actions { display: grid; gap: 6px; }
+.sb-race-clear { min-height: 40px; border: 1px solid var(--zone); border-radius: 8px; background: color-mix(in srgb, var(--zone) 8%, #fff); color: var(--zone); font-weight: 800; }
+.sb-wheel { display: block; width: 100%; max-width: 300px; margin: 0 auto; aspect-ratio: 1; }
+.sb-picker.has-wheel .sb-picker-avatar, .sb-picker.has-wheel .sb-picker-roll { display: none; }
+.sb-picker.has-wheel .sb-picker-stage { min-height: 0; padding: 8px; }
+:root[data-theme="dark"] .sb-search, :root[data-theme="dark"] .sb-dice-modes button { background: #242944; border-color: #343b5c; color: #e7e9f5; }
+:root[data-theme="dark"] .sb-search input { color: #e7e9f5; }
+:root[data-theme="dark"] .sb-dice-tray { background: #1f2340; }
+:root[data-theme="dark"] .sb-recent-row button { background: #2d2f52; border-color: #4c3f8f; color: #e9ddff; }
+.sb-race-widget .sb-command { display: flex; align-items: center; justify-content: center; gap: 6px; }
+#whiteboardStage.is-lesson-mode .sb-catalog { top: 84px; max-height: calc(100% - 84px - 112px); }
+#whiteboardStage.is-lesson-mode .sb-focus-controls { top: 84px; }
+.sb-roll { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 16px; }
+:root[data-theme="dark"] .sb-catalog { background: #1c2033; border-color: #2e3450; color: #e7e9f5; }
+:root[data-theme="dark"] .sb-tool-grid > button { background: #242944; border-color: #343b5c; color: #e7e9f5; }
+:root[data-theme="dark"] .sb-tool-grid > button:hover { background: #2d2f52; }
+:root[data-theme="dark"] .sb-tool-grid .sb-icon { color: #9fd3e6; }
+:root[data-theme="dark"] .sb-catalog .sb-icon-button { background: #242944; border-color: #343b5c; }
+:root[data-theme="dark"] .sb-group h4, :root[data-theme="dark"] .sb-recent h4 { color: #94a3b8; }

@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="/css/whiteboard-fonts.css?v=20261010">
   <link rel="stylesheet" href="/css/whiteboard-icons.css?v=20261124-pdf">
   <link rel="stylesheet" href="/css/whiteboard-math.css?v=20260928-math3">
-  <link rel="stylesheet" href="/css/smartboard-studio.css?v=20261124-pdf-tabs-2">
+  <link rel="stylesheet" href="/css/smartboard-studio.css?v=20261217-ders-araclari">
     <title>Akıllı Tahta — Kemal Öğretmenim</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@500;700;800;900&display=swap');
@@ -1025,6 +1025,7 @@
 <link rel="stylesheet" href="/css/site-theme.css?v=20261030-glass" data-site-theme-styles>
 <link rel="stylesheet" href="/css/theme-control.css?v=20261217">
 <link rel="stylesheet" href="/css/platform-icons.css?v=20261030" data-platform-icons-styles>
+<link rel="stylesheet" href="/css/smartboard-lesson.css?v=20261217-ders-modu">
 </head>
 <body>
   <div class="sub-back">
@@ -1059,10 +1060,15 @@
                   <div class="shortcut-row"><span class="shortcut-key">P</span><span>Kalem</span></div>
                   <div class="shortcut-row"><span class="shortcut-key">H</span><span>İşaretleyici</span></div>
                   <div class="shortcut-row"><span class="shortcut-key">K</span><span>Karakalem</span></div>
+                  <div class="shortcut-row"><span class="shortcut-key">C</span><span>Tebeşir</span></div>
                   <div class="shortcut-row"><span class="shortcut-key">E</span><span>Silgi</span></div>
                   <div class="shortcut-row"><span class="shortcut-key">T</span><span>Yazı ekle</span></div>
-                  <div class="shortcut-row"><span class="shortcut-key">Ctrl/Cmd+S</span><span>Kaydet</span></div>
+                  <div class="shortcut-row"><span class="shortcut-key">M</span><span>Sayfayı kaydır</span></div>
+                  <div class="shortcut-row"><span class="shortcut-key">2</span><span>Dikkat zili</span></div>
+                  <div class="shortcut-row"><span class="shortcut-key">PgUp/PgDn</span><span>Önceki / sonraki sayfa</span></div>
+                  <div class="shortcut-row"><span class="shortcut-key">Ctrl/Cmd+S</span><span>Ders dosyası olarak kaydet</span></div>
                   <div class="shortcut-row"><span class="shortcut-key">Ctrl/Cmd+Z</span><span>Geri al</span></div>
+                  <div class="shortcut-row"><span class="shortcut-key">Ctrl+Y</span><span>İleri al</span></div>
                 </div>
               </div>
             </div>
@@ -1446,11 +1452,12 @@
   <script src="/js/smartboard-sand.js?v=20261102-sand-practice-1"></script>
   <script src="/js/smartboard-roster.js?v=20261104-picker"></script>
   <script src="/js/smartboard-icons.js?v=20261124-pdf-reading-3"></script>
-  <script src="/js/smartboard-studio.js?v=20261124-pdf-tabs-2"></script>
+  <script src="/js/smartboard-studio.js?v=20261217-ders-araclari"></script>
   <script src="/js/smartboard-pdf-views.js?v=20261124-pdf-reading-3"></script>
   <script src="/js/smartboard-pdf-interactions.js?v=20261124-pdf-reading-3"></script>
-  <script src="/js/smartboard-pdf.js?v=20261124-large-pdf-1"></script>
+  <script src="/js/smartboard-pdf.js?v=20261217-ders-modu"></script>
   <script src="/js/smartboard-ink.js?v=20261029-1"></script>
+  <script src="/js/smartboard-lesson.js?v=20261217-ders-modu"></script>
   <script>
 (function(){
   'use strict';
@@ -1524,7 +1531,7 @@
     };
 
     var BOARD_STORAGE_KEY = 'kemal_teacher_whiteboard_local_v1';
-    var MAX_BOARD_UNDO = 36;
+    var MAX_BOARD_UNDO = 100;
     var COLOR_NAMES = {
       '#1f2142': 'Siyah', '#000000': 'Tam Siyah', '#334155': 'Lacivert Gri', '#ef4444': 'Kırmızı',
       '#f97316': 'Turuncu', '#d97706': 'Kehribar', '#facc15': 'Sarı', '#84cc16': 'Limon Yeşili',
@@ -1645,6 +1652,7 @@
     function scheduleBoardAutosave() {
       if(S.board.autosaveTimer) clearTimeout(S.board.autosaveTimer);
       S.board.autosaveTimer = setTimeout(saveBoardToMemory, 1800);
+      boardRevision++; if(lessonUi) lessonUi.changed();
     }
     function saveBoardToMemory() {
       if(S.board.autosaveTimer) { clearTimeout(S.board.autosaveTimer); S.board.autosaveTimer = null; }
@@ -1703,12 +1711,58 @@
     }
     function syncPageUI() { if(E.pageInfoDisplay) E.pageInfoDisplay.textContent = (S.board.pageIndex + 1) + ' / ' + S.board.pages.length; }
     function addPage() { if(pdfTools && pdfTools.active()) { pdfTools.pageAction('add'); return; } S.board.pages.splice(S.board.pageIndex + 1, 0, { items: [], undoStack: [[]], undoIndex: 0 }); S.board.pageIndex++; S.board.selectedItem = null; clearPreview(); redrawBoard(); syncPageUI(); scheduleBoardAutosave(); }
-    function deletePage() { if(pdfTools && pdfTools.active()) { pdfTools.pageAction('delete'); return; } if (S.board.pages.length <= 1) { clearBoard(); return; } S.board.pages.splice(S.board.pageIndex, 1); if (S.board.pageIndex >= S.board.pages.length) S.board.pageIndex = S.board.pages.length - 1; S.board.selectedItem = null; clearPreview(); redrawBoard(); syncPageUI(); scheduleBoardAutosave(); }
+    function deletePage() {
+      if(pdfTools && pdfTools.active()) { pdfTools.pageAction('delete'); return; }
+      commitTextOverlay(true);
+      if (S.board.pages.length <= 1) {
+        var only = getActivePage(); if(!only.items.length) return;
+        clearBoard(); boardToast('Sayfa temizlendi.', 'Geri al', function() { undoBoard(); });
+        return;
+      }
+      var removedIndex = S.board.pageIndex, removed = S.board.pages.splice(removedIndex, 1)[0];
+      if (S.board.pageIndex >= S.board.pages.length) S.board.pageIndex = S.board.pages.length - 1;
+      S.board.selectedItem = null; clearPreview(); redrawBoard(); syncPageUI(); scheduleBoardAutosave();
+      boardToast((removedIndex + 1) + '. sayfa silindi.', 'Geri al', function() {
+        S.board.pages.splice(Math.min(removedIndex, S.board.pages.length), 0, removed); S.board.pageIndex = Math.min(removedIndex, S.board.pages.length - 1);
+        S.board.selectedItem = null; clearPreview(); redrawBoard(); syncPageUI(); scheduleBoardAutosave();
+      });
+    }
+    function boardToast(text, actionText, action) {
+      if(lessonUi) { lessonUi.toast(text, actionText, action); return; }
+      if(action && window.confirm(text + ' ' + actionText + '?')) action();
+    }
+    function goPage(index) {
+      if(pdfTools && pdfTools.active()) return;
+      index = Math.max(0, Math.min(S.board.pages.length - 1, Math.floor(Number(index) || 0)));
+      if(index === S.board.pageIndex) return;
+      commitTextOverlay(true); S.board.pageIndex = index; S.board.selectedItem = null; clearPreview(); redrawBoard(); syncPageUI(); scheduleBoardAutosave();
+    }
+    function insertBoardPage(items, at) {
+      if(pdfTools && pdfTools.active()) return;
+      commitTextOverlay(true);
+      var page = normalizeBoardPage({ items: cloneBoardItems(items || []) }), index = typeof at === 'number' ? at : S.board.pageIndex + 1;
+      S.board.pages.splice(index, 0, page); S.board.pageIndex = index; S.board.selectedItem = null; clearPreview(); redrawBoard(); syncPageUI(); scheduleBoardAutosave();
+    }
+    function removeBoardPage(index) {
+      if(S.board.pages.length <= 1) { S.board.pages = [normalizeBoardPage({ items: [] })]; S.board.pageIndex = 0; }
+      else { S.board.pages.splice(index, 1); S.board.pageIndex = Math.max(0, Math.min(S.board.pages.length - 1, index - 1)); }
+      S.board.selectedItem = null; clearPreview(); redrawBoard(); syncPageUI(); scheduleBoardAutosave();
+    }
+    function duplicateBoardPage(index) {
+      if(pdfTools && pdfTools.active()) { pdfTools.pageAction('duplicate'); return; }
+      var source = S.board.pages[index]; if(!source) return; insertBoardPage(source.items, index + 1);
+    }
+    function moveBoardPage(index, direction) {
+      if(pdfTools && pdfTools.active()) return;
+      var target = index + direction; if(target < 0 || target >= S.board.pages.length) return;
+      commitTextOverlay(true); var page = S.board.pages.splice(index, 1)[0]; S.board.pages.splice(target, 0, page); S.board.pageIndex = target;
+      S.board.selectedItem = null; clearPreview(); redrawBoard(); syncPageUI(); scheduleBoardAutosave();
+    }
     function prevPage() { if(pdfTools && pdfTools.active()) { pdfTools.pageAction('prev'); return; } if (S.board.pageIndex > 0) { S.board.pageIndex--; S.board.selectedItem = null; clearPreview(); redrawBoard(); syncPageUI(); scheduleBoardAutosave(); } }
     function nextPage() { if(pdfTools && pdfTools.active()) { pdfTools.pageAction('next'); return; } if (S.board.pageIndex < S.board.pages.length - 1) { S.board.pageIndex++; S.board.selectedItem = null; clearPreview(); redrawBoard(); syncPageUI(); scheduleBoardAutosave(); } }
     function setPageSize(val) { S.board.pageSize = val; syncPageUI(); resizeBoard(); if(S.sand.active)centerSandbox(false);scheduleBoardAutosave(); }
 
-    var boardCtx = null; var boardPreviewCtx = null; var sandCtx = null; var mathTools = null; var studioTools = null; var pdfTools = null; var previousBoard = null;
+    var lessonUi = null; var boardRevision = 0; var boardCtx = null; var boardPreviewCtx = null; var sandCtx = null; var mathTools = null; var studioTools = null; var pdfTools = null; var previousBoard = null;
     var sandEngine = window.createSmartSand(E.sandCanvas);
     var sandGuideMeasure = document.createElement('canvas').getContext('2d');
     var boardImages = new Map();
@@ -1840,7 +1894,9 @@
       var inset = typeof padding === 'number' ? padding : 10;
       var left = Math.max(inset, rect.left + inset);
       var right = Math.min(viewportWidth - inset, rect.right - inset);
-      var top = Math.max(inset, rect.top + inset);
+      var header = fsEl() ? null : document.getElementById('kemalNavMount');
+      var headerBottom = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
+      var top = Math.max(inset + headerBottom, rect.top + inset);
       var bottom = Math.min(viewportHeight - inset, rect.bottom - inset);
       if(right <= left) right = Math.min(viewportWidth - inset, left + Math.max(0, toolbarWidth || 0));
       if(bottom <= top) bottom = Math.min(viewportHeight - inset, top + Math.max(0, toolbarHeight || 0));
@@ -1859,6 +1915,16 @@
       mountBoardToolbar();
       positionSandActions();
       var mobile = window.matchMedia && window.matchMedia('(max-width: 760px)').matches;
+      if(E.boardToolbar.classList.contains('is-dock')) {
+        var stageRect = E.boardStage.getBoundingClientRect();
+        E.boardToolbar.style.width = 'auto'; E.boardToolbar.style.maxWidth = Math.max(200, stageRect.width - 16) + 'px';
+        E.boardToolbar.style.left = Math.max(8, stageRect.left + (stageRect.width - E.boardToolbar.offsetWidth) / 2) + 'px';
+        var dockBottom = Math.min(stageRect.top + stageRect.height, window.innerHeight || document.documentElement.clientHeight || stageRect.bottom);
+        E.boardToolbar.style.top = Math.max(8, dockBottom - E.boardToolbar.offsetHeight - (mobile ? 8 : 16)) + 'px';
+        E.boardToolbar.style.right = 'auto'; E.boardToolbar.style.bottom = 'auto';
+        if(lessonUi) lessonUi.sync();
+        return;
+      }
       var toolbarWidth = E.boardToolbar.offsetWidth || 62;
       var toolbarHeight = E.boardToolbar.offsetHeight || 0;
       var pad = mobile ? 8 : 10;
@@ -2205,6 +2271,7 @@
 
     function syncBoardUI() {
       if(studioTools) studioTools.setSandbox(S.sand.active);
+      if(lessonUi) setTimeout(lessonUi.sync, 0);
       var activeColor = S.board.strokeColor;
       var activeShapeColor = S.board.shapePaletteTarget === 'fill' ? S.board.shapeFillColor : S.board.shapeStrokeColor;
       if(E.boardToolbar) E.boardToolbar.style.setProperty('--board-accent-color', activeColor || '#6c3ded');
@@ -2312,11 +2379,13 @@
       }
       ctx.restore();
     }
-    function drawStrokePath(ctx, item) { if(!item.points || item.points.length < 2) return; if(item.tool === 'chalk') { for(var i = 1; i < item.points.length; i += 1) drawChalkSegment(ctx, item, item.points[i - 1], item.points[i]); ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; return; } applyBoardBrush(ctx, item); ctx.beginPath(); ctx.moveTo(item.points[0].x, item.points[0].y); for(var j = 1; j < item.points.length; j += 1) { ctx.lineTo(item.points[j].x, item.points[j].y); } ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+    function drawStrokePath(ctx, item) { if(!item.points || item.points.length < 2) return; if(item.tool === 'chalk') { for(var i = 1; i < item.points.length; i += 1) drawChalkSegment(ctx, item, item.points[i - 1], item.points[i]); ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; return; } applyBoardBrush(ctx, item); if(item.tool === 'pen' && typeof item.points[0].w === 'number') { for(var k = 1; k < item.points.length; k += 1) { var a = item.points[k - 1], b = item.points[k]; ctx.lineWidth = pressureWidth(item.size, ((a.w || .5) + (b.w || .5)) / 2); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); } ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; return; } ctx.beginPath(); ctx.moveTo(item.points[0].x, item.points[0].y); for(var j = 1; j < item.points.length; j += 1) { ctx.lineTo(item.points[j].x, item.points[j].y); } ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+    function pressureWidth(size, weight) { return Math.max(0.6, size * (0.35 + 1.3 * Math.max(0, Math.min(1, weight)))); }
     function drawStrokeSegment(ctx, item, from, to) {
       if(!ctx || !from || !to) return;
       if(item.tool === 'chalk') { drawChalkSegment(ctx, item, from, to); return; }
       applyBoardBrush(ctx, item);
+      if(item.tool === 'pen' && typeof to.w === 'number') ctx.lineWidth = pressureWidth(item.size, ((from.w || to.w) + to.w) / 2);
       ctx.beginPath();
       ctx.moveTo(from.x, from.y);
       ctx.lineTo(to.x, to.y);
@@ -2336,6 +2405,12 @@
     function drawLiveStrokeBatch(ctx, item, from, points) {
       if(!ctx || !from || !points || !points.length) return;
       applyBoardBrush(ctx, item);
+      if(item.pressure && item.tool === 'pen') {
+        var previous = from;
+        points.forEach(function(point) { ctx.lineWidth = pressureWidth(item.size, ((previous.w || point.w || .5) + (point.w || .5)) / 2); ctx.beginPath(); ctx.moveTo(previous.x, previous.y); ctx.lineTo(point.x, point.y); ctx.stroke(); previous = point; });
+        ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+        return;
+      }
       ctx.beginPath();
       ctx.moveTo(from.x, from.y);
       points.forEach(function(point) { ctx.lineTo(point.x, point.y); });
@@ -2606,7 +2681,20 @@
     function clearBoard() { commitTextOverlay(false); var page = getActivePage(); page.items = []; S.board.selectedItem = null; saveSnapshot(); clearPreview(); redrawBoard(); }
     function undoBoard() { if(S.sand.active){sandEngine.cancelLeveling();if(!S.sand.drawing&&sandCtx)sandEngine.undo(sandCtx,S.sand.logicalWidth,S.sand.logicalHeight);syncSandboxUI();return;}commitTextOverlay(false); var page = getActivePage(); if(page.undoIndex > 0) { page.undoIndex--; page.items = cloneBoardItems(page.undoStack[page.undoIndex]); S.board.selectedItem = null; redrawBoard(); scheduleBoardAutosave(); } }
     function redoBoard() { commitTextOverlay(false); var page = getActivePage(); if(page.undoIndex < page.undoStack.length - 1) { page.undoIndex++; page.items = cloneBoardItems(page.undoStack[page.undoIndex]); S.board.selectedItem = null; redrawBoard(); scheduleBoardAutosave(); } }
-    function toggleBoardFs() { fsEl() === E.boardStage ? exitFs().catch(function(){}) : reqFs(E.boardStage).catch(function(){}); }
+    function toggleBoardFs() { if(E.boardStage.classList.contains('is-board-fullscreen')) { toggleRealFs(); return; } fsEl() === E.boardStage ? exitFs().catch(function(){}) : reqFs(E.boardStage).catch(function(){}); }
+    function toggleRealFs() {
+      var current = document.fullscreenElement || document.webkitFullscreenElement;
+      if(current === E.boardStage) { var leave = document.exitFullscreen || document.webkitExitFullscreen; if(leave) Promise.resolve(leave.call(document)).catch(function(){}); return; }
+      var enter = E.boardStage.requestFullscreen || E.boardStage.webkitRequestFullscreen;
+      if(enter) Promise.resolve(enter.call(E.boardStage)).catch(function(){ boardToast('Tarayıcı tam ekrana izin vermedi.'); });
+      else boardToast('Bu tarayıcı tam ekranı desteklemiyor. Ders modu ekranı zaten kaplıyor.');
+    }
+    function exitLessonMode() {
+      var current = document.fullscreenElement || document.webkitFullscreenElement, leave = document.exitFullscreen || document.webkitExitFullscreen;
+      E.boardStage.classList.remove('is-board-fullscreen'); document.body.classList.remove('has-board-fullscreen');
+      if(current === E.boardStage && leave) Promise.resolve(leave.call(document)).catch(function(){});
+      document.dispatchEvent(new Event('fullscreenchange'));
+    }
 
     function getCompositeDataURL() {
       var comp = document.createElement('canvas'); comp.width = E.boardCanvas.width; comp.height = E.boardCanvas.height; var ctx = comp.getContext('2d');
@@ -2643,8 +2731,23 @@
       if(pdfTools && pdfTools.active()) pdfTools.paint(ctx,comp.width,comp.height);
       ctx.drawImage(E.boardCanvas, 0, 0); return comp.toDataURL('image/png');
     }
-    function saveBoard() { if(pdfTools && pdfTools.active() && !S.sand.active) { pdfTools.export(); return; } var link = document.createElement('a'); link.download = 'Tahta_' + new Date().toISOString().slice(0,10) + '.png'; link.href = getCompositeDataURL(); link.click(); }
-    function printBoard() { var dataUrl = getCompositeDataURL(); var win = window.open(''); win.document.write('<!DOCTYPE html><html><head><title>Yazdır - Tahta</ti' + 'tle></he' + 'ad><body style="margin:0;display:flex;justify-content:center;align-items:center;">'); win.document.write('<img src="' + dataUrl + '" style="max-width:100%; max-height:100vh;" onload="window.print();window.close();"/>'); win.document.write('</bo' + 'dy></ht' + 'ml>'); win.document.close(); }
+    function saveBoard() { if(pdfTools && pdfTools.active() && !S.sand.active) { pdfTools.export(); return; } if(S.sand.active || !lessonUi) { exportBoardPng(); return; } lessonUi.saveFile(); }
+    function exportBoardPng() { var link = document.createElement('a'); link.download = 'Tahta_' + new Date().toISOString().slice(0,10) + '.png'; link.href = getCompositeDataURL(); document.body.appendChild(link); link.click(); link.remove(); }
+    function printBoard() {
+      var dataUrl = getCompositeDataURL(), frame = document.createElement('iframe');
+      frame.setAttribute('aria-hidden', 'true'); frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+      document.body.appendChild(frame);
+      var doc = frame.contentDocument || frame.contentWindow.document;
+      doc.open(); doc.write('<!DOCTYPE html><html><head><title>Akıllı Tahta</title><style>@page{margin:10mm}html,body{margin:0;height:100%}body{display:flex;align-items:center;justify-content:center}img{max-width:100%;max-height:100vh}</style></head><body><img alt=""></body></html>'); doc.close();
+      var img = doc.querySelector('img');
+      img.onload = function() {
+        try { frame.contentWindow.focus(); frame.contentWindow.print(); }
+        catch(err) { boardToast('Yazdırma açılamadı. Sayfayı resim olarak indirip yazdırabilirsin.'); }
+        setTimeout(function() { frame.remove(); }, 60000);
+      };
+      img.onerror = function() { frame.remove(); boardToast('Yazdırmak için sayfa hazırlanamadı.'); };
+      img.src = dataUrl;
+    }
 
     function initBoardDrag() {
       if(!E.boardToolbar || !E.boardToolbarHandle || !E.boardPlane) return;
@@ -3000,13 +3103,17 @@
     }
     function beginMultiStroke(evt) {
       if(S.board.autosaveTimer) { clearTimeout(S.board.autosaveTimer); S.board.autosaveTimer = null; }
-      var point = getBoardPoint(evt);
+      var point = getBoardPoint(evt), lessonPrefs = lessonUi ? lessonUi.prefs() : {};
+      var palm = !!lessonPrefs.palm && window.SmartboardLesson.isPalm(evt);
+      var weight = palm ? null : window.SmartboardLesson.pressureWeight(evt);
+      var firstPoint = { x: point.x, y: point.y }; if(weight !== null && S.board.tool === 'pen') firstPoint.w = weight;
       var stroke = {
-        tool: S.board.tool,
+        tool: palm ? 'eraser' : S.board.tool,
         strokeColor: S.board.strokeColor,
-        size: S.board.size,
+        size: palm ? Math.max(40, S.board.size * 6) : S.board.size,
         pointerType: evt.pointerType || 'mouse',
-        points: [{ x: point.x, y: point.y }],
+        palm: palm, pressure: weight !== null && S.board.tool === 'pen', movedAt: performance.now(),
+        points: [firstPoint],
         lastPoint: { x: point.x, y: point.y },
         drawPoint: { x: point.x, y: point.y },
         pendingPoints: [],
@@ -3031,9 +3138,12 @@
         var dy = point.y - last.y;
         var minDistance = stroke.minDistance || 1.2;
         if((dx * dx + dy * dy) < minDistance * minDistance) return;
-        stroke.points.push({ x: point.x, y: point.y });
-        stroke.pendingPoints.push({ x: point.x, y: point.y });
-        stroke.lastPoint = { x: point.x, y: point.y };
+        var next = { x: point.x, y: point.y };
+        if(stroke.pressure) { var w = window.SmartboardLesson.pressureWeight(ev); next.w = w === null ? (last.w || 0.5) : w; }
+        stroke.points.push(next);
+        stroke.pendingPoints.push(next);
+        stroke.lastPoint = next;
+        if(dx * dx + dy * dy > 16) stroke.movedAt = performance.now();
       });
       if(stroke.pendingPoints.length) scheduleBoardStrokeFrame();
     }
@@ -3048,6 +3158,11 @@
       var finalPoints = simplifyBoardPoints(stroke.points, stroke.tool);
       if(window.SmartboardInk.translucent(stroke)) inkLayers.finish(stroke, boardCtx);
       delete S.board.activeStrokes[evt.pointerId];
+      var snapped = null;
+      if(evt.type !== 'pointercancel' && lessonUi && lessonUi.prefs().snap && !stroke.palm && ['pen', 'chalk', 'pencil'].indexOf(stroke.tool) >= 0 && performance.now() - stroke.movedAt > 450) {
+        snapped = window.SmartboardLesson.shapeItem(window.SmartboardLesson.recognizeShape(finalPoints), stroke);
+      }
+      if(snapped) { pushBoardItem(snapped); return; }
       pushBoardItem({
         kind: 'path',
         tool: stroke.tool,
@@ -3318,10 +3433,11 @@
         evt.preventDefault();
         if(typeof evt.button === 'number' && evt.button > 0) return;
         dismissBoardTransientUi();
+        if(lessonUi && lessonUi.stampActive()) { commitTextOverlay(true); lessonUi.placeStamp(evt); return; }
         if(evt.pointerType === 'touch') {
           trackBoardTouchPointer(evt);
           try { E.boardPreview.setPointerCapture(evt.pointerId); } catch(err) {}
-          if(getBoardTouchPointers().length > 1) {
+          if(getBoardTouchPointers().length > 1 && !S.board.multiDraw) {
             commitTextOverlay(true);
             beginBoardPinch();
             return;
@@ -3416,7 +3532,7 @@
     updateClock(); setInterval(updateClock,1000);
 
     function toggleStageFs(){fsEl()===E.boardStage?exitFs():reqFs(E.boardStage);setTimeout(syncFsBtn,300);}
-    if(E.boardFullscreenBtn) E.boardFullscreenBtn.addEventListener('click',toggleStageFs);
+    if(E.boardFullscreenBtn) E.boardFullscreenBtn.addEventListener('click',function(){ if(lessonUi) lessonUi.enter(); else toggleStageFs(); });
     document.getElementById('boardStageExitFs').addEventListener('click',function(){exitFs().catch(function(){});});
     ['fullscreenchange', 'webkitfullscreenchange'].forEach(function(eventName) {
       document.addEventListener(eventName, function() {
@@ -3454,6 +3570,19 @@
     });
     var studioConfig = {
       stage: E.boardStage,
+      lesson: function() { return lessonUi; },
+      multiDraw: function(on) { S.board.multiDraw = !!on; },
+      newPage: function() { addPage(); },
+      clearRegion: function(from, to) {
+        commitTextOverlay(true);
+        var r = E.boardStage.getBoundingClientRect(), y = r.top + r.height / 2;
+        var x0 = getBoardPoint({ clientX: r.left + r.width * from, clientY: y }).x, x1 = getBoardPoint({ clientX: r.left + r.width * to, clientY: y }).x;
+        var page = getActivePage(), before = page.items.length;
+        page.items = page.items.filter(function(item) { var b = getBounds(item), cx = b.x + b.w / 2; return !(cx >= x0 && cx < x1); });
+        if(page.items.length === before) return;
+        if(S.board.selectedItem && page.items.indexOf(S.board.selectedItem) < 0) S.board.selectedItem = null;
+        saveSnapshot(); redrawBoard(); syncBoardUI();
+      },
       activate: function() { if(S.sand.active) setSandboxMode(false); mathTools.hide(); commitTextOverlay(true); },
       addImage: function(file) {
         if(!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 8 * 1024 * 1024) return Promise.reject(new Error('8 MB altında PNG, JPEG veya WebP görsel seçin.'));
@@ -3503,6 +3632,8 @@
         pushBoardItem(item);setBoardTool('select');S.board.selectedItem=item;redrawBoard();
       },
       image:studioConfig.addImage,undo:undoBoard,redo:redoBoard,print:printBoard,
+      lessonFile:function(head){return !!(window.SmartboardLesson&&window.SmartboardLesson.looksLikeLessonFile(head));},
+      openLesson:function(file){return lessonUi?lessonUi.openFile(file):Promise.reject(new Error('Ders dosyası açılamadı.'));},
       cancelTouch:function(){cancelTouchDrawingForPinch();Object.keys(S.board.touchPointers).forEach(releaseBoardTouchPointer);S.board.pinch.active=false;S.board.activePointerId=null;},
       forward:function(e){E.boardPreview.dispatchEvent(new PointerEvent(e.type,{bubbles:true,cancelable:true,pointerId:e.pointerId,pointerType:e.pointerType,clientX:e.clientX,clientY:e.clientY,button:e.button,buttons:e.buttons,pressure:e.pressure,isPrimary:e.isPrimary}));},
       drawing:function(){return S.board.drawing || Object.keys(S.board.activeStrokes).length>0;},
@@ -3532,6 +3663,68 @@
         var ctx=c.getContext('2d');ctx.setTransform(c.width/page.pdf.width,0,0,c.height/page.pdf.height,0,0);page.items.forEach(function(item){drawBoardItem(ctx,item);});return c;
       }
     });
+    function paintBoardItems(items, width, height, canvas, background) {
+      var ctx = canvas.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = background || S.board.backgroundColor || '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      var scale = Math.min(canvas.width / Math.max(1, width), canvas.height / Math.max(1, height));
+      ctx.setTransform(scale, 0, 0, scale, (canvas.width - width * scale) / 2, (canvas.height - height * scale) / 2);
+      (items || []).forEach(function(item) { try { drawBoardItem(ctx, item); } catch(err) {} });
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+    function loadLessonDoc(doc) {
+      if(pdfTools && pdfTools.active()) throw new Error('Önce açık PDF sekmelerini kapatın.');
+      if(S.sand.active) setSandboxMode(false);
+      commitTextOverlay(false);
+      S.board.pages = (doc.pages && doc.pages.length ? doc.pages : [{ items: [] }]).map(normalizeBoardPage);
+      S.board.pageIndex = Math.max(0, Math.min(S.board.pages.length - 1, Number(doc.pageIndex) || 0));
+      if(doc.paper) S.board.paper = doc.paper; if(doc.pageSize) S.board.pageSize = doc.pageSize; if(doc.backgroundColor) S.board.backgroundColor = doc.backgroundColor;
+      S.board.selectedItem = null; boardImages.clear(); clearPreview(); resizeBoard(); redrawBoard(); syncBoardUI(); syncPageUI(); saveBoardToMemory(); scheduleBoardAutosave();
+    }
+    function addBoardImageAt(src, evt, size) {
+      var image = new Image();
+      image.onload = function() {
+        var total = 0; S.board.pages.forEach(function(page) { page.items.forEach(function(item) { if(item.kind === 'image' && item.src !== src) total += item.src.length; }); });
+        if(total + src.length > 1800000) { boardToast('Görsel alanı doldu. Bazı görselleri silin.'); return; }
+        boardImages.set(src, image);
+        var point = getBoardPoint(evt), w = size / Math.max(0.4, S.board.zoom || 1), h = w * image.naturalHeight / Math.max(1, image.naturalWidth);
+        pushBoardItem({ kind: 'image', src: src, x: point.x - w / 2, y: point.y - h / 2, width: w, height: h });
+      };
+      image.src = src;
+    }
+    function boardHistory() { if(pdfTools && pdfTools.active() && !S.board.pages[S.board.pageIndex]) return { undo: false, redo: false }; var page = getActivePage(); return { undo: !!page && (page.undoIndex > 0 || S.sand.active), redo: !!page && page.undoIndex < page.undoStack.length - 1 }; }
+    if(window.SmartboardLesson) {
+      lessonUi = window.SmartboardLesson.init({
+        stage: E.boardStage, toolbar: E.boardToolbar,
+        tool: function() { return S.board.tool; }, setTool: setBoardTool,
+        color: function() { return S.board.strokeColor; },
+        setColor: function(color) { var btn = document.querySelector('#penSubPanel [data-board-color="' + color + '"]'); if(btn) btn.click(); else { S.board.strokeColor = color; syncBoardUI(); scheduleBoardAutosave(); } if(!boardCanDraw(S.board.tool) || S.board.tool === 'eraser') setBoardTool('pen'); },
+        size: function() { return S.board.size; },
+        setSize: function(size) { var preset = document.querySelector('[data-board-size-preset="' + size + '"]'); if(preset) preset.click(); else { S.board.size = size; syncBoardUI(); } if(!boardCanDraw(S.board.tool) || S.board.tool === 'eraser') setBoardTool('pen'); },
+        undo: undoBoard, redo: redoBoard, history: boardHistory,
+        zoom: function() { return S.board.zoom || 1; }, setZoom: function(z) { setBoardZoom(z); },
+        pdf: function() { return !!(pdfTools && pdfTools.active()); }, sandbox: function() { return !!S.sand.active; },
+        pageCount: function() { return S.board.pages.length; }, pageIndex: function() { return S.board.pageIndex; }, goPage: goPage,
+        pageVersion: function(i) { var page = S.board.pages[i]; return page ? page.items.length + '/' + page.undoIndex + '/' + (i === S.board.pageIndex ? boardRevision : 0) + '/' + S.board.backgroundColor : ''; },
+        thumbnail: function(i, canvas) { var page = S.board.pages[i]; if(page) paintBoardItems(page.items, S.board.logicalWidth || 1200, S.board.logicalHeight || 800, canvas); },
+        paintItems: function(items, w, h, canvas) { paintBoardItems(items, w, h, canvas, '#ffffff'); },
+        pageSizeLogical: function() { var stageH = E.boardStage.clientHeight || 800; return { width: S.board.logicalWidth || 1200, height: Math.min(S.board.logicalHeight || stageH, Math.max(600, stageH / Math.max(0.4, S.board.zoom || 1))) }; },
+        focusBoard: focusBoard, exitFullscreen: exitLessonMode, toggleFullscreen: toggleRealFs,
+        layout: function() { positionBoardToolbar(); resizeBoard(); },
+        openFiles: function() { var input = document.getElementById('smartboardPdfInput'); if(input) input.click(); },
+        exportPng: exportBoardPng, print: printBoard,
+        openPenPanel: function() { if(!penSubPanel.classList.contains('is-open')) togglePanel(penSubPanel); },
+        addPage: addPage, insertPage: function(items) { insertBoardPage(items); }, removePage: removeBoardPage,
+        duplicatePage: duplicateBoardPage, movePage: moveBoardPage, deletePage: deletePage,
+        snapshot: function() { commitTextOverlay(true); return { pages: S.board.pages.map(function(p) { return { items: cloneBoardItems(p.items) }; }), pageIndex: S.board.pageIndex, paper: S.board.paper, pageSize: S.board.pageSize, backgroundColor: S.board.backgroundColor }; },
+        load: loadLessonDoc, commit: function() { commitTextOverlay(true); },
+        savePdfProject: function() { if(pdfTools) pdfTools.export(); },
+        saveBoard: saveBoard,
+        addImageAt: addBoardImageAt
+      });
+      var pageHeadBtn = document.getElementById('boardFullscreenBtn');
+      if(pageHeadBtn) { pageHeadBtn.innerHTML = window.SmartboardIcons.html('presentation') + ' Ders modu'; pageHeadBtn.title = 'Tahtayı ders modunda tam pencere aç'; }
+      positionBoardToolbar();
+    }
     var boardResizeTimer;
     window.addEventListener('resize', function() {
       clearTimeout(boardResizeTimer);
@@ -3543,10 +3736,12 @@
     });
     window.addEventListener('scroll', positionBoardToolbar, { passive: true });
     document.addEventListener('keydown',function(e){
-      if(e.key==='Escape'&&E.boardStage.classList.contains('is-board-fullscreen'))exitFs();
+      
       if(e.defaultPrevented||isEditableTarget(e.target)) return;
       var k=e.key.toLowerCase();
       if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();if(e.shiftKey)redoBoard();else undoBoard();return;}
+      if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();redoBoard();return;}
+      if((e.ctrlKey||e.metaKey)&&k==='s'&&!lessonUi){e.preventDefault();saveBoard();return;}
       if(e.ctrlKey||e.metaKey||e.altKey)return;
       if(k==='p') setBoardTool('pen');
       if(k==='h') setBoardTool('highlighter');

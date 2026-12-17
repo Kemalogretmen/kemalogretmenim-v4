@@ -6,8 +6,29 @@
     ['random', 'Öğrenci seç', 'shuffle'], ['groups', 'Grup oluştur', 'users'],
     ['score', 'Puan tablosu', 'trophy'], ['signal', 'Çalışma modu', 'traffic-cone'],
     ['note', 'Ders notu', 'sticky-note'], ['noise', 'Ses göstergesi', 'mic'],
-    ['image', 'Görsel ekle', 'image-plus']
+    ['image', 'Görsel ekle', 'image-plus'],
+    ['bell', 'Dikkat zili', 'bell'], ['dice', 'Zar ve yazı-tura', 'dice-5'], ['magnifier', 'Büyüteç', 'search'],
+    ['blackout', 'Ekranı karart', 'moon'], ['race', 'Yarışma modu', 'columns-3'],
+    ['templates', 'Hazır sayfalar', 'layout-template'], ['stamps', 'Ödül damgaları', 'stamp']
   ];
+  var GROUPS = [
+    ['Dikkat ve odak', ['bell', 'blackout', 'spotlight', 'shade', 'laser', 'reading', 'magnifier']],
+    ['Sınıf yönetimi', ['timer', 'signal', 'noise', 'note']],
+    ['Öğrenciler', ['random', 'groups', 'score', 'race']],
+    ['Oyun ve şans', ['dice']],
+    ['Tahtaya ekle', ['templates', 'stamps', 'image']]
+  ];
+  var EFFECTS = ['spotlight', 'shade', 'laser', 'reading', 'magnifier', 'blackout'];
+  function fold(text) { return String(text || '').toLocaleLowerCase('tr-TR').replace(/[ıi̇]/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c'); }
+  function rollDice(count, random) {
+    var r = random || Math.random;
+    return Array.from({ length: Math.max(1, Math.min(3, Math.floor(count) || 1)) }, function() { return 1 + Math.floor(r() * 6); });
+  }
+  function wheelIndex(angle, count) {
+    // İbre üstte (-90°). Dilim i, -90° + i*dilim açısından başlar; çark "angle" kadar döndüğünde ibrenin gösterdiği dilim.
+    var slice = Math.PI * 2 / Math.max(1, count), a = ((-angle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+    return Math.floor(a / slice) % Math.max(1, count);
+  }
   // Lucide ISC paths embedded for essential controls: no SVG-mask request is needed.
   var CONTROL_ICONS = {
     move: '<path d="M12 2v20m3-3-3 3-3-3m10-10 3 3-3 3M2 12h20M5 9l-3 3 3 3m4-10 3-3 3 3"/>',
@@ -37,10 +58,31 @@
     var host = document.createElement('div'); host.className = 'sb-layer'; host.id = 'smartboardAddons'; document.body.appendChild(host);
     var catalog = document.createElement('aside'); catalog.className = 'sb-catalog'; catalog.id = 'smartboardCatalog'; catalog.hidden = true;
     catalog.setAttribute('aria-label', 'Akıllı Tahta eklentileri');
-    catalog.innerHTML = '<div class="sb-heading"><h3>Ders Araçları</h3>' + iconButton('x', 'Eklentileri kapat', 'close-catalog') + '</div><div class="sb-tool-grid">' + CATALOG.map(function(item) {
-      return '<button type="button" data-sb-tool="' + item[0] + '">' + icon(item[2]) + '<span>' + item[1] + '</span></button>';
-    }).join('') + '</div><div class="sb-shortcuts"><a href="/ogretmen/matematik.html">Matematik araçları</a><a href="/ogretmen/sinifimcark.html">Sınıf çarkı</a><a href="/sinif-kaynaklari.html?tur=document">Dokümanlar</a></div><p class="sb-status" role="status"></p>';
+    function toolButton(id) { var item = CATALOG.find(function(t) { return t[0] === id; }); return '<button type="button" data-sb-tool="' + item[0] + '" data-sb-search="' + fold(item[1]) + '">' + icon(item[2]) + '<span>' + item[1] + '</span></button>'; }
+    catalog.innerHTML = '<div class="sb-heading"><h3>Ders Araçları</h3>' + iconButton('x', 'Eklentileri kapat', 'close-catalog') + '</div>' +
+      '<label class="sb-search">' + icon('search') + '<input type="search" placeholder="Araç ara: zar, süre, çark…" aria-label="Araç ara"></label>' +
+      '<div class="sb-recent" hidden><h4>Son kullanılanlar</h4><div class="sb-recent-row"></div></div>' +
+      GROUPS.map(function(group) { return '<section class="sb-group"><h4>' + group[0] + '</h4><div class="sb-tool-grid">' + group[1].map(toolButton).join('') + '</div></section>'; }).join('') +
+      '<p class="sb-empty" hidden>Bu adla bir araç yok.</p><div class="sb-shortcuts"><a href="/ogretmen/matematik.html">Matematik araçları</a><a href="/ogretmen/sinifimcark.html">Sınıf çarkı</a><a href="/sinif-kaynaklari.html?tur=document">Dokümanlar</a></div><p class="sb-status" role="status"></p>';
     document.body.appendChild(catalog);
+    var RECENT = 'kemal_smartboard_recent_tools_v1', recent = [];
+    try { recent = (JSON.parse(localStorage.getItem(RECENT)) || []).filter(function(id) { return CATALOG.some(function(t) { return t[0] === id; }); }).slice(0, 4); } catch(error) { recent = []; }
+    function renderRecent() {
+      var box = catalog.querySelector('.sb-recent'); box.hidden = !recent.length;
+      box.querySelector('.sb-recent-row').innerHTML = recent.map(function(id) { var item = CATALOG.find(function(t) { return t[0] === id; }); return '<button type="button" data-sb-recent="' + id + '" title="' + item[1] + '">' + icon(item[2]) + '<span>' + item[1] + '</span></button>'; }).join('');
+    }
+    function remember(id) { recent = [id].concat(recent.filter(function(x) { return x !== id; })).slice(0, 4); try { localStorage.setItem(RECENT, JSON.stringify(recent)); } catch(error) {} renderRecent(); }
+    renderRecent();
+    var search = catalog.querySelector('.sb-search input');
+    search.addEventListener('input', function() {
+      var q = fold(search.value.trim()), any = false;
+      catalog.querySelectorAll('.sb-group').forEach(function(group) {
+        var shown = 0; group.querySelectorAll('[data-sb-tool]').forEach(function(button) { var ok = !q || button.dataset.sbSearch.indexOf(q) >= 0; button.hidden = !ok; if(ok) shown++; });
+        group.hidden = !shown; if(shown) any = true;
+      });
+      catalog.querySelector('.sb-recent').hidden = !!q || !recent.length; catalog.querySelector('.sb-empty').hidden = any;
+    });
+    search.addEventListener('keydown', function(e) { if(e.key === 'Enter') { var first = catalog.querySelector('.sb-group:not([hidden]) [data-sb-tool]:not([hidden])'); if(first) { e.preventDefault(); first.click(); } } });
     var widgets = new Map(), stored = {}, effect = null, resizeQueued = false, sandbox = false;
     var STORAGE = 'kemal_smartboard_addons_v1';
     try { var parsed = JSON.parse(localStorage.getItem(STORAGE)); if(parsed && typeof parsed === 'object' && !Array.isArray(parsed)) stored = parsed; } catch(error) {}
@@ -61,10 +103,14 @@
       widgets.forEach(function(w) { position(w); });
     }
     function queueLayout() { if(!resizeQueued) { resizeQueued = true; requestAnimationFrame(layout); } }
+    function safeTop() { return stage.classList.contains('has-pdf') ? (Number(stage.dataset.pdfTop) || 70) : stage.classList.contains('is-lesson-mode') ? 84 : 8; }
+    function safeBottom() { return stage.classList.contains('is-lesson-mode') ? 176 : 80; }
     function position(w) {
-      var maxX = Math.max(0, host.clientWidth - w.el.offsetWidth - 8), maxY = Math.max(0, host.clientHeight - w.el.offsetHeight - 80);
+      var top = safeTop(), room = Math.max(160, host.clientHeight - top - safeBottom());
+      w.el.style.maxHeight = room + 'px';
+      var maxX = Math.max(0, host.clientWidth - w.el.offsetWidth - 8), maxY = Math.max(top, host.clientHeight - w.el.offsetHeight - safeBottom());
       w.el.style.left = Math.max(8, Math.min(maxX, Number(w.state.x) || maxX - 4)) + 'px';
-      w.el.style.top = Math.max(stage.classList.contains('has-pdf')?(Number(stage.dataset.pdfTop)||70):8, Math.min(maxY, Number(w.state.y) || 12)) + 'px'; w.el.style.right = 'auto';
+      w.el.style.top = Math.max(top, Math.min(maxY, Number(w.state.y) || 12)) + 'px'; w.el.style.right = 'auto';
     }
     function closeCatalog() { catalog.hidden = true; launches.forEach(function(button) { button.setAttribute('aria-expanded', 'false'); }); }
     launches.forEach(function(button) { button.addEventListener('click', function() {
@@ -73,22 +119,33 @@
       if(!catalog.hidden) {
         var rect = stage.getBoundingClientRect();
         if(Math.min(innerHeight, rect.bottom) - Math.max(0, rect.top) < 260) stage.scrollIntoView({ block: 'start', behavior: 'instant' });
-        layout(); catalog.querySelector('button').focus();
+        layout(); search.value = ''; search.dispatchEvent(new Event('input')); (matchMedia('(pointer: coarse)').matches ? catalog.querySelector('[data-sb-tool]') : search).focus();
       }
     }); });
     catalog.addEventListener('click', function(event) {
       var button = event.target.closest('button'); if(!button) return;
       if(button.dataset.sbAction === 'close-catalog') { closeCatalog(); activeLaunch.focus(); return; }
-      var type = button.dataset.sbTool; if(!type) return;
-      if(type !== 'image') api.activate();
-      if(['spotlight', 'shade', 'laser', 'reading'].indexOf(type) >= 0) { openEffect(type); }
-      else if(type === 'image') { imageInput.click(); }
-      else openWidget(type);
+      var type = button.dataset.sbTool || button.dataset.sbRecent; if(!type) return;
+      remember(type); runTool(type);
       if(type !== 'image') closeCatalog();
     });
-    function closeEffect() { if(effect) { effect.remove(); effect = null; } }
+    function lesson() { return api.lesson ? api.lesson() : null; }
+    function runTool(type) {
+      if(type !== 'image') api.activate();
+      if(EFFECTS.indexOf(type) >= 0) { openEffect(type); }
+      else if(type === 'image') { imageInput.click(); }
+      else if(type === 'bell') { var l = lesson(); if(l) l.bell(); else bell(); }
+      else if(type === 'templates' || type === 'stamps') { var ui = lesson(); if(ui) { if(type === 'templates') ui.showTemplates(); else ui.showStamps(); } }
+      else openWidget(type);
+    }
+    function bell() {
+      try { var A = root.AudioContext || root.webkitAudioContext, ctx = new A(), t = ctx.currentTime; [0, 0.32].forEach(function(d) { var o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = 880; g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.4, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.9); o.connect(g).connect(ctx.destination); o.start(t + d); o.stop(t + d + 1); }); setTimeout(function() { ctx.close(); }, 1600); } catch(error) {}
+    }
+    function closeEffect() { if(effect) { if(effect.dispose) effect.dispose(); effect.remove(); effect = null; } }
     function openEffect(type) {
       closeEffect(); layout();
+      if(type === 'blackout') { blackoutEffect(); return; }
+      if(type === 'magnifier') { magnifierEffect(); return; }
       var isLight = type === 'spotlight' || type === 'reading';
       var el = document.createElement('div'); el.className = 'sb-focus'; el.dataset.effect = type;
       el.innerHTML = (isLight ? '<div class="sb-spot-hole"></div>' : type === 'shade' ? '<div class="sb-shade"><span class="sb-shade-grip">' + icon('move') + '</span></div>' : '<div class="sb-laser-dot" hidden></div>') +
@@ -127,13 +184,62 @@
       }); });
       el.addEventListener('pointerleave', function() { if(type === 'laser') el.querySelector('.sb-laser-dot').hidden = true; });
     }
+    function blackoutEffect() {
+      var el = document.createElement('div'); el.className = 'sb-focus sb-blackout'; el.dataset.effect = 'blackout'; el.tabIndex = -1;
+      el.innerHTML = '<div class="sb-blackout-message"><strong>Gözler öğretmende</strong><span>Devam etmek için dokunun</span></div>';
+      host.prepend(el); effect = el; el.focus();
+      el.addEventListener('click', closeEffect);
+    }
+    function stageCanvases() {
+      return Array.prototype.filter.call(stage.querySelectorAll('canvas'), function(c) { if(!c.width || !c.height) return false; var cs = getComputedStyle(c); return cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0 && !c.closest('.sb-layer'); });
+    }
+    function magnifierEffect() {
+      var el = document.createElement('div'); el.className = 'sb-focus sb-magnifier'; el.dataset.effect = 'magnifier';
+      el.innerHTML = '<canvas class="sb-lens" width="320" height="320" aria-hidden="true"></canvas><div class="sb-focus-controls"><strong>Büyüteç</strong><input type="range" min="15" max="40" value="20" aria-label="Büyütme oranı">' + iconButton('x', 'Aracı kapat', 'close-effect') + '</div>';
+      host.prepend(el); effect = el;
+      var lens = el.querySelector('canvas'), ctx = lens.getContext('2d'), slider = el.querySelector('input'), x = host.clientWidth / 2, y = host.clientHeight / 2, frame = null, alive = true;
+      var bg = getComputedStyle(stage).backgroundColor || '#fff';
+      function paint() {
+        frame = null; if(!alive) return;
+        var size = Math.min(320, Math.max(180, host.clientWidth * 0.28)), zoom = Number(slider.value) / 10, hr = host.getBoundingClientRect();
+        var dpr = Math.min(2, root.devicePixelRatio || 1); lens.width = Math.round(size * dpr); lens.height = lens.width; lens.style.width = lens.style.height = size + 'px';
+        lens.style.left = (x - size / 2) + 'px'; lens.style.top = (y - size / 2) + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = bg === 'rgba(0, 0, 0, 0)' ? '#fff' : bg; ctx.fillRect(0, 0, size, size);
+        var cx = hr.left + x, cy = hr.top + y;
+        ctx.save(); ctx.translate(size / 2, size / 2); ctx.scale(zoom, zoom); ctx.translate(-cx, -cy);
+        stageCanvases().forEach(function(c) { var r = c.getBoundingClientRect(); try { ctx.drawImage(c, r.left, r.top, r.width, r.height); } catch(error) {} });
+        ctx.restore();
+      }
+      function queue() { if(frame === null) frame = requestAnimationFrame(paint); }
+      var timer = setInterval(queue, 250); paint();
+      slider.addEventListener('input', queue);
+      el.querySelector('[data-sb-action="close-effect"]').addEventListener('click', closeEffect);
+      function move(e) { if(e.target.closest('.sb-focus-controls')) return; e.preventDefault(); var r = host.getBoundingClientRect(); x = e.clientX - r.left; y = e.clientY - r.top; queue(); }
+      el.addEventListener('pointerdown', function(e) { if(e.target.closest('.sb-focus-controls')) return; el.setPointerCapture(e.pointerId); move(e); });
+      el.addEventListener('pointermove', function(e) { if(e.pointerType === 'mouse' || el.hasPointerCapture(e.pointerId)) move(e); });
+      el.dispose = function() { alive = false; clearInterval(timer); if(frame !== null) cancelAnimationFrame(frame); };
+    }
+    function nextSlot(width) {
+      // Yeni araçlar sağ kenarda üst üste binmeden sıralanır; sütun dolunca sola yeni sütun açılır.
+      var top = safeTop();
+      var rects = []; widgets.forEach(function(w) { rects.push({ x: w.el.offsetLeft, y: w.el.offsetTop, w: w.el.offsetWidth, h: w.el.offsetHeight }); });
+      var colW = Math.max(width, 300) + 12, maxH = Math.max(240, host.clientHeight - safeBottom());
+      for(var col = 0; col < 4; col++) {
+        var x = Math.max(8, host.clientWidth - 8 - colW * (col + 1) + 12), y = top;
+        var inCol = rects.filter(function(r) { return r.x < x + colW - 12 && r.x + r.w > x; }).sort(function(a, b) { return a.y - b.y; });
+        inCol.forEach(function(r) { if(r.y < y + 200 && r.y + r.h + 10 > y) y = r.y + r.h + 10; });
+        if(y + 200 <= maxH || col === 3) return { x: x, y: Math.min(y, maxH - 60) };
+      }
+      return { x: 8, y: top };
+    }
     function baseWidget(type, title) {
       var state = stored[type] && typeof stored[type] === 'object' ? stored[type] : {};
-      if(!stored[type]) { state.x = Math.max(8, host.clientWidth - 312 - widgets.size * 22); state.y = 12 + widgets.size * 22; }
+      var fresh = !stored[type];
       var el = document.createElement('section'); el.className = 'sb-widget'; el.dataset.widget = type; el.setAttribute('aria-label', title);
       el.innerHTML = '<div class="sb-widget-header">' + iconButton('move', 'Aracı taşı', 'move') + '<strong>' + title + '</strong>' + iconButton('x', 'Aracı kapat', 'close') + '</div><div class="sb-widget-body"></div>';
       el.querySelector('[data-sb-action="move"]').classList.add('sb-drag');
       host.appendChild(el);
+      if(fresh) { var slot = nextSlot(el.offsetWidth || 300); state.x = slot.x; state.y = slot.y; }
       var w = { el: el, body: el.lastElementChild, state: state, dispose: function() {} };
       widgets.set(type, w);
       function bringForward() { widgets.forEach(function(other) { other.el.style.zIndex = '1'; }); el.style.zIndex = '2'; }
@@ -168,7 +274,57 @@
         b.firstChild.value = String(s.text || '').slice(0, 3000); b.firstChild.addEventListener('input', function() { s.text = b.firstChild.value; save(); });
       }
       if(type === 'noise') noiseWidget(w);
+      if(type === 'dice') diceWidget(w);
+      if(type === 'race') raceWidget(w);
       position(w); save();
+    }
+    function diceWidget(w) {
+      var b = w.body, s = w.state; w.el.classList.add('sb-dice-widget');
+      s.count = Math.max(1, Math.min(3, Number(s.count) || 1));
+      b.innerHTML = '<div class="sb-dice-modes" role="group" aria-label="Zar sayısı">' + [1, 2, 3].map(function(n) { return '<button type="button" data-dice-count="' + n + '">' + n + ' zar</button>'; }).join('') + '<button type="button" data-dice-count="coin">Yazı-tura</button></div>' +
+        '<div class="sb-dice-tray" aria-hidden="true"></div><output class="sb-result" aria-live="polite">Atmak için düğmeye bas</output>' +
+        '<button type="button" class="sb-command sb-roll">' + icon('dice-5') + '<span>At</span></button>';
+      var tray = b.querySelector('.sb-dice-tray'), out = b.querySelector('output'), button = b.querySelector('.sb-roll'), timer = null;
+      var PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+      function die(v) { var html = '<span class="sb-die">'; for(var i = 0; i < 9; i++) html += '<i' + (PIPS[v].indexOf(i) >= 0 ? ' class="on"' : '') + '></i>'; return html + '</span>'; }
+      function coin(v) { return '<span class="sb-coin' + (v ? ' is-heads' : '') + '">' + (v ? 'YAZI' : 'TURA') + '</span>'; }
+      function sync() { b.querySelectorAll('[data-dice-count]').forEach(function(x) { x.setAttribute('aria-pressed', String(String(s.count) === x.dataset.diceCount || (s.count === 'coin' && x.dataset.diceCount === 'coin'))); }); }
+      function show(values) { tray.innerHTML = s.count === 'coin' ? coin(values[0]) : values.map(die).join(''); }
+      b.querySelectorAll('[data-dice-count]').forEach(function(x) { x.addEventListener('click', function() { s.count = x.dataset.diceCount === 'coin' ? 'coin' : Number(x.dataset.diceCount); sync(); show(s.count === 'coin' ? [1] : rollDice(s.count).map(function() { return 1; })); out.textContent = 'Atmak için düğmeye bas'; save(); }); });
+      button.addEventListener('click', function() {
+        clearInterval(timer); var n = 0, reduce = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        function final() {
+          var values = s.count === 'coin' ? [Math.random() < 0.5 ? 1 : 0] : rollDice(s.count); show(values); tray.classList.remove('is-rolling'); button.disabled = false;
+          out.textContent = s.count === 'coin' ? (values[0] ? 'Yazı geldi' : 'Tura geldi') : values.length > 1 ? values.join(' + ') + ' = ' + values.reduce(function(a, v) { return a + v; }, 0) : values[0] + ' geldi';
+        }
+        if(reduce) { final(); return; }
+        button.disabled = true; tray.classList.add('is-rolling');
+        timer = setInterval(function() { n++; show(s.count === 'coin' ? [n % 2] : rollDice(s.count)); if(n >= 9) { clearInterval(timer); final(); } }, 70);
+      });
+      sync(); show(s.count === 'coin' ? [1] : Array.from({ length: s.count }, function(_, i) { return [6, 3, 5][i]; }));
+      w.dispose = function() { clearInterval(timer); };
+    }
+    function raceWidget(w) {
+      var b = w.body, s = w.state; w.el.classList.add('sb-race-widget');
+      s.zones = Number(s.zones) === 3 ? 3 : 2;
+      var overlay = document.createElement('div'); overlay.className = 'sb-race'; overlay.setAttribute('aria-hidden', 'true'); host.prepend(overlay);
+      b.innerHTML = '<p class="sb-race-help">Tahta bölümlere ayrılır; öğrenciler aynı anda yazabilir.</p><div class="sb-dice-modes" role="group" aria-label="Bölüm sayısı"><button type="button" data-zones="2">2 takım</button><button type="button" data-zones="3">3 takım</button></div>' +
+        '<div class="sb-race-actions"></div><button type="button" class="sb-command" data-race-new>' + icon('plus') + '<span>Yeni boş sayfada başlat</span></button>';
+      var colors = ['#2563eb', '#dc2626', '#16a34a'];
+      function render() {
+        overlay.innerHTML = Array.from({ length: s.zones }, function(_, i) { return '<div class="sb-race-zone" style="--zone:' + colors[i] + '"><span>' + (i + 1) + '. Takım</span></div>'; }).join('');
+        b.querySelector('.sb-race-actions').innerHTML = Array.from({ length: s.zones }, function(_, i) { return '<button type="button" class="sb-race-clear" style="--zone:' + colors[i] + '" data-race-clear="' + i + '">' + (i + 1) + '. bölümü sil</button>'; }).join('');
+        b.querySelectorAll('[data-zones]').forEach(function(x) { x.setAttribute('aria-pressed', String(Number(x.dataset.zones) === s.zones)); });
+      }
+      b.addEventListener('click', function(e) {
+        var z = e.target.closest('[data-zones]'), c = e.target.closest('[data-race-clear]'), n = e.target.closest('[data-race-new]');
+        if(z) { s.zones = Number(z.dataset.zones); render(); save(); }
+        if(c && api.clearRegion) { var i = Number(c.dataset.raceClear); api.clearRegion(i / s.zones, (i + 1) / s.zones); }
+        if(n && api.newPage) api.newPage();
+      });
+      if(api.multiDraw) api.multiDraw(true);
+      render();
+      w.dispose = function() { overlay.remove(); if(api.multiDraw) api.multiDraw(false); };
     }
     function scoreWidget(w) {
       var b = w.body, s = w.state, maxTeams = 20;
@@ -247,12 +403,27 @@
       b.innerHTML = '<div class="sb-roster-source"><label>Öğrenci kaynağı<select aria-label="Öğrenci kaynağı"><option value="">Elle girilen liste</option></select></label>' + iconButton('rotate-ccw', 'Ajanda listesini yenile', 'refresh-roster') + '</div>' +
         '<p class="sb-roster-status" role="status"></p><label class="sb-manual-list">Öğrenciler<textarea maxlength="5000" aria-label="Öğrenci listesi" placeholder="Her satıra bir öğrenci"></textarea></label>' +
         (groupMode ? '<label>Grup sayısı<input type="number" min="1" max="30" value="3" aria-label="Grup sayısı"></label><output class="sb-result sb-group-summary" aria-live="polite"></output><div class="sb-group-list"></div>' :
-          '<div class="sb-picker-stage"><span class="sb-picker-avatar" aria-hidden="true">?</span><span class="sb-picker-roll" aria-hidden="true"></span><output class="sb-result" aria-live="polite">Sıra kimde?</output><span class="sb-picker-count"></span></div><label class="sb-check"><input type="checkbox">Herkese sıra gelsin</label>') +
+          '<canvas class="sb-wheel" width="520" height="520" hidden aria-hidden="true"></canvas><div class="sb-picker-stage"><span class="sb-picker-avatar" aria-hidden="true">?</span><span class="sb-picker-roll" aria-hidden="true"></span><output class="sb-result" aria-live="polite">Sıra kimde?</output><span class="sb-picker-count"></span></div><label class="sb-check"><input type="checkbox" data-sb-norepeat>Herkese sıra gelsin</label><label class="sb-check"><input type="checkbox" data-sb-wheel>Çark görünümü</label>') +
         '<button type="button" class="sb-command sb-pick-command">' + icon(groupMode ? 'users' : 'shuffle') + '<span>' + (groupMode ? 'Grupları oluştur' : 'Öğrenci seç') + '</span></button>';
       var select = b.querySelector('select'), names = b.querySelector('textarea'), status = b.querySelector('.sb-roster-status');
       var out = b.querySelector('output'), roll = b.querySelector('.sb-picker-roll'), avatar = b.querySelector('.sb-picker-avatar');
-      var count = b.querySelector('.sb-picker-count'), command = b.querySelector('.sb-pick-command'), repeat = b.querySelector('input[type=checkbox]');
+      var count = b.querySelector('.sb-picker-count'), command = b.querySelector('.sb-pick-command'), repeat = b.querySelector('[data-sb-norepeat]');
+      var wheelToggle = b.querySelector('[data-sb-wheel]'), wheel = b.querySelector('.sb-wheel'), wheelAngle = 0;
+      var WHEEL_COLORS = ['#7c3aed', '#2563eb', '#0891b2', '#16a34a', '#ca8a04', '#ea580c', '#dc2626', '#db2777'];
+      function drawWheel(angle, names) {
+        if(!wheel || wheel.hidden) return; var c = wheel.getContext('2d'), size = wheel.width, r = size / 2 - 14, n = Math.max(1, names.length), slice = Math.PI * 2 / n;
+        c.clearRect(0, 0, size, size); c.save(); c.translate(size / 2, size / 2);
+        for(var i = 0; i < n; i++) {
+          var a0 = -Math.PI / 2 + angle + i * slice;
+          c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, a0, a0 + slice); c.closePath(); c.fillStyle = WHEEL_COLORS[i % WHEEL_COLORS.length]; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke();
+          if(n <= 40) { c.save(); c.rotate(a0 + slice / 2); c.fillStyle = '#fff'; c.font = '800 ' + Math.max(11, Math.min(26, 300 / n)) + 'px Nunito, sans-serif'; c.textAlign = 'right'; c.textBaseline = 'middle'; c.fillText(String(names[i] || '').slice(0, 16), r - 12, 0); c.restore(); }
+        }
+        c.beginPath(); c.arc(0, 0, 26, 0, Math.PI * 2); c.fillStyle = '#fff'; c.fill(); c.restore();
+        c.beginPath(); c.moveTo(size / 2 - 16, 2); c.lineTo(size / 2 + 16, 2); c.lineTo(size / 2, 34); c.closePath(); c.fillStyle = '#111827'; c.fill();
+      }
+      function wheelNames() { return list().map(function(st) { return st.name; }); }
       names.value = String(s.names || '').slice(0, 5000); if(repeat) repeat.checked = s.noRepeat !== false;
+      if(wheelToggle) { wheelToggle.checked = !!s.wheel; wheel.hidden = !s.wheel; w.el.classList.toggle('has-wheel', !!s.wheel); wheelToggle.addEventListener('change', function() { s.wheel = wheelToggle.checked; wheel.hidden = !s.wheel; w.el.classList.toggle('has-wheel', s.wheel); drawWheel(wheelAngle, wheelNames()); position(w); save(); }); }
       if(groupMode) b.querySelector('input[type=number]').value = Math.max(1, Math.min(30, Number(s.groupCount) || 3));
       function list() { var c = classes.find(function(c) { return c.id === source; }); return c ? c.students : splitNames(names.value).map(function(name, i) { return { id: i, name: name }; }); }
       function cancel() {
@@ -261,7 +432,7 @@
         w.el.classList.remove('is-picking'); command.disabled = false; select.disabled = false; if(repeat) repeat.disabled = false;
       }
       function updateCount() { if(!count) return; var n = list().length, left = (pool.length || (w.el.classList.contains('has-winner') && repeat.checked)) ? pool.length : n; count.textContent = n ? left + ' / ' + n + ' öğrenci sırada' : 'Liste bekleniyor'; }
-      function reset() { cancel(); pool = []; out.textContent = groupMode ? list().length + ' öğrenci' : 'Sıra kimde?'; if(avatar) avatar.textContent = '?'; if(groupMode) b.querySelector('.sb-group-list').replaceChildren(); w.el.classList.remove('has-winner'); updateCount(); }
+      function reset() { if(wheel) drawWheel(wheelAngle, wheelNames()); cancel(); pool = []; out.textContent = groupMode ? list().length + ' öğrenci' : 'Sıra kimde?'; if(avatar) avatar.textContent = '?'; if(groupMode) b.querySelector('.sb-group-list').replaceChildren(); w.el.classList.remove('has-winner'); updateCount(); }
       function syncSource() {
         source = select.value; b.querySelector('.sb-manual-list').hidden = !!source;
         s.classId = source; s.manualSource = !source; reset(); position(w); save();
@@ -295,6 +466,20 @@
         }
         if(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) { finish(); return; }
         command.disabled = true; select.disabled = true; repeat.disabled = true; w.el.classList.remove('has-winner'); w.el.classList.add('is-picking'); out.textContent = ''; avatar.textContent = '·';
+        if(s.wheel && wheel) {
+          var all = wheelNames(), idx = Math.max(0, all.indexOf(winner.name)), n = Math.max(1, all.length), slice = Math.PI * 2 / n;
+          // Kazananın dilim ortası ibrenin altına gelecek şekilde hedef açı; en az 4 tam tur.
+          var target = -(idx * slice + slice / 2), from = wheelAngle, turns = Math.PI * 2 * 4;
+          var to = target - Math.PI * 2 * Math.ceil((turns + target - from) / (Math.PI * 2));
+          var spinStart = null;
+          (function spin(time) {
+            if(spinStart === null) spinStart = time;
+            var t = Math.min(1, (time - spinStart) / 3200), e = 1 - Math.pow(1 - t, 3);
+            wheelAngle = from + (to - from) * e; drawWheel(wheelAngle, all);
+            if(t < 1) frame = requestAnimationFrame(spin); else { wheelAngle = ((to % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); finish(); }
+          })(performance.now());
+          return;
+        }
         function tick(time) {
           if(start === null) start = time;
           var progress = Math.min(1, (time - start) / 1400), step = Math.floor(18 * (1 - Math.pow(1 - progress, 2)));
@@ -431,6 +616,6 @@
       widgets.forEach(function(w) { w.el.hidden = sandbox; if(sandbox && w.suspend) w.suspend(); });
     } };
   }
-  root.SmartboardStudio = { init: init, splitNames: splitNames, makeGroups: makeGroups, remaining: remaining };
+  root.SmartboardStudio = { init: init, splitNames: splitNames, makeGroups: makeGroups, remaining: remaining, rollDice: rollDice, wheelIndex: wheelIndex, fold: fold, catalog: CATALOG, groups: GROUPS };
   if(typeof module !== 'undefined' && module.exports) module.exports = root.SmartboardStudio;
 })(typeof window !== 'undefined' ? window : globalThis);

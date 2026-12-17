@@ -81,6 +81,12 @@
     const hit = LESSON_KINDS.find(([re]) => re.test(key));
     return hit ? { key: hit[1], icon: hit[2] } : { key: 'gen', icon: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/>' };
   }
+  // Akıllı Tahta "Ders modu"nu dersin adı ve sınıfıyla açar (tahta ?ders=&sinif= parametrelerini okur).
+  function boardLink(lesson, className) {
+    const q = new URLSearchParams({ ders: String(lesson || 'Ders').slice(0, 80) });
+    if (className) q.set('sinif', String(className).slice(0, 40));
+    return '/ogretmen/beyaztahta.html?' + q.toString().replace(/&/g, '&amp;');
+  }
   function niceLessonName(name) {
     const text = String(name || '').trim();
     if (text.length > 3 && text === text.toLocaleUpperCase('tr') && /[A-ZÇĞİÖŞÜ]/.test(text)) {
@@ -159,6 +165,7 @@
         <div class="atl-name"><span class="atl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${kind.icon}</svg></span><b title="${D.esc(item.lesson)}">${D.esc(title)}</b></div>
         ${sub || item.activity ? `<p class="atl-act">${D.esc([sub, item.activity].filter(Boolean).join(' · '))}</p>` : ''}
         ${item.time ? `<time>${D.esc(item.time.replace(/\s*[-–]\s*/, ' – '))}</time>` : ''}
+        <a class="atl-board" href="${boardLink(title, className)}" target="_blank" rel="noopener" aria-label="${D.esc(title)} dersini Akıllı Tahtada aç">Tahtada aç</a>
       </li>`;
     }).join('');
     const etut = result.lessons.filter(item => /etüt/i.test(item.lesson)).length;
