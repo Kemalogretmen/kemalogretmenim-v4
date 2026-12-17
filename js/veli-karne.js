@@ -143,6 +143,38 @@
 
   function kpi(label, value, sub, extra = '') { return `<div class="vk-kpi"><span>${label}</span><strong>${value}</strong>${sub ? `<small>${sub}</small>` : ''}${extra}</div>`; }
 
+  /* ---------- Kişisel dönüt kartları ---------- */
+  const ICON = {
+    star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.6l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"/></svg>',
+    home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5v8.5a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg>',
+    target: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="1.6"/></svg>',
+    check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2L5.3 12l-1.4 1.4 5.6 5.6L20.1 8.4 18.7 7z"/></svg>'
+  };
+  function feedbackSection(F, teacher) {
+    if (!F) return '';
+    const st = F.student, pa = F.parent;
+    const sign = esc(teacher || 'Sınıf öğretmeni');
+    return `<section class="vk-section vk-feedback" aria-labelledby="vkFeedbackTitle"><h2 id="vkFeedbackTitle">Kişisel dönüt</h2>
+      <p class="vk-muted vk-feedback-lead">Sonuçlara göre öğrenciye ve veliye ayrı ayrı hazırlanan değerlendirme ve öneriler.</p>
+      <div class="vk-feedback-grid">
+        <article class="vk-fb vk-fb-student lv-edge-${F.level.key}">
+          <header><span class="vk-fb-icon">${ICON.star}</span><div><small>Öğrenciye</small><h3>${esc(st.greeting)}</h3></div></header>
+          ${st.paragraphs.map(t => `<p>${esc(t)}</p>`).join('')}
+          <div class="vk-fb-goal"><span>${ICON.target}</span><p><b>Hedefin:</b> ${esc(st.goal)}</p></div>
+          <p class="vk-fb-close">${esc(st.closing)}</p>
+          <footer>${sign}</footer>
+        </article>
+        <article class="vk-fb vk-fb-parent">
+          <header><span class="vk-fb-icon">${ICON.home}</span><div><small>Veliye</small><h3>${esc(pa.greeting)}</h3></div></header>
+          ${pa.paragraphs.map((t, i) => `<p>${i === 1 ? '<b>Yaklaşım:</b> ' : ''}${esc(t)}</p>`).join('')}
+          <h4>Önerilen çalışma düzeni</h4>
+          <ul class="vk-fb-plan">${pa.plan.map(t => `<li><span>${ICON.check}</span>${esc(t)}</li>`).join('')}</ul>
+          <p class="vk-fb-close">${esc(pa.closing)}</p>
+          <footer>Saygılarımla, ${sign}</footer>
+        </article>
+      </div></section>`;
+  }
+
   function render(result) {
     const d = result.data || {};
     const R = A().analyse(d);
@@ -201,11 +233,14 @@
     if (R.books) {
       parts.push(`<section class="vk-section"><h2>Kitap değerlendirmeleri</h2>${R.books.length ? `<ul class="vk-books">${R.books.map(b => `<li><span><b>${esc(b.name)}</b><small>${esc(fmtDate(b.date))}</small></span><div class="vk-bar"><i style="width:${Math.max(0, Math.min(100, b.percent || 0))}%"></i></div><strong>%${fmt1(b.percent)}</strong></li>`).join('')}</ul>` : '<p class="vk-muted">Henüz kitap değerlendirmesi yok.</p>'}</section>`);
     }
+    // 9) Kişisel dönüt (öğrenciye ve veliye)
+    if (exams && s.count) parts.push(feedbackSection(A().feedback(R, d.student_name), d.teacher_name));
     if (parts.length) parts.push(`<details class="vk-section vk-method"><summary>Bu rapor nasıl hazırlandı?</summary><ul>
       <li>Başarı yüzdesi, sınavdaki doğru cevapların toplam soruya oranıdır.</li>
       <li>Sınıf ortalaması ve sıra bilgisi yalnızca en az 5 öğrencinin katıldığı sınavlarda gösterilir; böylece tek tek öğrencilerin sonuçları anlaşılamaz.</li>
       <li>Eğilim, sınav sonuçlarına uydurulan doğrunun eğimidir: sınav başına ortalama puan değişimini gösterir.</li>
       <li>İstikrar, sonuçların standart sapmasına göre belirlenir (6 ve altı çok istikrarlı, 12'ye kadar istikrarlı).</li>
+      <li>Kişisel dönüt mesajları; ortalama, eğilim, ders bazında sonuçlar, cevap alışkanlıkları ve devam bilgilerine göre otomatik hazırlanır. Öğretmeninizin kendi görüşü ayrıca yukarıda yer alır.</li>
       <li>Rapor, öğretmeninizin ajandasındaki güncel verilerden her açılışta yeniden hesaplanır.</li></ul></details>`);
     $('vkSections').innerHTML = parts.join('') || '<p class="vk-muted vk-section">Öğretmeniniz henüz paylaşılacak bir bilgi seçmedi.</p>';
     show('vkReport');

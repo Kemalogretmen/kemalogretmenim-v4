@@ -178,8 +178,36 @@ button:disabled { opacity: .6; cursor: wait; }
 .vk-error a { color: var(--vk-accent); font-weight: 800; }
 .vk-footer { text-align: center; color: var(--vk-muted); font-size: 12px; padding: 16px; }
 
+/* Kişisel dönüt */
+.vk-feedback-lead { margin: -4px 0 14px; font-size: 14px; }
+.vk-feedback-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.vk-fb { position: relative; border-radius: 18px; padding: 20px 20px 16px; line-height: 1.62; font-size: 15px; border: 1px solid var(--vk-line); }
+.vk-fb-student { background: linear-gradient(180deg, #f3f4ff 0, #fff 70%); border-top: 5px solid var(--vk-accent); }
+.vk-fb-student.lv-edge-cok-iyi { border-top-color: #16a34a; } .vk-fb-student.lv-edge-iyi { border-top-color: #2563eb; }
+.vk-fb-student.lv-edge-orta { border-top-color: #d97706; } .vk-fb-student.lv-edge-gelistirilmeli { border-top-color: #ea580c; }
+.vk-fb-parent { background: linear-gradient(180deg, #effaf7 0, #fff 70%); border-top: 5px solid #0f8f7e; }
+.vk-fb header { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+.vk-fb header small { display: block; font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--vk-muted); }
+.vk-fb h3 { margin: 0; font-size: 19px; }
+.vk-fb-icon { flex: 0 0 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--vk-accent); color: #fff; }
+.vk-fb-parent .vk-fb-icon { background: #0f8f7e; }
+.vk-fb-icon svg { width: 22px; height: 22px; fill: currentColor; }
+.vk-fb p { margin: 0 0 10px; }
+.vk-fb p b { color: var(--vk-ink); }
+.vk-fb h4 { margin: 14px 0 8px; font-size: 14px; letter-spacing: .02em; color: #0b6f62; }
+.vk-fb-goal { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0; padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px dashed #b9c2f5; }
+.vk-fb-goal span { flex: 0 0 26px; color: var(--vk-accent); } .vk-fb-goal svg { width: 26px; height: 26px; fill: currentColor; }
+.vk-fb-goal p { margin: 0; }
+.vk-fb-plan { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 7px; }
+.vk-fb-plan li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; font-size: 14.5px; line-height: 1.5; }
+.vk-fb-plan li span { width: 22px; height: 22px; border-radius: 50%; background: #d7f3ed; color: #0b6f62; display: grid; place-items: center; margin-top: 1px; }
+.vk-fb-plan svg { width: 15px; height: 15px; fill: currentColor; }
+.vk-fb-close { font-weight: 800; }
+.vk-fb footer { margin-top: 6px; text-align: right; color: var(--vk-muted); font-weight: 700; font-style: italic; font-size: 14px; }
+
 @media (max-width: 720px) {
-  .vk-overview, .vk-subject-grid, .vk-split { grid-template-columns: 1fr; }
+  .vk-overview, .vk-subject-grid, .vk-split, .vk-feedback-grid { grid-template-columns: 1fr; }
+  .vk-fb { padding: 16px; }
   .vk-overview-gauge { max-width: 260px; margin: 0 auto; }
   .vk-radar-fig { max-width: 340px; margin: 0 auto; }
   .vk-table .hide-s { display: none; }
@@ -198,6 +226,10 @@ button:disabled { opacity: .6; cursor: wait; }
   .vk-section, .vk-card, .vk-kpi { box-shadow: none; }
   .vk-exam:not([open]) > :not(summary) { display: block; }
   .vk-method { display: none; }
+  .vk-feedback { break-inside: auto; }
+  .vk-fb { break-inside: avoid; background: #fff !important; }
+  .vk-fb { font-size: 12.5px; line-height: 1.45; padding: 12px 14px; } .vk-fb p { margin-bottom: 6px; } .vk-fb-plan li { font-size: 12px; } .vk-fb-plan { gap: 4px; } .vk-feedback-grid { display: block; } .vk-fb + .vk-fb { margin-top: 10px; } .vk-fb header { margin-bottom: 6px; }
+  .vk-feedback-grid { grid-template-columns: 1fr; }
 }
 html[data-theme="dark"] { --vk-ink: #e8edf4; --vk-muted: #a6b2c3; --vk-line: #2b3646; --vk-soft: #1f2a44; --vk-me: #338ced; --vk-avg: #8f99a8; --vk-good: #4ade80; --vk-bad: #fb923c; --vk-surface: #172130; color-scheme: dark; }
 html[data-theme="dark"] body { background: #0f1621; }
@@ -211,3 +243,9 @@ html[data-theme="dark"] .vk-bar { background: #2a3647; }
 html[data-theme="dark"] .vk-chart .c-grid, html[data-theme="dark"] .vk-radar .r-grid { stroke: #2b3646; }
 html[data-theme="dark"] .lv-cok-iyi { background: #13301f; color: #86efac; } html[data-theme="dark"] .lv-iyi { background: #172a45; color: #93c5fd; }
 html[data-theme="dark"] .lv-orta { background: #33280c; color: #fcd34d; } html[data-theme="dark"] .lv-gelistirilmeli { background: #3a1c10; color: #fdba74; }
+html[data-theme="dark"] .vk-fb-student { background: linear-gradient(180deg, #1d2547 0, var(--vk-surface) 70%); }
+html[data-theme="dark"] .vk-fb-parent { background: linear-gradient(180deg, #12302c 0, var(--vk-surface) 70%); }
+html[data-theme="dark"] .vk-fb-goal { background: #0f1621; border-color: #3b4a8a; }
+html[data-theme="dark"] .vk-fb-goal span { color: #a5b4fc; }
+html[data-theme="dark"] .vk-fb h4 { color: #5eead4; }
+html[data-theme="dark"] .vk-fb-plan li span { background: #134e48; color: #99f6e4; }
