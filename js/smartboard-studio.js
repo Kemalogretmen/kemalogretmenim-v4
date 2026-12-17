@@ -281,72 +281,76 @@
       if(type === 'race') raceWidget(w);
       position(w); save();
     }
+    // Ses efektleri (zar, para, çark) için tahtanın ortak ayarı.
+    var SOUND_KEY = 'kemal_smartboard_sound_v1';
+    function soundOn() { try { return localStorage.getItem(SOUND_KEY) !== '0'; } catch(error) { return true; } }
+    function setSound(on) { try { localStorage.setItem(SOUND_KEY, on ? '1' : '0'); } catch(error) {} document.querySelectorAll('[data-sb-sound]').forEach(function(x) { x.checked = !!on; }); if(root.ChanceAudio) root.ChanceAudio.setEnabled(!!on); }
+    function soundToggle() { return '<label class="sb-check sb-sound-toggle"><input type="checkbox" data-sb-sound' + (soundOn() ? ' checked' : '') + '> Ses efektleri</label>'; }
+    function bindSound(b) { var x = b.querySelector('[data-sb-sound]'); if(x) x.addEventListener('change', function() { setSound(x.checked); }); }
+    var sfx = (function() {
+      var ctx = null;
+      function ac() { if(!soundOn()) return null; var A = root.AudioContext || root.webkitAudioContext; if(!A) return null; if(!ctx) { try { ctx = new A(); } catch(error) { return null; } } if(ctx.state === 'suspended') ctx.resume(); return ctx; }
+      function tone(freq, dur, type, gain, when) {
+        var c = ac(); if(!c) return; var t = c.currentTime + (when || 0), o = c.createOscillator(), g = c.createGain();
+        o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain || 0.2, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+      }
+      return {
+        unlock: function() { ac(); },
+        // Çark ibresinin dilim çivisine çarpması: kısa, kuru bir tık.
+        tick: function(speed) { var c = ac(); if(!c) return; var t = c.currentTime, len = Math.floor(c.sampleRate * 0.018), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+          for(var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.18));
+          var src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 2400 + 900 * (speed || 0); f.Q.value = 2.5; g.gain.value = 0.55;
+          src.connect(f); f.connect(g); g.connect(c.destination); src.start(t); },
+        win: function() { tone(784, 0.35, 'triangle', 0.18); tone(988, 0.35, 'triangle', 0.16, 0.1); tone(1319, 0.6, 'triangle', 0.16, 0.2); },
+        pop: function() { tone(660, 0.12, 'sine', 0.12); }
+      };
+    })();
     function diceWidget(w) {
       var b = w.body, s = w.state; w.el.classList.add('sb-dice-widget');
-      s.count = Math.max(1, Math.min(3, Number(s.count) || 1));
+      s.count = s.count === 'coin' ? 'coin' : Math.max(1, Math.min(3, Number(s.count) || 1));
       b.innerHTML = '<div class="sb-dice-modes" role="group" aria-label="Zar sayısı">' + [1, 2, 3].map(function(n) { return '<button type="button" data-dice-count="' + n + '">' + n + ' zar</button>'; }).join('') + '<button type="button" data-dice-count="coin">Yazı-tura</button></div>' +
-        '<div class="sb-dice-tray" aria-hidden="true"></div><output class="sb-result" aria-live="polite">Atmak için düğmeye bas</output>' +
-        '<button type="button" class="sb-command sb-roll">' + icon('dice-5') + '<span>At</span></button>';
-      var tray = b.querySelector('.sb-dice-tray'), out = b.querySelector('output'), button = b.querySelector('.sb-roll'), timer = null;
+        '<div class="sb-dice-tray" title="Atmak için dokun"><div class="sb-dice-fallback" aria-hidden="true"></div></div><output class="sb-result" aria-live="polite">Atmak için düğmeye bas</output>' +
+        '<button type="button" class="sb-command sb-roll">' + icon('dice-5') + '<span>At</span></button>' + soundToggle();
+      var tray = b.querySelector('.sb-dice-tray'), simple = tray.firstChild, out = b.querySelector('output'), button = b.querySelector('.sb-roll'), scene = null, closed = false;
+      bindSound(b);
       var PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-      // Opposite faces add up to 7, as on a real die. Each value lists the cube turn that brings it to the front.
-      var FACES = [[1, 'front'], [6, 'back'], [3, 'right'], [4, 'left'], [2, 'top'], [5, 'bottom']];
-      var FRONT = { 1: [0, 0], 6: [0, 180], 3: [0, -90], 4: [0, 90], 2: [-90, 0], 5: [90, 0] };
-      var TILT = 'rotateX(-16deg) rotateY(18deg) ';
-      function pips(v) { var html = ''; for(var i = 0; i < 9; i++) html += '<i' + (PIPS[v].indexOf(i) >= 0 ? ' class="on"' : '') + '></i>'; return html; }
-      function cube(v, z) { var f = FRONT[v]; return TILT + 'rotateZ(' + (z || 0) + 'deg) rotateX(' + f[0] + 'deg) rotateY(' + f[1] + 'deg)'; }
-      function die(v, k) {
-        var z = [-9, 7, -4][k || 0];
-        return '<span class="sb-die3d"><span class="sb-die-shadow"></span><span class="sb-die-cube" style="transform:' + cube(v, z) + '">' +
-          FACES.map(function(f) { return '<span class="sb-die-face is-' + f[1] + (f[0] === 1 ? ' is-one' : '') + '">' + pips(f[0]) + '</span>'; }).join('') + '</span></span>';
+      function die(v) { var html = '<span class="sb-die">'; for(var i = 0; i < 9; i++) html += '<i' + (PIPS[v].indexOf(i) >= 0 ? ' class="on"' : '') + '></i>'; return html + '</span>'; }
+      function coin(v) { return '<span class="sb-coin' + (v ? ' is-heads' : '') + '">' + (v ? 'YAZI' : 'TURA') + '</span>'; }
+      function sync() { b.querySelectorAll('[data-dice-count]').forEach(function(x) { x.setAttribute('aria-pressed', String(String(s.count) === x.dataset.diceCount)); }); }
+      function initial() { return s.count === 'coin' ? [1] : Array.from({ length: s.count }, function(_, i) { return [6, 3, 5][i]; }); }
+      function show(values) { simple.innerHTML = s.count === 'coin' ? coin(values[0]) : values.map(die).join(''); }
+      function busy(on) { button.disabled = on; b.querySelectorAll('[data-dice-count]').forEach(function(x) { x.disabled = on; }); tray.setAttribute('aria-busy', String(on)); }
+      function report(values) { out.textContent = s.count === 'coin' ? (values[0] ? 'Yazı geldi' : 'Tura geldi') : values.length > 1 ? values.join(' + ') + ' = ' + values.reduce(function(a, v) { return a + v; }, 0) : values[0] + ' geldi'; }
+      function remount() {
+        if(scene) { scene.dispose(); scene = null; }
+        if(closed || !root.SmartboardChance) return;
+        scene = root.SmartboardChance.mount(tray, s.count === 'coin' ? 'coin' : 'dice', { sound: soundOn, onLost: function() { tray.classList.remove('has-3d'); } });
+        tray.classList.toggle('has-3d', !!scene);
+        if(scene && s.count !== 'coin') scene.setCount(s.count);
       }
-      function coin(v) { return '<span class="sb-coin3d"><span class="sb-die-shadow"></span><span class="sb-coin-body" style="transform:rotateX(' + (v ? 0 : 180) + 'deg)"><span class="sb-coin sb-coin-face is-heads">YAZI</span><span class="sb-coin sb-coin-face is-tails">TURA</span></span></span>'; }
-      function sync() { b.querySelectorAll('[data-dice-count]').forEach(function(x) { x.setAttribute('aria-pressed', String(String(s.count) === x.dataset.diceCount || (s.count === 'coin' && x.dataset.diceCount === 'coin'))); }); }
-      function show(values) { tray.innerHTML = s.count === 'coin' ? coin(values[0]) : values.map(function(v, k) { return die(v, k); }).join(''); }
-      function rnd(a, c) { return a + Math.random() * (c - a); }
-      var running = [];
-      function stopAll() { running.forEach(function(a) { try { a.cancel(); } catch (e) {} }); running = []; }
-      function play(el, frames, opts) { if(!el || !el.animate) return null; var a = el.animate(frames, Object.assign({ fill: 'forwards' }, opts)); running.push(a); return a; }
-      b.querySelectorAll('[data-dice-count]').forEach(function(x) { x.addEventListener('click', function() { stopAll(); s.count = x.dataset.diceCount === 'coin' ? 'coin' : Number(x.dataset.diceCount); sync(); show(s.count === 'coin' ? [1] : Array.from({ length: s.count }, function(_, i) { return [6, 3, 5][i]; })); out.textContent = 'Atmak için düğmeye bas'; button.disabled = false; save(); }); });
-      button.addEventListener('click', function() {
-        stopAll(); var reduce = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        var values = s.count === 'coin' ? [Math.random() < 0.5 ? 1 : 0] : rollDice(s.count);
-        function done() {
-          button.disabled = false;
-          out.textContent = s.count === 'coin' ? (values[0] ? 'Yazı geldi' : 'Tura geldi') : values.length > 1 ? values.join(' + ') + ' = ' + values.reduce(function(a, v) { return a + v; }, 0) : values[0] + ' geldi';
+      function roll() {
+        if(button.disabled) return;
+        if(scene && !scene.lost()) {
+          busy(true); out.textContent = s.count === 'coin' ? 'Para havada…' : 'Zar yuvarlanıyor…';
+          var p = s.count === 'coin' ? scene.flip().then(function(r) { return [r === 'yazi' ? 1 : 0]; }) : scene.roll(s.count);
+          p.then(function(values) { if(closed) return; busy(false); show(values); report(values); });
+          return;
         }
-        show(values);
-        if(reduce || !tray.animate) { done(); return; }
-        button.disabled = true; out.textContent = s.count === 'coin' ? 'Para havada…' : 'Zar yuvarlanıyor…';
-        var last = null;
-        if(s.count === 'coin') {
-          var wrap = tray.querySelector('.sb-coin3d'), body = tray.querySelector('.sb-coin-body'), shadow = tray.querySelector('.sb-die-shadow'), turns = 6 + Math.floor(Math.random() * 3), end = turns * 360 + (values[0] ? 0 : 180), dur = 1500;
-          play(body, [{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(' + end + 'deg)' }], { duration: dur, easing: 'cubic-bezier(.2,.6,.3,1)' });
-          last = play(wrap, [{ transform: 'translateY(0)', offset: 0 }, { transform: 'translateY(-62px) scale(.8)', offset: .42, easing: 'ease-in' }, { transform: 'translateY(0)', offset: .8, easing: 'ease-out' }, { transform: 'translateY(-10px)', offset: .9, easing: 'ease-in' }, { transform: 'translateY(0)', offset: 1 }], { duration: dur });
-          play(shadow, [{ transform: 'scale(1)', opacity: .5 }, { transform: 'scale(.45)', opacity: .15, offset: .42 }, { transform: 'scale(1)', opacity: .5, offset: .8 }, { transform: 'scale(1)', opacity: .5 }], { duration: dur });
-        } else {
-          tray.querySelectorAll('.sb-die3d').forEach(function(el, k) {
-            var cubeEl = el.querySelector('.sb-die-cube'), shadow = el.querySelector('.sb-die-shadow'), v = values[k], f = FRONT[v], z = [-9, 7, -4][k];
-            var dur = 1250 + k * 140 + Math.random() * 200, from = -150 - Math.random() * 60, lift = rnd(50, 80);
-            var sx = (2 + Math.floor(Math.random() * 2)) * 360, sy = (1 + Math.floor(Math.random() * 2)) * 360 * (Math.random() < 0.5 ? -1 : 1);
-            var finalT = cube(v, z), startT = TILT + 'rotateZ(' + Math.round(rnd(-60, 60)) + 'deg) rotateX(' + (f[0] - sx) + 'deg) rotateY(' + (f[1] - sy) + 'deg)';
-            var midT = TILT + 'rotateZ(' + Math.round(z + rnd(-20, 20)) + 'deg) rotateX(' + (f[0] - 120) + 'deg) rotateY(' + (f[1] + (sy > 0 ? -60 : 60)) + 'deg)';
-            play(cubeEl, [{ transform: startT }, { transform: midT, offset: .55 }, { transform: TILT + 'rotateZ(' + (z + 6) + 'deg) rotateX(' + (f[0] - 14) + 'deg) rotateY(' + f[1] + 'deg)', offset: .86 }, { transform: finalT }], { duration: dur, easing: 'cubic-bezier(.25,.7,.35,1)' });
-            var a = play(el, [
-              { transform: 'translate(' + from + 'px,' + (-lift) + 'px)', offset: 0, easing: 'ease-in' },
-              { transform: 'translate(' + (from * 0.45) + 'px,0)', offset: .3, easing: 'ease-out' },
-              { transform: 'translate(' + (from * 0.2) + 'px,' + (-lift * 0.45) + 'px)', offset: .5, easing: 'ease-in' },
-              { transform: 'translate(' + (from * 0.06) + 'px,0)', offset: .7, easing: 'ease-out' },
-              { transform: 'translate(' + (from * 0.02) + 'px,' + (-lift * 0.12) + 'px)', offset: .82, easing: 'ease-in' },
-              { transform: 'translate(0,0)', offset: .92 }, { transform: 'translate(0,0)', offset: 1 }], { duration: dur });
-            play(shadow, [{ transform: 'scale(.5)', opacity: .12 }, { transform: 'scale(1)', opacity: .45, offset: .3 }, { transform: 'scale(.75)', opacity: .25, offset: .5 }, { transform: 'scale(1)', opacity: .45, offset: .7 }, { transform: 'scale(1)', opacity: .45 }], { duration: dur });
-            if(!last || dur > last.effect.getTiming().duration) last = a;
-          });
-        }
-        if(last) last.finished.then(done, function() {}); else done();
-      });
-      sync(); show(s.count === 'coin' ? [1] : Array.from({ length: s.count }, function(_, i) { return [6, 3, 5][i]; }));
-      w.dispose = function() { clearInterval(timer); stopAll(); };
+        // 3B yoksa (eski cihaz, WebGL kapalı): kısa sallama ve sonuç.
+        var values = s.count === 'coin' ? [Math.random() < 0.5 ? 1 : 0] : rollDice(s.count); busy(true); tray.classList.add('is-rolling');
+        setTimeout(function() { if(closed) return; tray.classList.remove('is-rolling'); show(values); report(values); busy(false); }, 600);
+      }
+      b.querySelectorAll('[data-dice-count]').forEach(function(x) { x.addEventListener('click', function() {
+        s.count = x.dataset.diceCount === 'coin' ? 'coin' : Number(x.dataset.diceCount); var changedKind = !scene || (scene.kind === 'coin') !== (s.count === 'coin');
+        sync(); show(initial()); out.textContent = 'Atmak için düğmeye bas'; save();
+        if(changedKind) remount(); else if(scene) scene.setCount(s.count);
+      }); });
+      button.addEventListener('click', roll);
+      tray.addEventListener('click', roll);
+      sync(); show(initial());
+      if(root.SmartboardChance) root.SmartboardChance.load().then(function(ok) { if(ok && !closed) remount(); });
+      w.dispose = function() { closed = true; if(scene) scene.dispose(); scene = null; };
     }
     function raceWidget(w) {
       var b = w.body, s = w.state; w.el.classList.add('sb-race-widget');
@@ -387,7 +391,7 @@
           var input = team.querySelector('input'), output = team.querySelector('output'); input.value = s.names[i]; output.value = score;
           input.addEventListener('input', function() { s.names[i] = input.value; save(); });
           ['less', 'more'].forEach(function(action) { team.querySelector('[data-sb-action="' + action + '"]').addEventListener('click', function() {
-            s.scores[i] = Math.max(0, Math.min(9999, s.scores[i] + (action === 'more' ? 1 : -1))); output.value = s.scores[i]; save();
+            s.scores[i] = Math.max(0, Math.min(9999, s.scores[i] + (action === 'more' ? 1 : -1))); output.value = s.scores[i]; save(); if(action === 'more') sfx.pop();
           }); });
           var remove = team.querySelector('[data-sb-action="remove-team"]'); remove.disabled = s.scores.length === 1;
           remove.addEventListener('click', function() {
@@ -454,6 +458,7 @@
       var out = b.querySelector('output'), roll = b.querySelector('.sb-picker-roll'), avatar = b.querySelector('.sb-picker-avatar');
       var count = b.querySelector('.sb-picker-count'), command = b.querySelector('.sb-pick-command'), repeat = b.querySelector('[data-sb-norepeat]');
       var wheelToggle = b.querySelector('[data-sb-wheel]'), wheel = b.querySelector('.sb-wheel'), wheelAngle = 0;
+      if(!groupMode) { command.insertAdjacentHTML('afterend', soundToggle()); bindSound(b); }
       if(!groupMode) {
         // Büyük çark: pencere tahtanın ortasında genişler; kenarından da boyutlandırılabilir.
         var bigBtn = document.createElement('span'); bigBtn.innerHTML = iconButton('maximize-2', 'Çarkı büyüt', 'wheel-big'); bigBtn = bigBtn.firstChild;
@@ -516,7 +521,7 @@
         cancel(); if(!pool.length || !repeat.checked) pool = shuffled(students);
         var winner = pool[pool.length - 1], start = null, last = -1;
         function finish() {
-          frame = null; pool.pop(); cancel(); out.textContent = winner.name;
+          frame = null; pool.pop(); cancel(); out.textContent = winner.name; sfx.win();
           avatar.textContent = winner.name.split(/\s+/).slice(0, 2).map(function(n) { return n.charAt(0); }).join('').toLocaleUpperCase('tr-TR');
           w.el.classList.add('has-winner'); updateCount();
           command.querySelector('span:last-child').textContent = 'Sıradaki öğrenciyi seç';
@@ -528,11 +533,12 @@
           // Kazananın dilim ortası ibrenin altına gelecek şekilde hedef açı; en az 4 tam tur.
           var target = -(idx * slice + slice / 2), from = wheelAngle, turns = Math.PI * 2 * 4;
           var to = target - Math.PI * 2 * Math.ceil((turns + target - from) / (Math.PI * 2));
-          var spinStart = null;
+          var spinStart = null, peg = Math.floor(from / slice); sfx.unlock();
           (function spin(time) {
             if(spinStart === null) spinStart = time;
             var t = Math.min(1, (time - spinStart) / 3200), e = 1 - Math.pow(1 - t, 3);
             wheelAngle = from + (to - from) * e; drawWheel(wheelAngle, all);
+            var nextPeg = Math.floor(wheelAngle / slice); if(nextPeg !== peg) { peg = nextPeg; sfx.tick(1 - t); }
             if(t < 1) frame = requestAnimationFrame(spin); else { wheelAngle = ((to % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); finish(); }
           })(performance.now());
           return;
@@ -540,7 +546,7 @@
         function tick(time) {
           if(start === null) start = time;
           var progress = Math.min(1, (time - start) / 1400), step = Math.floor(18 * (1 - Math.pow(1 - progress, 2)));
-          if(step !== last) { roll.textContent = students[step % students.length].name; last = step; }
+          if(step !== last) { roll.textContent = students[step % students.length].name; last = step; sfx.tick(1 - progress); }
           if(progress === 1) finish(); else frame = requestAnimationFrame(tick);
         }
         frame = requestAnimationFrame(tick);
