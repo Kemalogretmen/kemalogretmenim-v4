@@ -1,0 +1,8 @@
+.veli-qr-davet { margin: 0 0 16px; padding: 16px 18px; border-radius: 16px; background: #f3efff; border: 1px solid #ddd1ff; color: #2a1d5c; }
+.veli-qr-davet h2 { margin: 0 0 6px; font-size: 19px; }
+.veli-qr-davet p { margin: 4px 0; }
+.veli-qr-actions, .veli-qr-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+.veli-qr-davet a, .veli-qr-davet button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 12px; font-weight: 800; text-decoration: none; border: 1px solid #cbbcf7; background: #fff; color: #4b2bb3; cursor: pointer; font: inherit; }
+.veli-qr-davet .primary { background: #6c3ded; color: #fff; border-color: #6c3ded; }
+.veli-qr-form select { min-height: 44px; border-radius: 10px; border: 1px solid #cbbcf7; padding: 0 10px; font: inherit; margin-left: 6px; }
+.veli-qr-status { font-weight: 700; color: #a33a3a; }

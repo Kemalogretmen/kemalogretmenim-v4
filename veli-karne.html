@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/js/site-theme.js?v=20261217" data-site-theme-bootstrap></script>
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <title>Öğrenci Karnesi | Kemal Öğretmenim</title>
+  <meta name="description" content="Öğretmenin veliyle özel olarak paylaştığı öğrenci karnesi.">
+  <link rel="icon" href="/gorseller/uygulama/icon-192.png">
+  <link rel="stylesheet" href="/css/site-theme.css?v=20261030-glass">
+  <link rel="stylesheet" href="/css/theme-control.css?v=20261217">
+  <link rel="stylesheet" href="/css/veli-karne.css?v=20261217">
+  <script src="/js/vendor/supabase-2.118.0.min.js" defer></script>
+  <script src="/js/site-data.js" defer></script>
+  <script src="/js/veli-karne.js?v=20261217" defer></script>
+</head>
+<body>
+  <header class="vk-top">
+    <a class="vk-brand" href="/" rel="noopener"><img src="/gorseller/uygulama/icon-192.png" alt="" width="36" height="36"><span><b>Kemal Öğretmenim</b><small>Veli karne bağlantısı</small></span></a>
+  </header>
+  <main class="vk-main">
+    <section id="vkPin" class="vk-card vk-pin" hidden>
+      <h1>Öğrenci karnesi</h1>
+      <p>Bu karne öğretmeniniz tarafından yalnızca sizinle paylaşıldı. Açmak için size verilen <b>4 haneli PIN</b> kodunu girin.</p>
+      <form id="vkPinForm" autocomplete="off">
+        <label for="vkPinInput">PIN</label>
+        <input id="vkPinInput" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="one-time-code" aria-describedby="vkPinStatus" required>
+        <button type="submit">Karneyi aç</button>
+        <p id="vkPinStatus" role="status" aria-live="polite"></p>
+      </form>
+      <details class="vk-kvkk"><summary>Kişisel verilerin korunması</summary>
+        <p>Bu sayfada yalnızca öğretmeninizin paylaşmaya izin verdiği akademik bilgiler (sınav sonuçları, devam özeti, kitap değerlendirmeleri ve öğretmen görüşü) gösterilir. Sağlık, aile ve iletişim bilgileri paylaşılmaz. Bağlantı size özeldir; lütfen başkalarıyla paylaşmayın. Öğretmeniniz bağlantıyı istediği an iptal edebilir ve açılma kayıtlarını görebilir. Güvenlik için 5 hatalı PIN denemesinden sonra bağlantı kilitlenir.</p>
+      </details>
+    </section>
+
+    <section id="vkReport" class="vk-report" hidden>
+      <header class="vk-card vk-hero">
+        <div><span class="vk-kicker">Öğretmen onaylı karne</span><h1 id="vkStudent"></h1><p id="vkSub"></p></div>
+        <div class="vk-tools"><button type="button" id="vkPrint">Yazdır / PDF</button><button type="button" id="vkLogout" class="ghost">Kapat</button></div>
+      </header>
+      <div id="vkSections"></div>
+      <p class="vk-foot" id="vkExpiry"></p>
+    </section>
+
+    <section id="vkError" class="vk-card vk-error" hidden>
+      <h1>Karne açılamadı</h1>
+      <p id="vkErrorText"></p>
+      <a href="/">Ana sayfaya dön</a>
+    </section>
+  </main>
+  <footer class="vk-footer">Kemal Öğretmenim · kemalogretmenim.com.tr</footer>
+</body>
+</html>

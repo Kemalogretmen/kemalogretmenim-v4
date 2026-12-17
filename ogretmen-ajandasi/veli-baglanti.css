@@ -1,0 +1,54 @@
+/* Ajanda: veli QR ve özel bağlantı penceresi */
+.vb-dialog { width: min(1080px, 96vw); max-height: 92vh; overflow: auto; border: 0; border-radius: 18px; padding: 20px; }
+.vb-dialog::backdrop { background: rgba(15, 23, 42, .45); }
+.vb-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.vb-head h3 { margin: 0; font-size: 20px; }
+.vb-head p { margin: 4px 0 0; color: #5b6575; font-size: 13px; max-width: 760px; }
+.vb-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 14px; margin-top: 14px; }
+.vb-panel { border: 1px solid #e3e8ef; border-radius: 14px; padding: 14px; background: #fbfcfe; }
+.vb-panel h4 { margin: 0 0 8px; font-size: 15px; }
+.vb-panel h4:not(:first-child) { margin-top: 14px; }
+.vb-option { display: flex; gap: 10px; padding: 10px; border: 1px solid #e3e8ef; border-radius: 12px; margin-bottom: 8px; background: #fff; cursor: pointer; }
+.vb-option:has(input:checked) { border-color: #1f6f8b; box-shadow: inset 3px 0 0 #1f6f8b; }
+.vb-option span { display: grid; gap: 3px; }
+.vb-option small { color: #5b6575; }
+.vb-fields { display: grid; gap: 6px; }
+.vb-fields label, .vb-students label, .vb-all { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.vb-students { max-height: 260px; overflow: auto; display: grid; gap: 6px; margin: 8px 0 12px; padding: 8px; border: 1px solid #eef1f5; border-radius: 10px; background: #fff; }
+.vb-all span { margin-left: auto; color: #6b7686; font-size: 12px; font-weight: 700; }
+.vb-note { color: #6b7686; font-size: 12.5px; margin: 8px 0 0; }
+.vb-status { min-height: 20px; margin: 8px 0 0; font-weight: 700; color: #1f6f8b; }
+.vb-created, .vb-existing { margin-top: 16px; }
+.vb-created-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.vb-created-head h4 { margin: 0; font-size: 16px; }
+.vb-created-head span { color: #a35a12; font-size: 13px; font-weight: 700; }
+.vb-created-head button { margin-left: auto; }
+.vb-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+.vb-card { display: flex; gap: 12px; border: 1px dashed #9aa6b5; border-radius: 12px; padding: 12px; background: #fff; }
+.vb-qr svg { width: 128px; height: 128px; display: block; }
+.vb-info h4 { margin: 2px 0; font-size: 16px; }
+.vb-info p { margin: 3px 0; font-size: 13px; }
+.vb-kicker { font-size: 11px; font-weight: 800; color: #1f6f8b; text-transform: uppercase; letter-spacing: .04em; }
+.vb-pin { font-size: 18px; letter-spacing: 3px; }
+.vb-small { color: #5b6575; font-size: 12px !important; }
+.vb-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.vb-actions .ghost-btn { padding: 6px 10px; font-size: 12px; min-height: 32px; }
+.vb-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.vb-table th, .vb-table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #eef1f5; }
+.vb-table th { color: #6b7686; font-size: 12px; }
+.vb-pill { padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; background: #eef2f6; }
+.vb-pill.ok { background: #e6f4ef; color: #17694f; }
+.vb-pill.warn { background: #fff3dc; color: #8a5a12; }
+.vb-pill.off { color: #7a8494; }
+.vb-table .danger { color: #a33a3a; }
+@media (max-width: 760px) {
+  .vb-grid { grid-template-columns: 1fr; }
+  .vb-cards { grid-template-columns: 1fr; }
+  .vb-table thead { display: none; }
+  .vb-table tr { display: grid; grid-template-columns: 1fr auto; padding: 8px 0; border-bottom: 1px solid #eef1f5; }
+  .vb-table td { border: 0; padding: 2px 0; }
+}
+html[data-theme="dark"] .vb-dialog, html[data-theme="dark"] .vb-option, html[data-theme="dark"] .vb-students, html[data-theme="dark"] .vb-card { background: #17202c; color: #e6ebf2; border-color: #2a3646; }
+html[data-theme="dark"] .vb-panel { background: #1c2736; border-color: #2a3646; }
+.vb-dialog input[type=checkbox], .vb-dialog input[type=radio] { width: 18px; height: 18px; min-width: 18px; min-height: 0; flex: none; margin: 2px 0 0; padding: 0; box-shadow: none; }
+.vb-dialog .vb-fields label, .vb-dialog .vb-students label { align-items: flex-start; line-height: 1.35; }

@@ -1,0 +1,78 @@
+:root { --vk-ink: #1d1b3a; --vk-muted: #5f6577; --vk-line: #e6e3f2; --vk-accent: #6c3ded; --vk-soft: #f3efff; color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Nunito, "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--vk-ink); background: linear-gradient(180deg, #f6f2ff 0, #fbfaff 320px, #fff 100%); min-height: 100vh; display: flex; flex-direction: column; }
+[hidden] { display: none !important; }
+.vk-top { padding: 14px 18px; }
+.vk-brand { display: inline-flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+.vk-brand img { border-radius: 10px; }
+.vk-brand span { display: grid; line-height: 1.1; }
+.vk-brand small { color: var(--vk-muted); font-weight: 700; font-size: 12px; }
+.vk-main { width: min(760px, 100% - 24px); margin: 8px auto 32px; flex: 1; }
+.vk-card { background: #fff; border: 1px solid var(--vk-line); border-radius: 20px; padding: 22px; box-shadow: 0 18px 40px -30px rgba(60, 30, 140, .45); }
+.vk-pin { max-width: 440px; margin: 6vh auto 0; text-align: center; }
+.vk-pin h1, .vk-error h1 { margin: 0 0 8px; font-size: 26px; }
+.vk-pin p { color: var(--vk-muted); line-height: 1.5; }
+#vkPinForm { display: grid; gap: 10px; margin-top: 16px; }
+#vkPinForm label { font-weight: 800; }
+#vkPinInput { font: 800 32px/1 inherit; letter-spacing: 14px; text-align: center; padding: 12px; border: 2px solid var(--vk-line); border-radius: 14px; width: 100%; }
+#vkPinInput:focus { outline: none; border-color: var(--vk-accent); box-shadow: 0 0 0 4px #e5dcff; }
+button { font: 800 16px/1 inherit; border: 0; border-radius: 12px; padding: 14px 18px; min-height: 48px; background: var(--vk-accent); color: #fff; cursor: pointer; }
+button.ghost { background: var(--vk-soft); color: var(--vk-accent); }
+button:disabled { opacity: .6; cursor: wait; }
+#vkPinStatus { min-height: 22px; margin: 0; color: #a33a3a; font-weight: 700; }
+.vk-kvkk { text-align: left; margin-top: 16px; font-size: 13px; color: var(--vk-muted); }
+.vk-kvkk summary { cursor: pointer; font-weight: 800; }
+.vk-hero { display: flex; justify-content: space-between; gap: 16px; align-items: center; flex-wrap: wrap; background: linear-gradient(135deg, #2a1670, #6c3ded 60%, #4cc9f0); color: #fff; border: 0; }
+.vk-hero h1 { margin: 4px 0; font-size: clamp(24px, 5vw, 34px); }
+.vk-hero p { margin: 0; opacity: .9; font-weight: 700; }
+.vk-kicker { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+.vk-tools { display: flex; gap: 8px; }
+.vk-tools button { background: rgba(255, 255, 255, .18); color: #fff; min-height: 42px; padding: 10px 14px; }
+.vk-section { background: #fff; border: 1px solid var(--vk-line); border-radius: 18px; padding: 18px; margin-top: 14px; }
+.vk-section h2 { margin: 0 0 12px; font-size: 19px; }
+.vk-comment p { margin: 0; font-size: 16px; line-height: 1.7; }
+.vk-chart { width: 100%; height: auto; display: block; }
+.vk-legend { display: flex; gap: 12px; align-items: center; font-size: 12px; color: var(--vk-muted); margin: 2px 0 12px; }
+.vk-legend span { display: inline-block; width: 18px; height: 3px; margin-right: 4px; vertical-align: middle; }
+.vk-legend .me { background: var(--vk-accent); }
+.vk-legend .avg { background: repeating-linear-gradient(90deg, #b9c2cf 0 5px, transparent 5px 8px); }
+.vk-exam { border: 1px solid var(--vk-line); border-radius: 14px; padding: 14px; margin-top: 10px; break-inside: avoid; }
+.vk-exam header { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.vk-exam h3 { margin: 0; font-size: 16px; }
+.vk-exam header p { margin: 2px 0 0; color: var(--vk-muted); font-size: 13px; font-weight: 700; }
+.vk-exam header strong { font-size: 24px; color: var(--vk-accent); }
+.vk-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.vk-meta span { background: var(--vk-soft); color: #4a3a8a; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 800; }
+.vk-subjects { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; }
+.vk-subjects li { display: grid; grid-template-columns: minmax(90px, 30%) 1fr 56px; gap: 10px; align-items: center; font-size: 14px; }
+.vk-subjects b { text-align: right; }
+.vk-bar { height: 9px; background: #efedf6; border-radius: 6px; overflow: hidden; }
+.vk-bar i { display: block; height: 100%; background: linear-gradient(90deg, #8b5cf6, #6c3ded); border-radius: 6px; }
+.vk-big { font-size: 30px; font-weight: 900; margin: 0 0 10px; }
+.vk-big small { font-size: 13px; color: var(--vk-muted); font-weight: 700; }
+.vk-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.vk-chips span { padding: 6px 12px; border-radius: 999px; background: #eef2f6; font-weight: 800; font-size: 13px; }
+.vk-chips .c-present { background: #e6f4ef; color: #17694f; }
+.vk-chips .c-absent { background: #fdecec; color: #a33a3a; }
+.vk-chips .c-late { background: #fff3dc; color: #8a5a12; }
+.vk-books { list-style: none; margin: 0; padding: 0; }
+.vk-books li { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px dashed var(--vk-line); }
+.vk-books span { display: grid; }
+.vk-books small { color: var(--vk-muted); font-weight: 700; }
+.vk-muted { color: var(--vk-muted); }
+.vk-foot { text-align: center; color: var(--vk-muted); font-size: 13px; margin-top: 16px; }
+.vk-error { text-align: center; max-width: 480px; margin: 8vh auto 0; }
+.vk-error a { color: var(--vk-accent); font-weight: 800; }
+.vk-footer { text-align: center; color: var(--vk-muted); font-size: 12px; padding: 16px; }
+@media print {
+  body { background: #fff; }
+  .vk-tools, .vk-top, .vk-footer { display: none; }
+  .vk-hero { color: #000; background: #fff; border: 1px solid #ccc; }
+  .vk-section, .vk-card { box-shadow: none; }
+}
+html[data-theme="dark"] { --vk-ink: #ecebf7; --vk-muted: #b3b0c8; --vk-line: #34304d; --vk-soft: #2a2450; color-scheme: dark; }
+html[data-theme="dark"] body { background: #14121f; }
+html[data-theme="dark"] .vk-card:not(.vk-hero), html[data-theme="dark"] .vk-section, html[data-theme="dark"] .vk-exam { background: #1c1930; }
+html[data-theme="dark"] #vkPinInput { background: #14121f; color: var(--vk-ink); }
+html[data-theme="dark"] .vk-meta span { color: #d9d0ff; }
+html[data-theme="dark"] .vk-bar { background: #2d2948; }
