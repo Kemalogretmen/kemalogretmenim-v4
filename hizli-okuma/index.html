@@ -1702,6 +1702,11 @@
 
     handleSharedMetinLink().then(function() {
       prefillReaderFromAccount({ autoGrade: true });
+      // Ana sayfadaki sınıf seçimiyle gelen ziyaretçi doğrudan o sınıfın metinlerini görür.
+      const requestedGrade = parseInt(urlParams.get('sinif'), 10);
+      if (!sharedMetinId && !seciliSinif && requestedGrade >= 1 && requestedGrade <= 8) {
+        sinifSec(requestedGrade);
+      }
     });
     const readingCitySelect = document.getElementById('kullanici_il');
     if (readingCitySelect) {

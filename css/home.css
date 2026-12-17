@@ -374,3 +374,54 @@ html[data-theme="dark"] .home-platform .home-resource .home-resource-art.home-su
 html[data-theme="dark"] .home-platform .home-resource .home-resource-art.home-subject-okuma-anlama{background:#322b46;color:#c9b4f0}
 html[data-theme="dark"] .home-platform .home-resource .home-resource-art.home-subject-deneme{background:#2b2948;color:#b9b5f2}
 html[data-theme="dark"] .home-platform .home-resource .home-resource-art.home-subject-ingilizce{background:#43283a;color:#efb1d1}
+/* Role göre başlangıç (js/home-role.js) */
+.home-platform .home-role-switch{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}
+.home-platform .home-role-switch>span{font-size:12px;font-weight:700;color:var(--home-muted);margin-right:2px}
+.home-platform .home-role-switch button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border:1px solid var(--home-line);border-radius:999px;background:#fff;color:var(--home-ink);font-family:inherit;font-size:13px;font-weight:800;line-height:1;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.home-platform .home-role-switch button .home-icon{width:17px;height:17px}
+.home-platform .home-role-switch button:hover{border-color:#b9a7dc;background:#f7f3fd}
+.home-platform .home-role-switch button[aria-pressed="true"]{background:var(--home-purple);border-color:var(--home-purple);color:#fff}
+.home-platform .home-role-switch button:focus-visible,.home-platform .home-role-grades button:focus-visible{outline:3px solid #c8b8ef;outline-offset:2px}
+.home-platform .home-role-panel{background:linear-gradient(180deg,#f4f0fb 0%,var(--home-paper) 100%);border-block:1px solid #ebe5f5;padding:30px 0 34px;animation:homeRoleIn .28s ease both}
+@keyframes homeRoleIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.home-platform .home-role-panel{animation:none}}
+.home-platform .home-role-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:18px}
+.home-platform .home-role-head h2{font-size:clamp(21px,2.4vw,28px);line-height:1.25;font-weight:800;color:var(--home-ink);margin:6px 0 6px}
+.home-platform .home-role-head h2:focus{outline:none}
+.home-platform .home-role-lead{font-size:13px;line-height:1.7;color:var(--home-muted);margin:0}
+.home-platform .home-role-account{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.home-platform .home-role-account-link{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 16px;border-radius:9px;background:var(--home-purple);color:#fff;text-decoration:none;font-size:13px;font-weight:800}
+.home-platform .home-role-account-link .home-icon{width:16px;height:16px}
+.home-platform .home-role-account-link:hover{background:#5f42a3}
+.home-platform .home-role-reset{border:0;background:none;color:var(--home-muted);font-family:inherit;font-size:12px;font-weight:700;line-height:1.2;text-decoration:underline;cursor:pointer;padding:8px 4px;min-height:36px}
+.home-platform .home-role-grades{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 16px}
+.home-platform .home-role-grades>span{font-size:12px;font-weight:800;color:var(--home-muted);margin-right:4px}
+.home-platform .home-role-grades button{min-height:38px;padding:0 14px;border-radius:9px;border:1px solid #ddd5ec;background:#fff;color:#4b4860;font-family:inherit;font-size:13px;font-weight:800;line-height:1;cursor:pointer}
+.home-platform .home-role-grades button[aria-pressed="true"]{background:#2f2650;border-color:#2f2650;color:#fff}
+.home-platform .home-role-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.home-platform .home-role-card{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:14px 14px 14px 12px;border:1px solid var(--home-line);border-radius:12px;background:#fff;text-decoration:none;color:var(--home-ink);transition:border-color .15s,transform .15s,box-shadow .15s}
+.home-platform .home-role-card:hover{border-color:#bfaee0;transform:translateY(-2px);box-shadow:0 10px 24px rgba(60,40,110,.08)}
+.home-platform .home-role-card .home-area-icon{margin:0;width:40px;height:40px}
+.home-platform .home-role-card-copy{display:grid;gap:3px;min-width:0}
+.home-platform .home-role-card-copy strong{font-size:14px;font-weight:800;line-height:1.3}
+.home-platform .home-role-card-copy span{font-size:12px;line-height:1.5;color:var(--home-muted)}
+.home-platform .home-role-card-arrow{color:#a99bc6}
+.home-platform .home-role-card-arrow .home-icon{width:16px;height:16px}
+.home-platform .home-role-grade-link{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-size:13px;font-weight:800;color:var(--home-purple);text-decoration:none}
+.home-platform .home-role-grade-link .home-icon{width:15px;height:15px}
+@media(max-width:1050px){.home-platform .home-role-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.home-platform .home-role-head{flex-direction:column;align-items:flex-start;gap:12px}.home-platform .home-role-grid{grid-template-columns:1fr}.home-platform .home-role-panel{padding:22px 0 24px}.home-platform .home-role-switch button{flex:1 1 auto;justify-content:center}}
+html[data-theme="dark"] .home-platform .home-role-switch button{background:#1e2333;border-color:#30374a;color:#e6e9f2}
+html[data-theme="dark"] .home-platform .home-role-switch button:hover{background:#262c40}
+html[data-theme="dark"] .home-platform .home-role-switch button[aria-pressed="true"]{background:#8b6fd6;border-color:#8b6fd6;color:#fff}
+html[data-theme="dark"] .home-platform .home-role-panel{background:linear-gradient(180deg,#1d1a2e 0%,transparent 100%);border-color:#2c2940}
+html[data-theme="dark"] .home-platform .home-role-head h2{color:#eef0f7}
+html[data-theme="dark"] .home-platform .home-role-card{background:#1b2030;border-color:#2e3448;color:#e8ebf3}
+html[data-theme="dark"] .home-platform .home-role-card:hover{border-color:#6f5bb0;box-shadow:none}
+html[data-theme="dark"] .home-platform .home-role-grades button{background:#1e2333;border-color:#30374a;color:#e6e9f2}
+html[data-theme="dark"] .home-platform .home-role-grades button[aria-pressed="true"]{background:#e6e0ff;border-color:#e6e0ff;color:#231c40}
+html[data-theme="dark"] .home-platform .home-role-grade-link{color:#c4b2ff}
+html[data-theme="dark"] .home-platform .home-role-account-link{background:#8b6fd6;color:#fff}
+html[data-theme="dark"] .home-platform .home-role-account-link:hover{background:#9c83e0}
+html[data-theme="dark"] .home-platform .home-role-card .home-tone-blue{background:#1f3443;color:#9cc8e2}
+@media(max-width:760px){.home-platform .home-role-grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.home-platform .home-role-grades>span{grid-column:1/-1}.home-platform .home-role-grades button{padding:0 6px}}
