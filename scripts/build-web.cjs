@@ -23,4 +23,13 @@ function copy(from, to, top = false) {
 }
 copy(root, output, true);
 if (!fs.existsSync(path.join(output, 'index.html'))) throw new Error('Missing homepage');
+// Fresh sitemap on every build, so newly added pages are listed automatically.
+try {
+  const { buildSitemap } = require('./sitemap.cjs');
+  const sitemap = buildSitemap(root);
+  fs.writeFileSync(path.join(output, 'sitemap.xml'), sitemap.xml);
+  console.log('Sitemap: ' + sitemap.pages.length + ' pages');
+} catch (error) {
+  console.warn('Sitemap could not be regenerated, keeping the repository copy:', error.message);
+}
 console.log('Public web build ready: ' + files + ' files');

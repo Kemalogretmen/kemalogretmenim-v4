@@ -1,7 +1,8 @@
 const FIREBASE_PROJECT_ID = 'kemalogretmen-2c986';
 const FIREBASE_WEB_API_KEY = 'AIzaSyBs2RPc-Vr7tETmkta5xXt6YDs70JnutxI';
 const SITE_ORIGIN = 'https://kemalogretmenim.com.tr';
-const DEFAULT_IMAGE = SITE_ORIGIN + '/gorseller/logo.png';
+const DEFAULT_IMAGE = SITE_ORIGIN + '/gorseller/paylasim/sinav.jpg';
+const PAGE_LOGO = SITE_ORIGIN + '/gorseller/logo.png';
 
 function escapeHtml(value) {
   return String(value || '')
@@ -70,11 +71,11 @@ function renderPage({ examId, exam, previewBot, shareVersion }) {
   <meta property="og:url" content="${escapeHtml(shareUrl)}">
   <meta property="og:image" content="${escapeHtml(image)}">
   <meta property="og:image:secure_url" content="${escapeHtml(image)}">
-  <meta property="og:image:type" content="image/png">
-  <meta property="og:image:width" content="1000">
-  <meta property="og:image:height" content="1000">
-  <meta property="og:image:alt" content="Kemal Öğretmenim logosu">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Kemal Öğretmenim paylaşım görseli">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${escapeHtml(title)}">
   <meta name="twitter:description" content="${escapeHtml(description)}">
   <meta name="twitter:image" content="${escapeHtml(image)}">

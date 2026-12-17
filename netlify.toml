@@ -11,6 +11,12 @@
   status = 200
 
 [[redirects]]
+  from = "/sitemap-icerik.xml"
+  to = "/.netlify/functions/sitemap-content"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/sinav/:id"
   to = "/.netlify/functions/exam-share?examId=:id"
   status = 200

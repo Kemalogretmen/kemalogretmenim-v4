@@ -1,154 +1,443 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url>
+  <url>
     <loc>https://kemalogretmenim.com.tr/</loc>
-    <lastmod>2026-04-12</lastmod>
-    <changefreq>daily</changefreq>
+    <lastmod>2026-12-16</lastmod>
     <priority>1.0</priority>
-  </url>
-<url>
-    <loc>https://kemalogretmenim.com.tr/hakkimda.html</loc>
-    <lastmod>2026-04-12</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-<url>
-    <loc>https://kemalogretmenim.com.tr/iletisim.html</loc>
-    <lastmod>2026-04-12</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-<url>
-    <loc>https://kemalogretmenim.com.tr/yeni.html</loc>
-    <lastmod>2026-04-12</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-<url>
-    <loc>https://kemalogretmenim.com.tr/hizli-okuma/index.html</loc>
-    <lastmod>2026-11-07</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-  </url>
-<url>
-    <loc>https://kemalogretmenim.com.tr/hizli-okuma/akademi.html</loc>
-    <lastmod>2026-11-14</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-<url>
-    <loc>https://kemalogretmenim.com.tr/hizli-okuma/e-kitaplar.html</loc>
-    <lastmod>2026-11-07</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-  </url>
-<url>
-    <loc>https://kemalogretmenim.com.tr/oyun/oyunlar.html</loc>
-    <lastmod>2026-11-24</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-<url>
-    <loc>https://kemalogretmenim.com.tr/oyun/roket-arena-3d.html</loc>
-    <lastmod>2026-11-24</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-<url>
-    <loc>https://kemalogretmenim.com.tr/oyun/ritmik-yilan-3d.html</loc>
-    <lastmod>2026-11-24</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-<url>
-    <loc>https://kemalogretmenim.com.tr/oyun/sekil-avcisi-3d.html</loc>
-    <lastmod>2026-05-12</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-<url>
-    <loc>https://kemalogretmenim.com.tr/sinav_sitesi/index.html</loc>
-    <lastmod>2026-04-12</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
   </url>
   <url>
     <loc>https://kemalogretmenim.com.tr/bilsem/index.html</loc>
-  </url>
-<url>
-    <loc>https://kemalogretmenim.com.tr/ogretmen/beyaztahta.html</loc>
-    <lastmod>2026-09-01</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-12-07</lastmod>
     <priority>0.9</priority>
   </url>
-<url>
-    <loc>https://kemalogretmenim.com.tr/ogretmen/odak-seridi.html</loc>
-    <lastmod>2026-09-03</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/cerez-politikasi.html</loc>
+    <lastmod>2026-11-26</lastmod>
+    <priority>0.6</priority>
   </url>
-<url>
-    <loc>https://kemalogretmenim.com.tr/ogretmen/poster-yazici.html</loc>
-    <lastmod>2026-11-24</lastmod>
-    <changefreq>monthly</changefreq>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/gizlilik-politikasi.html</loc>
+    <lastmod>2026-11-26</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/gunes-sistemi.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/hakkimda.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/hizli-okuma/akademi.html</loc>
+    <lastmod>2026-11-21</lastmod>
     <priority>0.7</priority>
   </url>
-<url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/hizli-okuma/e-kitaplar.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/hizli-okuma/hece-akisi.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/hizli-okuma/index.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/iletisim.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/ogretmen-ajandasi/ders-programi.html</loc>
+    <lastmod>2026-12-07</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/ogretmen-ajandasi/index.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/ogretmen-araclari.html</loc>
+    <lastmod>2026-12-03</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/ogretmen-ders-plani.html</loc>
+    <lastmod>2026-10-30</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/ogretmen/3d-yapi-atolyesi.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/ogretmen/belge-studyo.html</loc>
+    <lastmod>2026-11-24</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/ogretmen/beyaztahta.html</loc>
+    <lastmod>2026-12-03</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/ogretmen/birim-kup-uygulamasi.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/ogretmen/fen-laboratuvari.html</loc>
+    <lastmod>2026-12-03</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/ogretmen/geometrik-cisimler-acilimlar.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/ogretmen/hece-akisi.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/ogretmen/hucre-laboratuvari.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://kemalogretmenim.com.tr/ogretmen/kelime-avi.html</loc>
     <lastmod>2026-11-24</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.7</priority>
   </url>
-<url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/ogretmen/kronometre.html</loc>
+    <lastmod>2026-12-03</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/ogretmen/matematik.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/ogretmen/odak-seridi.html</loc>
+    <lastmod>2026-10-30</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/ogretmen/poster-yazici.html</loc>
+    <lastmod>2026-11-30</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/ogretmen/saat-ogretimi.html</loc>
+    <lastmod>2026-12-03</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://kemalogretmenim.com.tr/ogretmen/sayi-yazma-atolyesi.html</loc>
-    <lastmod>2026-09-03</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <lastmod>2026-10-30</lastmod>
+    <priority>0.7</priority>
   </url>
-<url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/ogretmen/simetri.html</loc>
+    <lastmod>2026-10-30</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/ogretmen/sindirim-sistemi-3d.html</loc>
+    <lastmod>2026-12-03</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/ogretmen/sinifimcark.html</loc>
+    <lastmod>2026-10-30</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/ogretmen/yaylarda-esneklik-laboratuvari.html</loc>
+    <lastmod>2026-11-21</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/bilgi-duellosu.html</loc>
+    <lastmod>2026-11-24</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/carpim-kanatlari.html</loc>
+    <lastmod>2026-11-24</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/dikkat-dedektifi.html</loc>
+    <lastmod>2026-10-30</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/doga-dedektifleri.html</loc>
+    <lastmod>2026-10-30</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/es-anlam-kuleleri.html</loc>
+    <lastmod>2026-11-24</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/esini-bul-hafiza.html</loc>
+    <lastmod>2026-11-09</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/geometri-kasifi.html</loc>
+    <lastmod>2026-10-30</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/golge-dedektifi.html</loc>
+    <lastmod>2026-10-30</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/hece_koprusu.html</loc>
+    <lastmod>2026-11-24</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/hece-craft-tunel-macerasi.html</loc>
+    <lastmod>2026-10-30</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/kelime_avcisi.html</loc>
+    <lastmod>2026-11-24</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/kizma_birader.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/kum-atolyesi.html</loc>
+    <lastmod>2026-12-03</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/masal-makinistleri.html</loc>
+    <lastmod>2026-10-30</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/matematik-masa-tenisi.html</loc>
+    <lastmod>2026-10-30</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/matematik-vadisi.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/minik-kodlamaci.html</loc>
+    <lastmod>2026-10-30</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/olcum-atolyesi.html</loc>
+    <lastmod>2026-11-24</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/onluk-basket.html</loc>
+    <lastmod>2026-11-24</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/onluk-kaydiragi.html</loc>
+    <lastmod>2026-11-24</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/oruntu-treni.html</loc>
+    <lastmod>2026-10-30</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/oyun1.html</loc>
+    <lastmod>2026-10-30</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/oyun2.html</loc>
+    <lastmod>2026-10-30</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/oyun3.html</loc>
+    <lastmod>2026-10-30</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/oyun4.html</loc>
+    <lastmod>2026-11-24</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/oyun5.html</loc>
+    <lastmod>2026-10-30</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/oyun6.html</loc>
+    <lastmod>2026-10-30</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/oyunlar.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/paralarimiz.html</loc>
+    <lastmod>2026-10-30</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/pizza-partisi.html</loc>
+    <lastmod>2026-10-30</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/ritmik-yilan-3d.html</loc>
+    <lastmod>2026-11-26</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/roket-arena-3d.html</loc>
+    <lastmod>2026-11-24</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/saat-oyunu.html</loc>
+    <lastmod>2026-11-30</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/sayi-atolyesi.html</loc>
+    <lastmod>2026-11-24</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/sekil-avcisi-3d.html</loc>
+    <lastmod>2026-11-24</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/sesli-balonlar.html</loc>
+    <lastmod>2026-11-24</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/sirali-hafiza.html</loc>
+    <lastmod>2026-10-30</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/tarti-oyunu.html</loc>
+    <lastmod>2026-10-30</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/uzay_matematik_avi.html</loc>
+    <lastmod>2026-11-24</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/oyun/zitlar-atolyesi.html</loc>
+    <lastmod>2026-11-24</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/rehberler/akilli-tahtada-ders.html</loc>
+    <lastmod>2026-11-26</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/rehberler/</loc>
+    <lastmod>2026-11-26</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/rehberler/kesirleri-kesfet.html</loc>
+    <lastmod>2026-11-26</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/rehberler/okuma-anlama.html</loc>
+    <lastmod>2026-11-26</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/rehberler/ritmik-sayma.html</loc>
+    <lastmod>2026-11-26</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/sinav_sitesi/index.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>https://kemalogretmenim.com.tr/sinif-kaynaklari.html</loc>
-    <lastmod>2026-07-02</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.6</priority>
   </url>
-<url>
+  <url>
     <loc>https://kemalogretmenim.com.tr/siniflar/1-sinif.html</loc>
-    <lastmod>2026-04-12</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-26</lastmod>
     <priority>0.9</priority>
   </url>
-<url>
+  <url>
     <loc>https://kemalogretmenim.com.tr/siniflar/2-sinif.html</loc>
-    <lastmod>2026-04-12</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-26</lastmod>
     <priority>0.9</priority>
   </url>
-<url>
+  <url>
     <loc>https://kemalogretmenim.com.tr/siniflar/3-sinif.html</loc>
-    <lastmod>2026-04-12</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-26</lastmod>
     <priority>0.9</priority>
   </url>
-<url>
+  <url>
     <loc>https://kemalogretmenim.com.tr/siniflar/4-sinif.html</loc>
-    <lastmod>2026-04-12</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-26</lastmod>
     <priority>0.9</priority>
   </url>
-<url>
+  <url>
     <loc>https://kemalogretmenim.com.tr/siniflar/ortaokul.html</loc>
-    <lastmod>2026-04-12</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-26</lastmod>
     <priority>0.9</priority>
   </url>
-<url><loc>https://kemalogretmenim.com.tr/rehberler/</loc><lastmod>2026-11-25</lastmod></url>
-<url><loc>https://kemalogretmenim.com.tr/rehberler/okuma-anlama.html</loc><lastmod>2026-11-25</lastmod></url>
-<url><loc>https://kemalogretmenim.com.tr/rehberler/ritmik-sayma.html</loc><lastmod>2026-11-25</lastmod></url>
-<url><loc>https://kemalogretmenim.com.tr/rehberler/kesirleri-kesfet.html</loc><lastmod>2026-11-25</lastmod></url>
-<url><loc>https://kemalogretmenim.com.tr/rehberler/akilli-tahtada-ders.html</loc><lastmod>2026-11-25</lastmod></url>
-<url><loc>https://kemalogretmenim.com.tr/gizlilik-politikasi.html</loc><lastmod>2026-11-25</lastmod></url>
-<url><loc>https://kemalogretmenim.com.tr/cerez-politikasi.html</loc><lastmod>2026-11-25</lastmod></url>
-<url><loc>https://kemalogretmenim.com.tr/ogretmen-araclari.html</loc><lastmod>2026-11-25</lastmod></url>
-<url><loc>https://kemalogretmenim.com.tr/ogretmen/fen-laboratuvari.html</loc><lastmod>2026-12-01</lastmod></url>
-<url><loc>https://kemalogretmenim.com.tr/ogretmen/sindirim-sistemi-3d.html</loc><lastmod>2026-12-01</lastmod></url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/yay-deneyleri.html</loc>
+    <lastmod>2026-11-21</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://kemalogretmenim.com.tr/yeni.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.6</priority>
+  </url>
 </urlset>

@@ -1,7 +1,8 @@
 const SUPABASE_URL = 'https://mwxcvlyrkptxrwgkmqum.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable__nk391uzfRC4bg3HQFHjlA_tH5kzmDY';
 const SITE_ORIGIN = 'https://kemalogretmenim.com.tr';
-const DEFAULT_IMAGE = SITE_ORIGIN + '/gorseller/logo.png';
+const DEFAULT_IMAGE = SITE_ORIGIN + '/gorseller/paylasim/okuma.jpg';
+const PAGE_LOGO = SITE_ORIGIN + '/gorseller/logo.png';
 
 function escapeHtml(value) {
   return String(value || '')
@@ -71,11 +72,11 @@ function renderPage({ textId, text, previewBot, shareVersion }) {
   <meta property="og:url" content="${escapeHtml(shareUrl)}">
   <meta property="og:image" content="${DEFAULT_IMAGE}">
   <meta property="og:image:secure_url" content="${DEFAULT_IMAGE}">
-  <meta property="og:image:type" content="image/png">
-  <meta property="og:image:width" content="1000">
-  <meta property="og:image:height" content="1000">
-  <meta property="og:image:alt" content="Kemal Öğretmenim logosu">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Kemal Öğretmenim paylaşım görseli">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${escapeHtml(title)}">
   <meta name="twitter:description" content="${escapeHtml(description)}">
   <meta name="twitter:image" content="${DEFAULT_IMAGE}">
@@ -89,7 +90,7 @@ function renderPage({ textId, text, previewBot, shareVersion }) {
 </head>
 <body>
   <main>
-    <img src="${DEFAULT_IMAGE}" alt="Kemal Öğretmenim logosu">
+    <img src="${PAGE_LOGO}" alt="Kemal Öğretmenim logosu">
     <h1>${escapeHtml(title)}</h1>
     <p>${escapeHtml(description)}</p>
     <a href="${escapeHtml(targetUrl)}">Okumaya Başla</a>
