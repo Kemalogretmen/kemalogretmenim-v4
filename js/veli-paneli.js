@@ -481,10 +481,38 @@
     if (qs('parentAccountCity')) qs('parentAccountCity').value = profile.city || '';
   }
 
+  function renderWeekly() {
+    var box = qs('parentWeeklySummary');
+    if (!box || !window.kemalParentWeekly) return;
+    var children = getChildLinks().filter(function(link) { return link.status === 'active'; }).map(function(link) {
+      var student = state.students[link.student_profile_id] || {};
+      var klass = state.classes[link.class_id] || {};
+      return {
+        id: link.id,
+        name: getChildName(link),
+        firstName: clean(student.first_name || '') || getChildName(link).split(' ')[0],
+        grade: Number(klass.grade_level || student.grade_level || 0) || null,
+        classLabel: getClassLabel(link),
+        assignments: state.assignments.filter(function(item) { return targetIncludesChild(item, link); }),
+        progress: state.progress.filter(function(row) { return String(row.student_membership_id) === String(link.student_membership_id); }),
+        merit: state.merit.filter(function(row) { return String(row.student_membership_id) === String(link.student_membership_id); }),
+        content: state.contentProgress.filter(function(row) { return String(row.user_id) === String(link.student_profile_id); }).map(function(row) {
+          return Object.assign({}, row, { meta: getRemoteMeta(row) });
+        })
+      };
+    });
+    try {
+      window.kemalParentWeekly.renderInto(box, children);
+    } catch (error) {
+      box.hidden = true;
+    }
+  }
+
   function renderAll() {
     renderAccount();
     renderChildOptions();
     renderStats();
+    renderWeekly();
     renderChildren();
     renderAssignments();
     renderReports();
