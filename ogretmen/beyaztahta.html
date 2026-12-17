@@ -1457,7 +1457,7 @@
   <script src="/js/smartboard-pdf-interactions.js?v=20261124-pdf-reading-3"></script>
   <script src="/js/smartboard-pdf.js?v=20261217-ders-modu"></script>
   <script src="/js/smartboard-ink.js?v=20261029-1"></script>
-  <script src="/js/smartboard-lesson.js?v=20261217-ders-modu"></script>
+  <script src="/js/smartboard-lesson.js?v=20261217-ders-modu-2"></script>
   <script>
 (function(){
   'use strict';
@@ -2484,11 +2484,12 @@
     }
 
     // Döndürülmüş öğeler (yazı, şekil, görsel) kendi merkezleri etrafında çizilir; kalem çizgilerinde dönüş noktalara işlenir.
+    function boardSegmentDistance(p, a, b) { var vx = b.x - a.x, vy = b.y - a.y, l = vx * vx + vy * vy, t = l ? Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / l)) : 0; return Math.hypot(p.x - a.x - vx * t, p.y - a.y - vy * t); }
     function boardItemCenter(item) { var b = getBounds(item); return { x: b.x + b.w / 2, y: b.y + b.h / 2 }; }
     function rotatePoint(p, c, a) { var cos = Math.cos(a), sin = Math.sin(a), dx = p.x - c.x, dy = p.y - c.y; return { x: c.x + dx * cos - dy * sin, y: c.y + dx * sin + dy * cos }; }
     function toItemLocal(item, p) { return item && item.rotation ? rotatePoint(p, boardItemCenter(item), -item.rotation) : p; }
     function drawBoardItem(ctx, item) {
-      if(!item.rotation || item.kind === 'path') { drawBoardItemRaw(ctx, item); return; }
+      if(!item.rotation) { drawBoardItemRaw(ctx, item); return; }
       var c = boardItemCenter(item); ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(item.rotation); ctx.translate(-c.x, -c.y); drawBoardItemRaw(ctx, item); ctx.restore();
     }
     function drawBoardItemRaw(ctx, item) {
@@ -2516,7 +2517,7 @@
       var pad = 6;
       if(item.kind === 'image') return { x: item.x - pad, y: item.y - pad, w: item.width + pad * 2, h: item.height + pad * 2 };
       if(item.kind === 'path') { var minX = Infinity; var maxX = -Infinity; var minY = Infinity; var maxY = -Infinity; item.points.forEach(function(p) { if(p.x < minX) minX = p.x; if(p.x > maxX) maxX = p.x; if(p.y < minY) minY = p.y; if(p.y > maxY) maxY = p.y; }); return {x: minX-pad, y: minY-pad, w: maxX-minX+pad*2, h: maxY-minY+pad*2}; } 
-      else if (item.kind === 'shape') { var minX = Math.min(item.start.x, item.end.x); var maxX = Math.max(item.start.x, item.end.x); var minY = Math.min(item.start.y, item.end.y); var maxY = Math.max(item.start.y, item.end.y); if (item.tool === 'square') { var s = Math.max(maxX - minX, maxY - minY); maxX = minX + s; maxY = minY + s; } else if (item.tool === 'circle') { var rx = Math.abs(item.end.x - item.start.x)/2; var ry = Math.abs(item.end.y - item.start.y)/2; var cx = Math.min(item.start.x, item.end.x) + rx; var cy = Math.min(item.start.y, item.end.y) + ry; return {x: cx - rx - pad, y: cy - ry - pad, w: rx*2 + pad*2, h: ry*2 + pad*2}; } return {x: minX-pad, y: minY-pad, w: maxX-minX+pad*2, h: maxY-minY+pad*2}; } 
+      else if (item.kind === 'shape') { var minX = Math.min(item.start.x, item.end.x); var maxX = Math.max(item.start.x, item.end.x); var minY = Math.min(item.start.y, item.end.y); var maxY = Math.max(item.start.y, item.end.y); if (item.tool === 'square') { var s = Math.max(maxX - minX, maxY - minY); maxX = minX + s; maxY = minY + s; } else if (item.tool === 'star') { var sr = Math.max(maxX - minX, maxY - minY) / 2, scx = (minX + maxX) / 2, scy = (minY + maxY) / 2; minX = scx - sr; maxX = scx + sr; minY = scy - sr; maxY = scy + sr; } else if (item.tool === 'circle') { var rx = Math.abs(item.end.x - item.start.x)/2; var ry = Math.abs(item.end.y - item.start.y)/2; var cx = Math.min(item.start.x, item.end.x) + rx; var cy = Math.min(item.start.y, item.end.y) + ry; return {x: cx - rx - pad, y: cy - ry - pad, w: rx*2 + pad*2, h: ry*2 + pad*2}; } return {x: minX-pad, y: minY-pad, w: maxX-minX+pad*2, h: maxY-minY+pad*2}; } 
       else if (item.kind === 'text') { var lines = item.text.split('\n').length; var h = lines * item.fontSize * 1.28; var w = item.boxWidth || 200; var bx = item.x; if(item.textAlign === 'center') bx -= w/2; if(item.textAlign === 'right') bx -= w; return {x: bx-pad, y: item.y-pad, w: w+pad*2, h: h+pad*2}; }
       return {x:0, y:0, w:0, h:0};
     }
@@ -2524,7 +2525,12 @@
     function boardRotateHandle(bounds) { return { x: bounds.x + bounds.w / 2, y: bounds.y - 34 / Math.max(0.4, S.board.zoom || 1) }; }
     function drawSelectionBox(ctx, bounds, item) {
       ctx.save();
-      if(item && item.rotation && item.kind !== 'path') { var rc = { x: bounds.x + bounds.w / 2, y: bounds.y + bounds.h / 2 }; ctx.translate(rc.x, rc.y); ctx.rotate(item.rotation); ctx.translate(-rc.x, -rc.y); }
+      if(item && item.rotation) { var rc = { x: bounds.x + bounds.w / 2, y: bounds.y + bounds.h / 2 }; ctx.translate(rc.x, rc.y); ctx.rotate(item.rotation); ctx.translate(-rc.x, -rc.y); }
+      if(item && item.pivot) {
+        // Clock hands: show the fixed centre they turn around instead of a frame.
+        ctx.strokeStyle = '#6c3ded'; ctx.lineWidth = 3; ctx.setLineDash([]); ctx.beginPath(); ctx.arc(item.end.x, item.end.y, 11, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(item.pivot.x, item.pivot.y, 15, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); return;
+      }
       var rh = boardRotateHandle(bounds); ctx.strokeStyle = '#6c3ded'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bounds.x + bounds.w / 2, bounds.y); ctx.lineTo(rh.x, rh.y); ctx.stroke();
       ctx.beginPath(); ctx.arc(rh.x, rh.y, 9, 0, Math.PI * 2); ctx.fillStyle = '#6c3ded'; ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
       ctx.beginPath(); ctx.arc(rh.x, rh.y, 4, -Math.PI * 0.9, Math.PI * 0.5); ctx.stroke(); ctx.strokeStyle = '#6c3ded'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.strokeRect(bounds.x, bounds.y, bounds.w, bounds.h); ctx.fillStyle = '#ffffff'; ctx.setLineDash([]); var hs = 10;
@@ -2590,8 +2596,9 @@
           next.push(item); return;
         }
         var reach = radius + Math.max(1, item.size) * 0.35, step = Math.max(2, radius / 2), dense = [];
-        item.points.forEach(function(p, i) {
-          if(i) { var a = item.points[i - 1], d = Math.hypot(p.x - a.x, p.y - a.y), n = Math.floor(d / step); for(var k = 1; k < n; k++) { var q = { x: a.x + (p.x - a.x) * k / n, y: a.y + (p.y - a.y) * k / n }; if(a.w != null) q.w = a.w; dense.push(q); } }
+        var src = item.rotation ? (function(c) { return item.points.map(function(p) { var q = rotatePoint(p, c, item.rotation); if(p.w != null) q.w = p.w; return q; }); })(boardItemCenter(item)) : item.points;
+        src.forEach(function(p, i) {
+          if(i) { var a = src[i - 1], d = Math.hypot(p.x - a.x, p.y - a.y), n = Math.floor(d / step); for(var k = 1; k < n; k++) { var q = { x: a.x + (p.x - a.x) * k / n, y: a.y + (p.y - a.y) * k / n }; if(a.w != null) q.w = a.w; dense.push(q); } }
           dense.push(Object.assign({}, p));
         });
         var parts = [], cur = [], cut = false;
@@ -2601,7 +2608,7 @@
         changed = true;
         parts.forEach(function(part) {
           if(part.length < 2) return;
-          var piece = JSON.parse(JSON.stringify(item)); piece.points = simplifyBoardPoints(part, item.tool); next.push(piece);
+          var piece = JSON.parse(JSON.stringify(item)); delete piece.rotation; piece.points = simplifyBoardPoints(part, item.tool); next.push(piece);
         });
       });
       if(keepMark) next.push(eraser);
@@ -2631,7 +2638,7 @@
     function startBoardDraw(point) {
       if(S.board.tool === 'select') {
         S.board.drawing = true; S.board.startX = point.x; S.board.startY = point.y; var hit = false;
-        if(S.board.selectedItem) {
+        if(S.board.selectedItem && !S.board.selectedItem.pivot) {
           var bounds = getBounds(S.board.selectedItem), local = toItemLocal(S.board.selectedItem, point), handle = getHitHandle(bounds, local.x, local.y), rh = boardRotateHandle(bounds);
           if(Math.hypot(local.x - rh.x, local.y - rh.y) <= 16 / Math.max(0.4, S.board.zoom || 1)) {
             var rc = boardItemCenter(S.board.selectedItem); S.board.selectAction = 'rotate'; S.board.dragStartItem = JSON.parse(JSON.stringify(S.board.selectedItem));
@@ -2641,9 +2648,11 @@
           else if(pointInRect(local.x, local.y, bounds)) { S.board.selectAction = 'move'; S.board.dragStartItem = JSON.parse(JSON.stringify(S.board.selectedItem)); hit = true; }
         }
         if(!hit) {
-          S.board.selectedItem = null; var page = getActivePage();
-          for(var i = page.items.length - 1; i >= 0; i--) { var lp = toItemLocal(page.items[i], point); if(pointInRect(lp.x, lp.y, getBounds(page.items[i]))) { S.board.selectedItem = page.items[i]; S.board.selectAction = 'move'; S.board.dragStartItem = JSON.parse(JSON.stringify(S.board.selectedItem)); break; } }
+          S.board.selectedItem = null; var page = getActivePage(), grab = 18 / Math.max(0.4, S.board.zoom || 1);
+          for(var ph = page.items.length - 1; ph >= 0; ph--) { var hand = page.items[ph]; if(hand.pivot && hand.kind === 'shape' && boardSegmentDistance(point, hand.start, hand.end) <= grab + (hand.size || 0) / 2) { S.board.selectedItem = hand; S.board.dragStartItem = JSON.parse(JSON.stringify(hand)); hit = true; break; } }
+          for(var i = hit ? -1 : page.items.length - 1; i >= 0; i--) { var lp = toItemLocal(page.items[i], point); if(pointInRect(lp.x, lp.y, getBounds(page.items[i]))) { S.board.selectedItem = page.items[i]; S.board.selectAction = 'move'; S.board.dragStartItem = JSON.parse(JSON.stringify(S.board.selectedItem)); break; } }
         }
+        if(S.board.selectedItem && S.board.selectedItem.pivot && S.board.selectedItem.kind === 'shape') S.board.selectAction = 'pivot';
         redrawBoard(); return;
       }
       if(S.board.selectedItem) { S.board.selectedItem = null; redrawBoard(); } else { S.board.selectedItem = null; }
@@ -2656,15 +2665,20 @@
       if(!S.board.drawing) return;
       if(S.board.tool === 'select' && S.board.selectedItem) {
         var dx = point.x - S.board.startX; var dy = point.y - S.board.startY; var orig = S.board.dragStartItem; var item = S.board.selectedItem;
+        if(S.board.selectAction === 'pivot') {
+          var pv = orig.pivot, len = Math.hypot(orig.end.x - orig.start.x, orig.end.y - orig.start.y), ang = Math.atan2(point.y - pv.y, point.x - pv.x);
+          if(item.hand === 'minute') ang = Math.round((ang + Math.PI / 2) / (Math.PI / 30)) * (Math.PI / 30) - Math.PI / 2;
+          item.start = { x: pv.x, y: pv.y }; item.end = { x: pv.x + Math.cos(ang) * len, y: pv.y + Math.sin(ang) * len };
+          redrawBoard(); return;
+        }
         if(S.board.selectAction === 'rotate') {
           var rc2 = S.board.rotateCenter, delta = Math.atan2(point.y - rc2.y, point.x - rc2.x) - S.board.rotateStart;
           var total = (orig.rotation || 0) + delta, step = Math.PI / 12, snapped = Math.round(total / step) * step;
           if(Math.abs(total - snapped) < 0.06) { delta += snapped - total; total = snapped; }
-          if(item.kind === 'path') { for(var r = 0; r < item.points.length; r++) { var rp = rotatePoint(orig.points[r], rc2, delta); item.points[r].x = rp.x; item.points[r].y = rp.y; } }
-          else item.rotation = ((total % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+          item.rotation = ((total % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
           redrawBoard(); return;
         }
-        if(S.board.selectAction && S.board.selectAction.startsWith('resize') && orig.rotation && item.kind !== 'path') {
+        if(S.board.selectAction && S.board.selectAction.startsWith('resize') && orig.rotation) {
           var oc = { x: S.board.dragStartBounds.x + S.board.dragStartBounds.w / 2, y: S.board.dragStartBounds.y + S.board.dragStartBounds.h / 2 };
           point = rotatePoint(point, oc, -orig.rotation);
         }

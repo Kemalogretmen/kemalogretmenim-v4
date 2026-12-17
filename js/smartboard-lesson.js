@@ -174,8 +174,11 @@
         items.push(line(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner, cx + Math.cos(a) * r * 0.98, cy + Math.sin(a) * r * 0.98, hour ? INK : SOFT, hour ? 4 : 2));
         if(hour) { var n = m / 5 || 12, size = Math.max(24, r * 0.16); items.push(centered(String(n), cx + Math.cos(a) * r * 0.72, cy + Math.sin(a) * r * 0.72 - size * 0.55, size, INK, size * 1.6)); }
       }
-      items.push(line(cx, cy, cx + r * 0.5 * Math.cos(-Math.PI / 6), cy + r * 0.5 * Math.sin(-Math.PI / 6), '#ef4444', 9));
-      items.push(line(cx, cy, cx, cy - r * 0.78, '#2563eb', 6));
+      // Hands keep their centre: on the board they turn around it like a real clock.
+      var hourHand = line(cx, cy, cx + r * 0.5 * Math.cos(-Math.PI / 6), cy + r * 0.5 * Math.sin(-Math.PI / 6), '#ef4444', 9);
+      var minuteHand = line(cx, cy, cx, cy - r * 0.78, '#2563eb', 6);
+      hourHand.pivot = { x: cx, y: cy }; hourHand.hand = 'hour'; minuteHand.pivot = { x: cx, y: cy }; minuteHand.hand = 'minute';
+      items.push(hourHand, minuteHand);
       items.push(box('circle', cx - 9, cy - 9, cx + 9, cy + 9, INK, 2, INK));
       return items;
     } },
