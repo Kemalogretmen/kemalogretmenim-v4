@@ -1452,7 +1452,7 @@
   <script src="/js/smartboard-sand.js?v=20261102-sand-practice-1"></script>
   <script src="/js/smartboard-roster.js?v=20261104-picker"></script>
   <script src="/js/smartboard-icons.js?v=20261124-pdf-reading-3"></script>
-  <script src="/js/smartboard-studio.js?v=20261217-ders-araclari"></script>
+  <script src="/js/smartboard-studio.js?v=20261217-ders-araclari-2"></script>
   <script src="/js/smartboard-pdf-views.js?v=20261124-pdf-reading-3"></script>
   <script src="/js/smartboard-pdf-interactions.js?v=20261124-pdf-reading-3"></script>
   <script src="/js/smartboard-pdf.js?v=20261217-ders-modu"></script>
@@ -3402,6 +3402,8 @@
         var btn = document.getElementById(id);
         if(btn) btn.addEventListener('click', function() {
           if(S.sand.active)clearSand(true);
+          // Safari tam ekranda onay penceresi açılınca sayfa siyah/beyaz kalıyor; ders modunda onay yerine geri alınabilir bildirim kullanılır.
+          else if(lessonUi) { if(getActivePage().items.length) { clearBoard(); boardToast('Sayfa temizlendi.', 'Geri al', undoBoard); } }
           else if(confirm('Bu sayfadaki tüm yazı ve çizimler silinsin mi?')) clearBoard();
         });
       });

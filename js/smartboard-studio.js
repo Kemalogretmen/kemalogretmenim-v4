@@ -346,7 +346,7 @@
           }); });
           var remove = team.querySelector('[data-sb-action="remove-team"]'); remove.disabled = s.scores.length === 1;
           remove.addEventListener('click', function() {
-            if(s.scores[i] > 0 && !root.confirm(s.names[i] + ' ve ' + s.scores[i] + ' puanı kaldırılsın mı?')) return;
+            if(s.scores[i] > 0 && !(document.fullscreenElement || document.webkitFullscreenElement) && !root.confirm(s.names[i] + ' ve ' + s.scores[i] + ' puanı kaldırılsın mı?')) return;
             s.scores.splice(i, 1); s.names.splice(i, 1); render(Math.min(i, s.scores.length - 1)); save(); position(w);
           });
           grid.appendChild(team);
