@@ -236,11 +236,14 @@
       var state = stored[type] && typeof stored[type] === 'object' ? stored[type] : {};
       var fresh = !stored[type];
       var el = document.createElement('section'); el.className = 'sb-widget'; el.dataset.widget = type; el.setAttribute('aria-label', title);
-      el.innerHTML = '<div class="sb-widget-header">' + iconButton('move', 'Aracı taşı', 'move') + '<strong>' + title + '</strong>' + iconButton('x', 'Aracı kapat', 'close') + '</div><div class="sb-widget-body"></div>';
+      el.innerHTML = '<div class="sb-widget-header">' + iconButton('move', 'Aracı taşı', 'move') + '<strong>' + title + '</strong>' + iconButton('minus', 'Küçült', 'minimize') + iconButton('x', 'Aracı kapat', 'close') + '</div><div class="sb-widget-body"></div>';
       el.querySelector('[data-sb-action="move"]').classList.add('sb-drag');
       host.appendChild(el);
       if(fresh) { var slot = nextSlot(el.offsetWidth || 300); state.x = slot.x; state.y = slot.y; }
-      var w = { el: el, body: el.lastElementChild, state: state, dispose: function() {} };
+      var w = { el: el, body: el.lastElementChild, state: state, fresh: fresh, dispose: function() {} };
+      var minBtn = el.querySelector('[data-sb-action="minimize"]');
+      function syncMin() { el.classList.toggle('is-min', !!state.min); minBtn.setAttribute('aria-pressed', String(!!state.min)); minBtn.title = state.min ? 'Aç' : 'Küçült'; minBtn.setAttribute('aria-label', minBtn.title); }
+      minBtn.addEventListener('click', function() { state.min = !state.min; syncMin(); position(w); save(); }); syncMin();
       widgets.set(type, w);
       function bringForward() { widgets.forEach(function(other) { other.el.style.zIndex = '1'; }); el.style.zIndex = '2'; }
       el.addEventListener('pointerdown', bringForward); el.addEventListener('focusin', bringForward); bringForward();
@@ -348,13 +351,14 @@
     function raceWidget(w) {
       var b = w.body, s = w.state; w.el.classList.add('sb-race-widget');
       s.zones = Number(s.zones) === 3 ? 3 : 2;
+      if(w.fresh) { s.x = Math.max(8, host.clientWidth - 236); s.y = safeTop() + 48; }
       var overlay = document.createElement('div'); overlay.className = 'sb-race'; overlay.setAttribute('aria-hidden', 'true'); host.prepend(overlay);
-      b.innerHTML = '<p class="sb-race-help">Tahta bölümlere ayrılır; öğrenciler aynı anda yazabilir.</p><div class="sb-dice-modes" role="group" aria-label="Bölüm sayısı"><button type="button" data-zones="2">2 takım</button><button type="button" data-zones="3">3 takım</button></div>' +
-        '<div class="sb-race-actions"></div><button type="button" class="sb-command" data-race-new>' + icon('plus') + '<span>Yeni boş sayfada başlat</span></button>';
+      b.innerHTML = '<div class="sb-dice-modes" role="group" aria-label="Bölüm sayısı" title="Tahta bölümlere ayrılır; öğrenciler aynı anda yazabilir."><button type="button" data-zones="2">2 takım</button><button type="button" data-zones="3">3 takım</button></div>' +
+        '<div class="sb-race-actions"></div><button type="button" class="sb-command" data-race-new>' + icon('plus') + '<span>Yeni sayfa</span></button>';
       var colors = ['#2563eb', '#dc2626', '#16a34a'];
       function render() {
         overlay.innerHTML = Array.from({ length: s.zones }, function(_, i) { return '<div class="sb-race-zone" style="--zone:' + colors[i] + '"><span>' + (i + 1) + '. Takım</span></div>'; }).join('');
-        b.querySelector('.sb-race-actions').innerHTML = Array.from({ length: s.zones }, function(_, i) { return '<button type="button" class="sb-race-clear" style="--zone:' + colors[i] + '" data-race-clear="' + i + '">' + (i + 1) + '. bölümü sil</button>'; }).join('');
+        b.querySelector('.sb-race-actions').innerHTML = Array.from({ length: s.zones }, function(_, i) { return '<button type="button" class="sb-race-clear" style="--zone:' + colors[i] + '" data-race-clear="' + i + '">' + (i + 1) + '. sil</button>'; }).join('');
         b.querySelectorAll('[data-zones]').forEach(function(x) { x.setAttribute('aria-pressed', String(Number(x.dataset.zones) === s.zones)); });
       }
       b.addEventListener('click', function(e) {
@@ -444,27 +448,39 @@
       b.innerHTML = '<div class="sb-roster-source"><label>Öğrenci kaynağı<select aria-label="Öğrenci kaynağı"><option value="">Elle girilen liste</option></select></label>' + iconButton('rotate-ccw', 'Ajanda listesini yenile', 'refresh-roster') + '</div>' +
         '<p class="sb-roster-status" role="status"></p><label class="sb-manual-list">Öğrenciler<textarea maxlength="5000" aria-label="Öğrenci listesi" placeholder="Her satıra bir öğrenci"></textarea></label>' +
         (groupMode ? '<label>Grup sayısı<input type="number" min="1" max="30" value="3" aria-label="Grup sayısı"></label><output class="sb-result sb-group-summary" aria-live="polite"></output><div class="sb-group-list"></div>' :
-          '<canvas class="sb-wheel" width="520" height="520" hidden aria-hidden="true"></canvas><div class="sb-picker-stage"><span class="sb-picker-avatar" aria-hidden="true">?</span><span class="sb-picker-roll" aria-hidden="true"></span><output class="sb-result" aria-live="polite">Sıra kimde?</output><span class="sb-picker-count"></span></div><label class="sb-check"><input type="checkbox" data-sb-norepeat>Herkese sıra gelsin</label><label class="sb-check"><input type="checkbox" data-sb-wheel>Çark görünümü</label>') +
+          '<canvas class="sb-wheel" width="900" height="900" hidden aria-hidden="true"></canvas><div class="sb-picker-stage"><span class="sb-picker-avatar" aria-hidden="true">?</span><span class="sb-picker-roll" aria-hidden="true"></span><output class="sb-result" aria-live="polite">Sıra kimde?</output><span class="sb-picker-count"></span></div><label class="sb-check"><input type="checkbox" data-sb-norepeat>Herkese sıra gelsin</label><label class="sb-check"><input type="checkbox" data-sb-wheel>Çark görünümü</label>') +
         '<button type="button" class="sb-command sb-pick-command">' + icon(groupMode ? 'users' : 'shuffle') + '<span>' + (groupMode ? 'Grupları oluştur' : 'Öğrenci seç') + '</span></button>';
       var select = b.querySelector('select'), names = b.querySelector('textarea'), status = b.querySelector('.sb-roster-status');
       var out = b.querySelector('output'), roll = b.querySelector('.sb-picker-roll'), avatar = b.querySelector('.sb-picker-avatar');
       var count = b.querySelector('.sb-picker-count'), command = b.querySelector('.sb-pick-command'), repeat = b.querySelector('[data-sb-norepeat]');
       var wheelToggle = b.querySelector('[data-sb-wheel]'), wheel = b.querySelector('.sb-wheel'), wheelAngle = 0;
+      if(!groupMode) {
+        // Büyük çark: pencere tahtanın ortasında genişler; kenarından da boyutlandırılabilir.
+        var bigBtn = document.createElement('span'); bigBtn.innerHTML = iconButton('maximize-2', 'Çarkı büyüt', 'wheel-big'); bigBtn = bigBtn.firstChild;
+        w.el.querySelector('[data-sb-action="minimize"]').before(bigBtn);
+        var syncBig = function() { w.el.classList.toggle('is-wide', !!s.big); bigBtn.setAttribute('aria-pressed', String(!!s.big)); bigBtn.title = s.big ? 'Çarkı küçült' : 'Çarkı büyüt'; bigBtn.setAttribute('aria-label', bigBtn.title); bigBtn.hidden = !s.wheel; };
+        bigBtn.addEventListener('click', function() {
+          s.big = !s.big; w.el.style.width = '';
+          if(s.big) { var bw = Math.min(host.clientWidth - 24, 820); s.x = Math.max(8, (host.clientWidth - bw) / 2); s.y = safeTop(); }
+          syncBig(); position(w); drawWheel(wheelAngle, wheelNames()); save();
+        });
+        w.syncBig = syncBig;
+      }
       var WHEEL_COLORS = ['#7c3aed', '#2563eb', '#0891b2', '#16a34a', '#ca8a04', '#ea580c', '#dc2626', '#db2777'];
       function drawWheel(angle, names) {
-        if(!wheel || wheel.hidden) return; var c = wheel.getContext('2d'), size = wheel.width, r = size / 2 - 14, n = Math.max(1, names.length), slice = Math.PI * 2 / n;
+        if(!wheel || wheel.hidden) return; var c = wheel.getContext('2d'), size = wheel.width, k = size / 520, r = size / 2 - 14 * k, n = Math.max(1, names.length), slice = Math.PI * 2 / n;
         c.clearRect(0, 0, size, size); c.save(); c.translate(size / 2, size / 2);
         for(var i = 0; i < n; i++) {
           var a0 = -Math.PI / 2 + angle + i * slice;
-          c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, a0, a0 + slice); c.closePath(); c.fillStyle = WHEEL_COLORS[i % WHEEL_COLORS.length]; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke();
-          if(n <= 40) { c.save(); c.rotate(a0 + slice / 2); c.fillStyle = '#fff'; c.font = '800 ' + Math.max(11, Math.min(26, 300 / n)) + 'px Nunito, sans-serif'; c.textAlign = 'right'; c.textBaseline = 'middle'; c.fillText(String(names[i] || '').slice(0, 16), r - 12, 0); c.restore(); }
+          c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, a0, a0 + slice); c.closePath(); c.fillStyle = WHEEL_COLORS[i % WHEEL_COLORS.length]; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2 * k; c.stroke();
+          if(n <= 40) { c.save(); c.rotate(a0 + slice / 2); c.fillStyle = '#fff'; c.font = '800 ' + Math.max(11, Math.min(26, 300 / n)) * k + 'px Nunito, sans-serif'; c.textAlign = 'right'; c.textBaseline = 'middle'; c.fillText(String(names[i] || '').slice(0, 16), r - 12 * k, 0); c.restore(); }
         }
-        c.beginPath(); c.arc(0, 0, 26, 0, Math.PI * 2); c.fillStyle = '#fff'; c.fill(); c.restore();
-        c.beginPath(); c.moveTo(size / 2 - 16, 2); c.lineTo(size / 2 + 16, 2); c.lineTo(size / 2, 34); c.closePath(); c.fillStyle = '#111827'; c.fill();
+        c.beginPath(); c.arc(0, 0, 26 * k, 0, Math.PI * 2); c.fillStyle = '#fff'; c.fill(); c.restore();
+        c.beginPath(); c.moveTo(size / 2 - 16 * k, 2); c.lineTo(size / 2 + 16 * k, 2); c.lineTo(size / 2, 34 * k); c.closePath(); c.fillStyle = '#111827'; c.fill();
       }
       function wheelNames() { return list().map(function(st) { return st.name; }); }
       names.value = String(s.names || '').slice(0, 5000); if(repeat) repeat.checked = s.noRepeat !== false;
-      if(wheelToggle) { wheelToggle.checked = !!s.wheel; wheel.hidden = !s.wheel; w.el.classList.toggle('has-wheel', !!s.wheel); wheelToggle.addEventListener('change', function() { s.wheel = wheelToggle.checked; wheel.hidden = !s.wheel; w.el.classList.toggle('has-wheel', s.wheel); drawWheel(wheelAngle, wheelNames()); position(w); save(); }); }
+      if(wheelToggle) { wheelToggle.checked = !!s.wheel; wheel.hidden = !s.wheel; w.el.classList.toggle('has-wheel', !!s.wheel); wheelToggle.addEventListener('change', function() { s.wheel = wheelToggle.checked; wheel.hidden = !s.wheel; w.el.classList.toggle('has-wheel', s.wheel); if(!s.wheel) s.big = false; if(w.syncBig) w.syncBig(); drawWheel(wheelAngle, wheelNames()); position(w); save(); }); if(w.syncBig) w.syncBig(); }
       if(groupMode) b.querySelector('input[type=number]').value = Math.max(1, Math.min(30, Number(s.groupCount) || 3));
       function list() { var c = classes.find(function(c) { return c.id === source; }); return c ? c.students : splitNames(names.value).map(function(name, i) { return { id: i, name: name }; }); }
       function cancel() {

@@ -202,11 +202,27 @@ svg.sb-icon { background: none; mask: none; -webkit-mask: none; max-width: none;
 .sb-race-zone:last-child { border-right: 0; }
 .sb-race-zone span { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); padding: 4px 14px; border-radius: 999px; background: var(--zone); color: #fff; font-weight: 800; font-size: 15px; }
 /* ders modunda üst çubuğun altında */ #whiteboardStage.is-lesson-mode .sb-race-zone span { top: 86px; }
-.sb-race-widget { width: 300px; }
+.sb-race-widget { width: 220px; }
+.sb-race-widget .sb-widget-body { padding: 8px; gap: 6px; }
+.sb-race-widget .sb-dice-modes button { min-height: 32px; font-size: 12px; }
 .sb-race-help { margin: 0; font-size: 13px; color: #475569; }
-.sb-race-actions { display: grid; gap: 6px; }
+.sb-race-actions { display: flex; gap: 6px; }
+.sb-race-actions .sb-race-clear { flex: 1; min-height: 32px; font-size: 12px; }
+.sb-race-widget .sb-command { min-height: 34px; font-size: 13px; }
 .sb-race-clear { min-height: 40px; border: 1px solid var(--zone); border-radius: 8px; background: color-mix(in srgb, var(--zone) 8%, #fff); color: var(--zone); font-weight: 800; }
 .sb-wheel { display: block; width: 100%; max-width: 300px; margin: 0 auto; aspect-ratio: 1; }
+/* Küçültülen araçta yalnızca başlık kalır */
+.sb-widget.is-min { width: auto !important; min-width: 180px; resize: none !important; }
+.sb-widget.is-min .sb-widget-body { display: none; }
+.sb-widget [data-sb-action="minimize"][aria-pressed="true"], .sb-widget [data-sb-action="wheel-big"][aria-pressed="true"] { background: #ede9fe; border-color: #6c3ded; color: #6c3ded; }
+/* Çark açıkken pencere kenarından genişletilebilir; büyük modda tahtanın ortasına yayılır */
+.sb-picker.has-wheel { resize: horizontal; min-width: 300px; }
+.sb-picker.has-wheel .sb-wheel { max-width: min(100%, calc(100vh - 260px)); }
+.sb-picker.has-wheel.is-wide { width: min(820px, calc(100% - 24px)); }
+.sb-picker.has-wheel.is-wide .sb-widget-body { grid-template-columns: minmax(200px, 260px) 1fr; align-items: start; }
+.sb-picker.has-wheel.is-wide .sb-widget-body > * { grid-column: 1; }
+.sb-picker.has-wheel.is-wide .sb-wheel { grid-column: 2; grid-row: 1 / span 8; max-width: min(100%, calc(100vh - 180px)); }
+@media (max-width: 760px) { .sb-picker.has-wheel.is-wide .sb-widget-body { grid-template-columns: 1fr; } .sb-picker.has-wheel.is-wide .sb-wheel { grid-column: 1; grid-row: auto; } }
 .sb-picker.has-wheel .sb-picker-avatar, .sb-picker.has-wheel .sb-picker-roll { display: none; }
 .sb-picker.has-wheel .sb-picker-stage { min-height: 0; padding: 8px; }
 :root[data-theme="dark"] .sb-search, :root[data-theme="dark"] .sb-dice-modes button { background: #242944; border-color: #343b5c; color: #e7e9f5; }

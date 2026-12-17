@@ -44,7 +44,7 @@ for(const [name,engine,executablePath] of [['chromium',chromium,process.env.CHRO
   await groups.locator('[data-sb-action="close"]').click();
   await page.evaluate(()=>{window.__pickerSession={user:{id:'teacher-demo'},profile:{role:'teacher',active:true,approval_status:'active'}};window.dispatchEvent(new CustomEvent('kemal-user-auth-changed'));});
   await page.locator('#boardAddonsToolbarBtn').click();await page.locator('[data-sb-tool="score"]').click();
-  const score=page.locator('[data-widget="score"]');assert.equal(await score.locator('button svg.sb-icon').count(),9);
+  const score=page.locator('[data-widget="score"]');assert.equal(await score.locator('button svg.sb-icon').count(),10);
   for(const svg of await score.locator('button svg.sb-icon').all()){
     assert(await svg.evaluate(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el),shape=el.firstElementChild.getBBox();return r.width>=20&&r.height>=20&&shape.width>0&&s.maskImage==='none'&&s.stroke!=='none';}),'score control has a visible inline Lucide icon');
   }

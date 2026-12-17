@@ -24,7 +24,7 @@ test('notes and score edits survive reload; closing a widget removes its saved s
   q.click('[data-widget="score"] [data-sb-action="more"]');
   const data=JSON.parse(q.store.get('kemal_smartboard_addons_v1'));
   assert.equal(data.note.text,note.value);assert.equal(data.score.scores[0],1);
-  assert.equal(q.document.querySelectorAll('[data-widget="score"] button svg.sb-icon').length,9,'all scoreboard controls have embedded SVGs');
+  assert.equal(q.document.querySelectorAll('[data-widget="score"] button svg.sb-icon').length,10,'all scoreboard controls have embedded SVGs');
   const reload=setup(data);assert.equal(reload.document.querySelector('.sb-note').value,note.value);
   assert.equal(reload.document.querySelector('[data-widget="score"] output').value,1);
   reload.click('[data-widget="note"] [data-sb-action="close"]');
