@@ -61,6 +61,39 @@
   }
 
   /* ---------- Bugünün dersleri ---------- */
+  const LESSON_KINDS = [
+    [/türkçe|okuma|yazma|dil bilgisi/i, 'tr', '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/>'],
+    [/matematik|geometri/i, 'mat', '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/>'],
+    [/hayat bilgisi/i, 'hb', '<path d="M12 21V11"/><path d="M12 11c0-4 3-7 8-7 0 5-3 8-8 7Z"/><path d="M12 14c0-3-2.5-5.5-7-5.5 0 4 2.5 6 7 5.5Z"/>'],
+    [/fen/i, 'fen', '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/>'],
+    [/sosyal|tarih|coğrafya/i, 'sos', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'],
+    [/ingilizce|english|yabancı dil|almanca/i, 'ing', '<path d="M4 5h11v8H9l-4 3v-3H4z"/><path d="M15 9h5v8h-1v3l-4-3h-4v-2"/>'],
+    [/beden|oyun|spor/i, 'be', '<circle cx="12" cy="12" r="9"/><path d="m12 7 4 3-1.5 5h-5L8 10z"/>'],
+    [/müzik/i, 'muz', '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'],
+    [/görsel|resim|sanat/i, 'gs', '<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-1.6-1.5-2 0-3.5 1-1 3-.5 4.5-1.5A4.5 4.5 0 0 0 21 10c0-4-4-7-9-7Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="11" cy="7" r="1"/><circle cx="15.5" cy="8" r="1"/>'],
+    [/din|ahlak|değerler/i, 'din', '<path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.8z"/>'],
+    [/bilişim|kodlama|teknoloji/i, 'bil', '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'],
+    [/etüt|tekrar|ödev/i, 'etut', '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'],
+    [/serbest|kulüp|rehberlik/i, 'ser', '<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>']
+  ];
+  function lessonKind(name) {
+    const key = String(name || '').toLocaleLowerCase('tr');
+    const hit = LESSON_KINDS.find(([re]) => re.test(key));
+    return hit ? { key: hit[1], icon: hit[2] } : { key: 'gen', icon: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/>' };
+  }
+  function niceLessonName(name) {
+    const text = String(name || '').trim();
+    if (text.length > 3 && text === text.toLocaleUpperCase('tr') && /[A-ZÇĞİÖŞÜ]/.test(text)) {
+      return text.toLocaleLowerCase('tr').replace(/(^|[\s\-–/(])(\S)/g, (m, sep, ch) => sep + ch.toLocaleUpperCase('tr'));
+    }
+    return text;
+  }
+  function plannerTimes(s) {
+    const plans = (s.weeklyPlans || []).filter(item => item.classId === s.activeClassId && Array.isArray(item.periodTimes) && item.periodTimes.some(Boolean))
+      .sort((a, b) => String(b.weekStart || '').localeCompare(String(a.weekStart || '')));
+    if (plans[0]) return plans[0].periodTimes;
+    try { return typeof weeklyPlanDefaultTimes !== 'undefined' ? weeklyPlanDefaultTimes : []; } catch { return []; } // eslint-disable-line no-undef
+  }
   function renderToday() {
     const s = agendaState(); if (!s) return;
     const host = document.querySelector('#dashboardView .agenda-morning'); if (!host) return;
@@ -81,20 +114,59 @@
     try { planner = g('readLessonPlannerBackup') ? window.readLessonPlannerBackup() : null; } catch { planner = null; }
     const className = (s.classes || []).find(item => item.id === s.activeClassId)?.name || '';
     const result = D.todayLessons({ now, weeklyPlan, planner, className });
+    if (result.source === 'planner') {
+      const times = plannerTimes(s);
+      result.lessons.forEach(item => { item.time = item.time || times[item.period - 1] || ''; });
+    }
     const live = D.currentLesson(result.lessons, now);
-    const head = `<div class="atl-head"><h4>Bugünün Dersleri</h4><span>${D.esc(now.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' }))}</span></div>`;
+    const minutes = now.getHours() * 60 + now.getMinutes();
+    const dateText = now.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
     if (!result.lessons.length) {
-      card.innerHTML = head + `<p class="atl-empty">${result.source === 'weekend' ? 'Bugün hafta sonu. İyi dinlenmeler!' : 'Bugün için ders bulunamadı. Ders programını veya haftalık planı doldurduğunuzda dersleriniz burada görünür.'}</p>` +
-        (result.source === 'weekend' ? '' : '<button type="button" class="ghost-btn" data-go-view="scheduleView">Ders programını aç</button>');
+      card.innerHTML = `<header class="atl-head"><div><h4>Bugünün Dersleri</h4><span class="atl-date">${D.esc(dateText)}</span></div></header>` +
+        `<div class="atl-empty"><p>${result.source === 'weekend' ? 'Bugün hafta sonu. İyi dinlenmeler!' : 'Bugün için ders bulunamadı. Ders programını veya haftalık planı doldurduğunuzda dersleriniz burada görünür.'}</p>` +
+        (result.source === 'weekend' ? '' : '<button type="button" class="ghost-btn" data-go-view="scheduleView">Ders programını aç</button>') + '</div>';
       return;
     }
-    const status = live.now ? `<p class="atl-live"><b>Şimdi:</b> ${live.now.period}. ders · ${D.esc(live.now.lesson)}${live.now.time ? ' · ' + D.esc(live.now.time) : ''}</p>`
-      : live.next ? `<p class="atl-live next"><b>Sıradaki:</b> ${live.next.period}. ders · ${D.esc(live.next.lesson)} · ${D.esc(live.next.time)}</p>` : '';
-    card.innerHTML = head + status + '<ol class="atl-list">' + result.lessons.map(item => {
-      const cls = live.now === item ? ' class="is-now"' : live.next === item ? ' class="is-next"' : '';
-      return `<li${cls}><span class="atl-period">${item.period}</span><span class="atl-lesson"><b>${D.esc(item.lesson)}</b>${item.activity ? `<small>${D.esc(item.activity)}</small>` : ''}</span>${item.time ? `<time>${D.esc(item.time)}</time>` : ''}</li>`;
-    }).join('') + '</ol>' +
-      `<p class="atl-source">${result.source === 'weeklyPlan' ? 'Bu haftanın planından' : 'Ders programından'} · <button type="button" class="link-btn" data-go-view="${result.source === 'weeklyPlan' ? 'weeklyPlanView' : 'scheduleView'}">Düzenle</button></p>`;
+    const ranges = result.lessons.map(item => D.parseRange(item.time));
+    const done = ranges.filter(r => r && r.end <= minutes).length;
+    const timed = ranges.filter(Boolean).length;
+    const first = ranges.find(Boolean), lastRange = [...ranges].reverse().find(Boolean);
+    const dayPct = first && lastRange ? Math.max(0, Math.min(100, Math.round((minutes - first.start) / Math.max(1, lastRange.end - first.start) * 100))) : 0;
+    let banner = '';
+    if (live.now) {
+      const r = D.parseRange(live.now.time);
+      const left = r ? r.end - minutes : null;
+      const pct = r ? Math.round((minutes - r.start) / Math.max(1, r.end - r.start) * 100) : 0;
+      banner = `<div class="atl-banner is-now"><span class="atl-pulse" aria-hidden="true"></span><div><small>Şu an derste</small><strong>${live.now.period}. ders · ${D.esc(niceLessonName(live.now.lesson))}</strong></div>` +
+        (left !== null ? `<div class="atl-left"><b>${left}</b><small>dk kaldı</small></div><i class="atl-bar" style="--p:${pct}%"></i>` : '') + '</div>';
+    } else if (live.next) {
+      const r = D.parseRange(live.next.time);
+      const until = r ? r.start - minutes : null;
+      banner = `<div class="atl-banner"><div><small>Sıradaki ders</small><strong>${live.next.period}. ders · ${D.esc(niceLessonName(live.next.lesson))}</strong></div>` +
+        (until !== null ? `<div class="atl-left"><b>${until >= 60 ? Math.floor(until / 60) + ' sa ' + (until % 60) : until}</b><small>${until >= 60 ? 'dk sonra' : 'dk sonra'}</small></div>` : '') + '</div>';
+    } else if (timed && done === timed) {
+      banner = '<div class="atl-banner is-done"><div><small>Günün dersleri</small><strong>Bugünkü dersler tamamlandı. Kolay gelsin!</strong></div></div>';
+    }
+    const cards = result.lessons.map((item, index) => {
+      const kind = lessonKind(item.lesson);
+      const [title, ...rest] = niceLessonName(item.lesson).split(/\s+[-–]\s+/);
+      const sub = rest.join(' – ');
+      const r = ranges[index];
+      const state = live.now === item ? 'is-now' : live.next === item ? 'is-next' : r && r.end <= minutes ? 'is-past' : '';
+      const badge = state === 'is-now' ? '<em class="atl-badge now">Şimdi</em>' : state === 'is-next' ? '<em class="atl-badge next">Sıradaki</em>' : state === 'is-past' ? '<em class="atl-badge past" aria-label="Tamamlandı">✓</em>' : '';
+      return `<li class="atl-card k-${kind.key} ${state}">
+        <div class="atl-top"><span class="atl-no">${item.period}. ders</span>${badge}</div>
+        <div class="atl-name"><span class="atl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${kind.icon}</svg></span><b title="${D.esc(item.lesson)}">${D.esc(title)}</b></div>
+        ${sub || item.activity ? `<p class="atl-act">${D.esc([sub, item.activity].filter(Boolean).join(' · '))}</p>` : ''}
+        ${item.time ? `<time>${D.esc(item.time.replace(/\s*[-–]\s*/, ' – '))}</time>` : ''}
+      </li>`;
+    }).join('');
+    const etut = result.lessons.filter(item => /etüt/i.test(item.lesson)).length;
+    card.innerHTML = `<header class="atl-head"><div><h4>Bugünün Dersleri</h4><span class="atl-date">${D.esc(dateText)}</span></div>
+        <div class="atl-stats"><span><b>${result.lessons.length}</b> ders</span>${etut ? `<span><b>${etut}</b> etüt</span>` : ''}${timed ? `<span><b>${done}/${timed}</b> tamamlandı</span>` : ''}</div></header>` +
+      (timed ? `<div class="atl-progress" role="progressbar" aria-label="Günün ilerlemesi" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${dayPct}"><i style="width:${dayPct}%"></i></div>` : '') +
+      banner + `<ol class="atl-grid">${cards}</ol>` +
+      `<p class="atl-source">${result.source === 'weeklyPlan' ? 'Bu haftanın planından' : 'Ders programından'}${result.source === 'planner' && timed ? ' · saatler haftalık plandaki zil saatlerinden' : ''} · <button type="button" class="link-btn" data-go-view="${result.source === 'weeklyPlan' ? 'weeklyPlanView' : 'scheduleView'}">Düzenle</button></p>`;
   }
 
   /* ---------- Öğretmen Paneli verisi (yalnızca okuma) ---------- */

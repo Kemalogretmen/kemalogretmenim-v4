@@ -20,26 +20,6 @@ html .app .agenda-shortcuts button, html .app .agenda-shortcuts button span:not(
 #statsGrid { margin-top: 14px; margin-bottom: 14px; }
 
 /* Bugünün Dersleri */
-.agenda-today-lessons { background: #fff; border: 1px solid #e3e8ef; border-radius: 16px; padding: 16px 18px; margin: 0 0 14px; box-shadow: 0 6px 18px -14px rgba(20, 40, 70, .35); }
-.agenda-today-lessons .atl-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.agenda-today-lessons h4 { margin: 0; font-size: 17px; }
-.agenda-today-lessons .atl-head span { color: #6b7686; font-size: 13px; font-weight: 700; text-transform: capitalize; }
-.agenda-today-lessons .atl-live { margin: 10px 0 4px; padding: 8px 12px; border-radius: 10px; background: #e6f4ef; color: #165a45; font-weight: 700; }
-.agenda-today-lessons .atl-live.next { background: #eef3fb; color: #24456f; }
-.agenda-today-lessons .atl-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.agenda-today-lessons .atl-list li { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 1px solid #e7ebf1; border-radius: 12px; background: #fafbfd; min-width: 0; }
-.agenda-today-lessons .atl-list li.is-now { border-color: #2f8f6f; background: #eaf7f1; box-shadow: inset 3px 0 0 #2f8f6f; }
-.agenda-today-lessons .atl-list li.is-next { border-color: #9db6dc; }
-.agenda-today-lessons .atl-period { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #1f6f8b; color: #fff; font-weight: 800; font-size: 13px; }
-.agenda-today-lessons .atl-lesson { display: grid; min-width: 0; }
-.agenda-today-lessons .atl-lesson b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.agenda-today-lessons .atl-lesson small { color: #6b7686; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.agenda-today-lessons .atl-list li { flex-wrap: wrap; align-content: flex-start; }
-.agenda-today-lessons .atl-lesson { flex: 1 1 0; }
-.agenda-today-lessons time { flex-basis: 100%; padding-left: 36px; color: #6b7686; font-size: 12px; font-weight: 700; white-space: nowrap; margin-top: -4px; }
-.agenda-today-lessons .atl-empty { color: #5b6575; margin: 8px 0 10px; }
-.agenda-today-lessons .atl-source { margin: 10px 0 0; color: #7a8494; font-size: 12px; }
-.agenda-today-lessons .link-btn { background: none; border: 0; padding: 0; color: #1f6f8b; font-weight: 800; cursor: pointer; text-decoration: underline; }
 /* Bugün ekranında saat zaten kartta var: başlıktaki saat kutusunu tekrar gösterme */
 body[data-agenda-view="dashboardView"] .topbar .top-clock { display: none; }
 

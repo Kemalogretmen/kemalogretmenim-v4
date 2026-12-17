@@ -1,7 +1,7 @@
 -- Öğretmen Ajandası: veli için QR davet ve PIN'li özel bağlantı (17 Aralık 2026)
 -- Önce supabase-ajanda-veli-karne-20261206.sql kurulu olmalı. Ek (additive) geçiştir:
 -- mevcut tabloları, yetkileri, veli bağlantılarını ve yayınlanmış karneleri değiştirmez.
--- Tekrar çalıştırılabilir.
+-- Tekrar çalıştırılabilir. (17 Ara güncellemesi: ders bazında sınıf ortalaması eklendi.)
 --
 -- Güvenlik ilkeleri:
 -- * Bağlantı anahtarı yalnızca oluşturulduğu anda öğretmene gösterilir; veritabanında SHA-256 özeti saklanır.
@@ -170,6 +170,7 @@ declare
   acc public.agenda_family_access; c public.agenda_family_classes; a jsonb; s jsonb; f jsonb; t public.user_profiles;
   e jsonb; res jsonb; subjects jsonb; subject record; item jsonb; exams jsonb := '[]'::jsonb; books jsonb := '[]'::jsonb;
   att jsonb := '{}'::jsonb; mean numeric; rank integer; n integer; status text; rec jsonb;
+  sm jsonb; sn integer; smean numeric;
 begin
   if p_token is null or length(p_token) not between 32 and 128 then return jsonb_build_object('error', 'invalid'); end if;
   select * into acc from public.agenda_family_access where token_hash = public.agenda_family_access_hash(p_token) and kind = 'view' for update;
@@ -209,7 +210,17 @@ begin
         subjects := '{}'::jsonb;
         for subject in select * from jsonb_each(coalesce(res -> 'subjects', '{}'::jsonb)) loop
           if jsonb_typeof(subject.value -> 'percent') = 'number' and (subject.value ->> 'percent')::numeric between 0 and 100 then
-            subjects := subjects || jsonb_build_object(left(subject.key, 100), public.agenda_family_metrics(subject.value, jsonb_build_object('counts', f -> 'counts')));
+            sm := public.agenda_family_metrics(subject.value, jsonb_build_object('counts', f -> 'counts'));
+            -- Ders bazında sınıf ortalaması (yalnızca en az 5 katılımcı varsa).
+            if f -> 'class_average' = 'true'::jsonb then
+              select count(*), avg((v.value -> 'subjects' -> subject.key ->> 'percent')::numeric) into sn, smean
+                from jsonb_each(e -> 'results') v
+                where jsonb_typeof(v.value -> 'subjects' -> subject.key -> 'percent') = 'number'
+                  and (v.value -> 'subjects' -> subject.key ->> 'percent')::numeric between 0 and 100
+                  and exists (select 1 from jsonb_array_elements(a -> 'students') x where x ->> 'classId' = c.class_id and x ->> 'id' = v.key);
+              if sn >= 5 then sm := sm || jsonb_build_object('class_average', round(smean, 1)); end if;
+            end if;
+            subjects := subjects || jsonb_build_object(left(subject.key, 100), sm);
           end if;
         end loop;
         item := item || jsonb_build_object('subjects', subjects);

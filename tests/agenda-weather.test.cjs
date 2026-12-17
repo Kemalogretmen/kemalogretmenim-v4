@@ -17,7 +17,7 @@ test('forecast validates coordinates, coalesces provider calls, and returns only
   const replies = await Promise.all([handler(event),handler(event)]);
   for (const reply of [...replies, await handler(event)]) {
     assert.equal(reply.statusCode,200);
-    assert.deepEqual(JSON.parse(reply.body),{temperature:13,symbol:'fair_day'});
+    assert.deepEqual(JSON.parse(reply.body),{temperature:13,symbol:'fair_day',min:13,max:13});
     assert.match(reply.headers['Cache-Control'],/^public, max-age=[1-9]\d+$/);
   }
   assert.equal(fake.mock.callCount(),1);

@@ -1611,7 +1611,7 @@
       const desktop = window.matchMedia?.('(min-width:1021px)');
       if (desktop && !document.documentElement.classList.contains('kemal-native')) {
         sidebar.querySelectorAll('.nav [data-view]').forEach(button => { button.title = button.textContent.trim(); });
-        let pinned = agendaPreference('menu-pinned') === 'yes' || (agendaPreference('menu-pinned') !== 'no' && window.innerWidth >= 1280);
+        let pinned = agendaPreference('menu-pinned') === 'yes';
         let open = false;
         const render = () => {
           const fixed = desktop.matches && pinned;
@@ -1719,31 +1719,84 @@
       Tunceli:[39.1,39.5], Uşak:[38.7,29.4], Van:[38.5,43.4], Yalova:[40.7,29.3], Yozgat:[39.8,34.8], Zonguldak:[41.5,31.8]
     };
 
+    // Hava durumu: önce sitenin kendi tahmin servisi (MET Norway), olmazsa Open-Meteo yedeği.
+    // Yerel önizlemede (localhost, dosya, uygulama) canlı sitenin servisi kullanılır.
+    const AGENDA_SITE_ORIGIN = 'https://kemalogretmenim.com.tr';
+    function agendaWeatherEndpoint(lat, lon) {
+      const host = window.location.hostname || '';
+      const local = window.location.protocol === 'file:' || document.documentElement.classList.contains('kemal-native') ||
+        /^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(host) || host.endsWith('.local');
+      return `${local ? AGENDA_SITE_ORIGIN : ''}/.netlify/functions/agenda-weather?lat=${lat}&lon=${lon}`;
+    }
+    function agendaWeatherSymbolFromWmo(code, isDay) {
+      const n = Number(code), d = isDay === 0 ? 'night' : 'day';
+      if (n === 0) return `clearsky_${d}`;
+      if (n === 1) return `fair_${d}`;
+      if (n === 2) return `partlycloudy_${d}`;
+      if (n === 3) return 'cloudy';
+      if (n === 45 || n === 48) return 'fog';
+      if ([56, 57, 66, 67].includes(n)) return 'sleet';
+      if ((n >= 71 && n <= 77) || n === 85 || n === 86) return 'snow';
+      if (n >= 95) return 'rainandthunder';
+      if ((n >= 51 && n <= 65) || (n >= 80 && n <= 82)) return n === 61 || n === 51 || n === 53 || n === 80 ? 'lightrain' : 'rain';
+      return '';
+    }
+    async function fetchAgendaForecast(lat, lon) {
+      try {
+        const response = await fetch(agendaWeatherEndpoint(lat, lon), { credentials: 'omit', signal: AbortSignal.timeout(7000) });
+        if (!response.ok) throw new Error('Forecast unavailable');
+        const value = await response.json();
+        if (!Number.isFinite(value.temperature)) throw new Error('Temperature unavailable');
+        return { ...value, source: 'met' };
+      } catch {
+        const query = new URLSearchParams({ latitude: String(lat), longitude: String(lon), timezone: 'Europe/Istanbul', forecast_days: '1',
+          current: 'temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m',
+          daily: 'temperature_2m_max,temperature_2m_min,precipitation_probability_max' });
+        const response = await fetch(`https://api.open-meteo.com/v1/forecast?${query}`, { credentials: 'omit', signal: AbortSignal.timeout(7000) });
+        if (!response.ok) throw new Error('Forecast unavailable');
+        const data = await response.json();
+        const temperature = data.current?.temperature_2m;
+        if (!Number.isFinite(temperature)) throw new Error('Temperature unavailable');
+        return { temperature, symbol: agendaWeatherSymbolFromWmo(data.current.weather_code, data.current.is_day),
+          feels: data.current.apparent_temperature, wind: data.current.wind_speed_10m,
+          min: data.daily?.temperature_2m_min?.[0], max: data.daily?.temperature_2m_max?.[0],
+          rain: data.daily?.precipitation_probability_max?.[0], source: 'open-meteo' };
+      }
+    }
+    function agendaWeatherLabel(symbol) {
+      symbol = String(symbol || '');
+      return /thunder/.test(symbol) ? 'Gök gürültülü' : /snow/.test(symbol) ? 'Karlı' : /sleet/.test(symbol) ? 'Karla karışık yağmur' :
+        /lightrain/.test(symbol) ? 'Hafif yağmurlu' : /rain/.test(symbol) ? 'Yağmurlu' : /fog/.test(symbol) ? 'Sisli' :
+          /partlycloudy/.test(symbol) ? 'Parçalı bulutlu' : /cloudy/.test(symbol) ? 'Bulutlu' : /fair/.test(symbol) ? 'Az bulutlu' :
+            /clearsky/.test(symbol) ? 'Açık' : '';
+    }
+
     async function refreshAgendaWeather(force = false) {
       const display = document.getElementById('agendaWeather');
       const city = document.getElementById('agendaWeatherCity')?.value;
       if (!display || (!force && (!city || Date.now() - weatherUpdatedAt < 30 * 60000))) return;
       const request = ++weatherRequest;
-      if (!Object.hasOwn(agendaWeatherCities, city)) { display.textContent = 'Şehir seçilmedi.'; return; }
+      const publish = detail => { window.kemalAgendaWeatherLast = detail; document.dispatchEvent(new CustomEvent('kemal-agenda-weather', { detail })); };
+      if (!Object.hasOwn(agendaWeatherCities, city)) {
+        display.textContent = 'Şehir seçilmedi.';
+        publish({ status: 'nocity' });
+        return;
+      }
       const [lat, lon] = agendaWeatherCities[city];
-      const remote = window.location.protocol === 'file:' || document.documentElement.classList.contains('kemal-native');
-      const origin = remote ? 'https://kemalogretmenim.com.tr' : '';
       display.textContent = 'Tahmin yükleniyor…';
+      publish({ status: 'loading', city });
       weatherUpdatedAt = Date.now();
       try {
-        const response = await fetch(`${origin}/.netlify/functions/agenda-weather?lat=${lat}&lon=${lon}`, {
-          credentials: 'omit', signal: AbortSignal.timeout(8000)
-        });
-        if (!response.ok) throw new Error('Forecast unavailable');
-        const forecast = await response.json();
-        if (!Number.isFinite(forecast.temperature)) throw new Error('Temperature unavailable');
-        const symbol = String(forecast.symbol || '');
-        const conditions = /thunder/.test(symbol) ? 'Gök gürültülü' : /snow|sleet/.test(symbol) ? 'Kar veya sulu kar' :
-          /rain/.test(symbol) ? 'Yağmurlu' : /fog/.test(symbol) ? 'Sisli' : /partlycloudy/.test(symbol) ? 'Parçalı bulutlu' :
-            /cloudy/.test(symbol) ? 'Bulutlu' : /clearsky|fair/.test(symbol) ? 'Açık' : '';
-        if (request === weatherRequest) display.textContent = `${Math.round(forecast.temperature)} °C${conditions ? ' · ' + conditions : ''}`;
+        const forecast = await fetchAgendaForecast(lat, lon);
+        if (request !== weatherRequest) return;
+        const conditions = agendaWeatherLabel(forecast.symbol);
+        display.textContent = `${Math.round(forecast.temperature)} °C${conditions ? ' · ' + conditions : ''}`;
+        publish({ status: 'ok', city, conditions, ...forecast });
       } catch {
-        if (request === weatherRequest) display.textContent = 'Hava durumu alınamadı.';
+        if (request !== weatherRequest) return;
+        weatherUpdatedAt = Date.now() - 25 * 60000; // 5 dakika sonra yeniden dene
+        display.textContent = 'Hava durumu alınamadı.';
+        publish({ status: 'error', city });
       }
     }
 

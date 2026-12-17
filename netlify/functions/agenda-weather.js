@@ -28,6 +28,11 @@ exports.handler = async event => {
       const temperature = point?.data?.instant?.details?.air_temperature;
       if (!Number.isFinite(temperature)) throw new Error('No forecast');
       const value = { temperature, symbol: point.data.next_1_hours?.summary?.symbol_code || point.data.next_6_hours?.summary?.symbol_code || '' };
+      // Önümüzdeki 18 saatin en düşük / en yüksek sıcaklığı (günün aralığı için).
+      const until = Date.parse(point.time) + 18 * 3600000;
+      const temps = series.filter(item => Date.parse(item.time) >= Date.parse(point.time) && Date.parse(item.time) <= until)
+        .map(item => item?.data?.instant?.details?.air_temperature).filter(Number.isFinite);
+      if (temps.length) { value.min = Math.min(...temps); value.max = Math.max(...temps); }
       const upstreamExpiry = Date.parse(response.headers.get('expires'));
       const expires = Math.max(Date.now() + 1800000, Number.isFinite(upstreamExpiry) ? upstreamExpiry : 0);
       if (cache.size >= 256) cache.delete(cache.keys().next().value);
