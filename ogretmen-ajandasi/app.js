@@ -427,6 +427,9 @@
         queueManualExamSave();
       });
       els.manualSubjects.addEventListener("input", renderManualExamEntry);
+      els.manualSubjects.addEventListener("change", canonicalizeManualSubjects);
+      document.getElementById('manualExamTemplate')?.addEventListener('change', event => applyManualTemplate(event.target.value));
+      document.getElementById('rankingMinParticipation')?.addEventListener('change', buildReport);
       [els.manualSubjectPoints, els.manualMaxScore, els.manualWrongPenalty].forEach(input => {
         input.addEventListener("input", refreshManualScores);
       });
@@ -3212,6 +3215,7 @@
             ${plan.meta.scoring?.pointTotal ? `<span class="badge gold">Puanlı: ${formatNumber(plan.meta.scoring.pointTotal)} puan</span>` : `<span class="badge gold">${formatNumber(plan.meta.scoring?.maxScore || 100)} puan üzerinden değerlendirme</span>`}
           </div>
         </div>
+        ${importQualityNotes(plan)}
         ${importEditorHtml(plan)}
         <details><summary>Okunan sonuçlar — D: doğru, Y: yanlış, B: boş</summary>
         <div style="overflow:auto;max-height:360px" tabindex="0" aria-label="Okunan sınav sonuçları">
@@ -4596,7 +4600,112 @@
       els.saveManualExamBtn.textContent = "Sınavı Kaydet";
       els.saveManualExamBtn.disabled = false;
       els.manualExamStatus.textContent = "Yeni sınav";
+      const templateField = document.getElementById('manualTemplateField');
+      if (templateField) templateField.hidden = false;
       renderManualOpticalSteps();
+    }
+
+    const sinavAnaliz = () => window.KemalSinavAnaliz;
+
+    function manualSubjectHasData(subject) {
+      return Object.values(manualDraft).some(row => Object.values(row?.[subject] || {}).some(value => String(value ?? '').trim() !== '')) ||
+        Object.values(manualAnswerDraft?.answers || {}).some(row => /[^_]/.test(row?.[subject] || '')) ||
+        /[^_]/.test(manualAnswerDraft?.keys?.[subject] || '');
+    }
+
+    function manualHasEnteredData() {
+      collectManualExamDraft();
+      return Object.values(manualDraft).some(row => Object.values(row || {}).some(item => Object.values(item || {}).some(value => String(value ?? '').trim() !== ''))) ||
+        Object.values(manualAnswerDraft?.answers || {}).some(row => Object.values(row || {}).some(value => /[^_]/.test(value || '')));
+    }
+
+    function migrateManualSubject(from, to) {
+      Object.values(manualDraft).forEach(row => {
+        if (!row || !Object.hasOwn(row, from)) return;
+        if (!Object.hasOwn(row, to)) row[to] = row[from];
+        delete row[from];
+      });
+      if (!manualAnswerDraft) return;
+      [manualAnswerDraft.keys, manualAnswerDraft.topics, ...Object.values(manualAnswerDraft.answers || {})].forEach(map => {
+        if (!map || !Object.hasOwn(map, from)) return;
+        if (!Object.hasOwn(map, to)) map[to] = map[from];
+        delete map[from];
+      });
+      if (manualAnswerDraft.activeSubject === from) manualAnswerDraft.activeSubject = to;
+    }
+
+    // "MAT", "Türkçe dersi" gibi yazımları Excel'den gelen standart ders adlarına çevirir; kayıtlı veriye dokunmaz.
+    function canonicalizeManualSubjects() {
+      collectManualExamDraft();
+      const subjects = parseSubjectList(els.manualSubjects.value);
+      const renamed = [];
+      const next = subjects.map(subject => {
+        const canon = canonicalExamSubject(subject, true);
+        if (!canon || canon === subject || subjects.includes(canon)) return subject;
+        if (editingManualExamId && manualSubjectHasData(subject)) return subject;
+        migrateManualSubject(subject, canon);
+        renamed.push(`${subject} → ${canon}`);
+        return canon;
+      });
+      if (!renamed.length) return;
+      els.manualSubjects.value = next.join(', ');
+      renderManualExamEntry();
+      queueManualExamSave();
+      toast('Ders adları standart adlara çevrildi: ' + renamed.join(', '));
+    }
+
+    function renderManualTemplateOptions() {
+      const select = document.getElementById('manualExamTemplate');
+      if (!select || !sinavAnaliz()) return;
+      const field = document.getElementById('manualTemplateField');
+      if (field) field.hidden = !!editingManualExamId;
+      const recent = activeExams().filter(exam => (exam.subjects || []).length).slice(0, 6);
+      select.innerHTML = '<option value="">Şablon seçin (isteğe bağlı)</option>' +
+        (recent.length ? `<optgroup label="Bu sınıfın son sınavları">${recent.map(exam => `<option value="exam:${escapeHtml(exam.id)}">${escapeHtml(exam.name)} · ${formatDate(exam.date)}</option>`).join('')}</optgroup>` : '') +
+        `<optgroup label="Hazır şablonlar">${sinavAnaliz().TEMPLATES.map(item => `<option value="tpl:${escapeHtml(item.id)}">${escapeHtml(item.label)}</option>`).join('')}</optgroup>`;
+    }
+
+    // Şablon yalnızca ayarları doldurur (dersler, puanlama, soru sayıları, konular); öğrenci sonuçlarına dokunmaz.
+    function applyManualTemplate(value) {
+      const select = document.getElementById('manualExamTemplate');
+      if (!value || editingManualExamId) { if (select) select.value = ''; return; }
+      let template = null;
+      if (value.startsWith('exam:')) {
+        const exam = activeExams().find(item => item.id === value.slice(5));
+        if (exam) {
+          const scoring = normalizeScoringOptions(exam.scoring);
+          template = { type: exam.type, category: examCategory(exam) === 'individual' ? 'general' : examCategory(exam), subjects: exam.subjects || [],
+            penalty: scoring.penaltyDivisor, maxScore: scoring.maxScore, points: subjectPointText(exam.scoring), scope: exam.scope, showRankings: exam.showRankings,
+            counts: exam.answerSheet ? Object.fromEntries(Object.entries(exam.answerSheet.keys || {}).map(([subject, key]) => [subject, key.length])) : null,
+            choices: exam.answerSheet?.choices, topics: exam.answerSheet?.topics || null };
+        }
+      } else template = sinavAnaliz()?.TEMPLATES.find(item => 'tpl:' + item.id === value) || null;
+      if (select) select.value = '';
+      if (!template) return;
+      if (manualHasEnteredData() && !confirm('Şablon dersleri ve puanlama ayarlarını değiştirir. Aynı adlı derslerdeki girilmiş sonuçlar korunur. Devam edilsin mi?')) return;
+      els.manualExamType.value = template.type || 'Deneme';
+      if (template.category && Object.hasOwn(examCategories, template.category)) els.manualExamCategory.value = template.category;
+      if (template.subjects.length) els.manualSubjects.value = template.subjects.join(', ');
+      els.manualSubjectPoints.value = template.points || '';
+      els.manualMaxScore.value = template.maxScore || 500;
+      els.manualPenaltyRule.value = String(template.penalty || 0);
+      els.manualWrongPenalty.checked = template.penalty === 3;
+      if (template.scope) els.manualExamScope.value = template.scope;
+      if (typeof template.showRankings === 'boolean') els.manualShowRankings.checked = template.showRankings;
+      if (template.counts && manualOptical()) {
+        const subjects = parseSubjectList(els.manualSubjects.value);
+        const draft = syncManualAnswerDraft(subjects);
+        if ([3, 4, 5].includes(template.choices) && !Object.values(draft.answers || {}).some(row => Object.values(row || {}).some(v => /[^_]/.test(v || '')))) draft.choices = template.choices;
+        subjects.forEach(subject => {
+          const count = template.counts[subject];
+          if (Number.isInteger(count) && count > 0 && count <= 100 && !/[^_]/.test(draft.keys[subject] || '')) draft.keys[subject] = '_'.repeat(count);
+          const topics = template.topics?.[subject];
+          if (Array.isArray(topics) && topics.length === draft.keys[subject].length && !draft.topics?.[subject]) (draft.topics ||= {})[subject] = topics.slice();
+        });
+      }
+      changeManualExamCategory();
+      toast('Şablon uygulandı. Sınav adını ve tarihini kontrol edin.');
+      els.manualExamName.focus();
     }
 
     function canDiscardManualExam() {
@@ -4617,6 +4726,7 @@
 
     function renderManualExamSelectors() {
       if (manualDraftClassId && manualDraftClassId !== state.activeClassId) resetManualExam();
+      renderManualTemplateOptions();
       const current = els.manualStudent.value;
       els.manualClass.innerHTML = state.classes.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(classLabel(item))}</option>`).join("");
       els.manualClass.value = state.activeClassId;
@@ -4714,7 +4824,9 @@
           answers[student.id] = marked;
         }
       }
-      return { results, answerSheet: { choices: choices.length, keys, answers } };
+      // Kazanım/konu isteğe bağlıdır: hiç girilmezse answerSheet'e eklenmez ve sınav eskisi gibi değerlendirilir.
+      const topics = window.KemalSinavAnaliz?.normalizeTopics(draft.topics, keys) || null;
+      return { results, answerSheet: { choices: choices.length, keys, answers, ...(topics ? { topics } : {}) } };
     }
 
     function opticalStudentProgress(subjects, row, keys, choices) {
@@ -4764,6 +4876,7 @@
       if (!marking) {
         wrap.innerHTML = `<div class="optical-key-heading"><h4>Cevap Anahtarı</h4><span data-optical-key-progress></span></div>
           ${controls}${manualQuestionGrid('key', key, draft.choices, subject)}
+          ${opticalTopicEditor(subject, key.length, draft)}
           ${status}<button class="primary-btn" type="button" data-save-optical-key>Cevap Anahtarını Kaydet ve Optiği Aç</button>`;
       } else {
         const saved = exam?.answerSheet?.answers || {};
@@ -4788,6 +4901,14 @@
           </div></div>`;
       }
       wrap.onchange = event => {
+        if (event.target.matches('[data-topic-lines]')) {
+          const list = window.KemalSinavAnaliz?.parseTopicLines(event.target.value, key.length) || [];
+          if (list.some(Boolean)) (draft.topics ||= {})[subject] = list;
+          else if (draft.topics) delete draft.topics[subject];
+          queueManualExamSave();
+          renderManualAnswerEntry();
+          return;
+        }
         if (event.target.matches('[data-manual-answer-subject]')) draft.activeSubject = event.target.value;
         else if (event.target.matches('[data-manual-answer-count], [data-manual-choice-count]')) {
           const count = Number(wrap.querySelector('[data-manual-answer-count]').value);
@@ -4802,6 +4923,7 @@
           const allowed = 'ABCDE'.slice(0, choices);
           for (const name of subjects) draft.keys[name] = [...draft.keys[name]].map(letter => allowed.includes(letter) ? letter : '_').join('');
           draft.keys[subject] = draft.keys[subject].slice(0, count).padEnd(count, '_');
+          if (Array.isArray(draft.topics?.[subject])) draft.topics[subject] = Array.from({ length: count }, (_, i) => draft.topics[subject][i] || '');
           queueManualExamSave();
         } else return;
         renderManualAnswerEntry();
@@ -4811,6 +4933,12 @@
         if (!button) return;
         if (button.hasAttribute('data-save-optical-key')) {
           openManualOpticalStudents();
+          return;
+        }
+        if (button.hasAttribute('data-topic-clear')) {
+          if (draft.topics) delete draft.topics[subject];
+          queueManualExamSave();
+          renderManualAnswerEntry();
           return;
         }
         if (button.hasAttribute('data-optical-student')) {
@@ -4866,6 +4994,19 @@
         renderManualAnswerEntry();
       };
       updateManualAnswerStatus();
+    }
+
+    function opticalTopicEditor(subject, count, draft) {
+      const analysis = window.KemalSinavAnaliz;
+      if (!analysis) return '';
+      const list = analysis.normalizeTopicList(draft.topics?.[subject], count);
+      const filled = list ? list.filter(Boolean).length : 0;
+      return `<details class="optical-topics"${filled ? ' open' : ''}><summary>Kazanım / konu ekle <small>İsteğe bağlı · ${filled} / ${count} soruda</small></summary>
+        <p class="optical-topics-hint">Boş bırakabilirsiniz; kazanım girilmezse sınav her zamanki gibi değerlendirilir. Girdiğiniz konular soru analizinde, sınıfın konu tablosunda ve öğrenci karnesindeki konu yorumlarında kullanılır.</p>
+        <label class="optical-topics-input">${escapeHtml(subject)} için konular<textarea data-topic-lines rows="4" spellcheck="false" placeholder="Her satıra bir soru ya da soru aralığı yazın:&#10;1-4: Doğal sayılar&#10;5-7: Kesirler&#10;8: Ölçme">${escapeHtml(analysis.topicLinesText(list || []))}</textarea></label>
+        ${list ? `<div class="optical-topic-preview" aria-label="Soru konuları">${list.map((topic, i) => `<span${topic ? '' : ' class="empty"'}><b>${i + 1}</b>${escapeHtml(topic || 'Konu yok')}</span>`).join('')}</div>
+        <button class="ghost-btn" type="button" data-topic-clear>Bu dersin konularını temizle</button>` : ''}
+      </details>`;
     }
 
     function openManualStudentSheet(id) {
@@ -5023,13 +5164,48 @@
                 : kind === 'percent' ? formatPercent(value) : kind === 'net' ? formatNet(value) : formatNumber(value);
           });
         });
-        if (summary) summary.textContent = `${Object.keys(results).length} öğrenci · ${formatNumber(scoring.pointTotal || scoring.maxScore)} puan üzerinden · ${scoring.penaltyDivisor ? scoring.penaltyDivisor + ' yanlış 1 doğruyu götürür' : 'Kesinti yok'}`;
+        const checks = manualEntryChecks(results, subjects, scoring);
+        if (summary) summary.textContent = `${Object.keys(results).length} öğrenci · ${formatNumber(scoring.pointTotal || scoring.maxScore)} puan üzerinden · ${scoring.penaltyDivisor ? scoring.penaltyDivisor + ' yanlış 1 doğruyu götürür' : 'Kesinti yok'}${checks.length ? ' · Kontrol edin: ' + checks.join(' · ') : ''}`;
         els.saveManualExamBtn.disabled = false;
       } catch (error) {
         if (summary) summary.textContent = error.message;
         els.manualExamEntry.querySelectorAll('[data-net], [data-percent], [data-total]').forEach(cell => { cell.textContent = '-'; });
         els.saveManualExamBtn.disabled = true;
       }
+    }
+
+    // Girişi engellemeden uyarır: bir derste soru sayısı (D+Y+B) diğer öğrencilerden farklı olan satırlar ve puanlı sınavda boş dersler.
+    function manualEntryChecks(results, subjects, scoring) {
+      const analysis = sinavAnaliz();
+      els.manualExamEntry.querySelectorAll('.count-mismatch').forEach(input => { input.classList.remove('count-mismatch'); input.removeAttribute('title'); });
+      if (!analysis) return [];
+      const rows = Object.entries(results).flatMap(([id, result]) => Object.entries(result.subjects || {}).map(([subject, item]) => ({ id, subject, d: item.d, y: item.y, b: item.b })));
+      const notes = analysis.countConsistency(rows).map(issue => {
+        issue.outliers.forEach(outlier => {
+          els.manualExamEntry.querySelectorAll(`[data-manual-student="${cssEscape(outlier.id)}"] input[data-subject="${cssEscape(issue.subject)}"]`).forEach(input => {
+            input.classList.add('count-mismatch');
+            input.title = `Bu derste öğrencilerin çoğunda ${issue.expected} soru var; bu satırda ${outlier.total}.`;
+          });
+        });
+        return `${issue.subject} dersinde ${issue.outliers.length} öğrencinin soru toplamı ${issue.expected} değil`;
+      });
+      if (scoring.pointTotal) {
+        const missing = analysis.missingSubjects(Object.fromEntries(Object.entries(results).map(([id, result]) => [id, result.subjects])), subjects);
+        if (missing.length) notes.push(`${missing.length} öğrencinin bazı dersleri boş; puanlı sınavda boş ders 0 puan sayılır`);
+      }
+      return notes;
+    }
+
+    function importQualityNotes(plan) {
+      const analysis = sinavAnaliz();
+      if (!analysis) return '';
+      const scoredRows = plan.rows.filter(row => row.rowStudent.hasScores);
+      const nameOf = index => fullName(scoredRows[index]?.rowStudent || {});
+      const rows = scoredRows.flatMap((row, index) => Object.entries(row.rowStudent.subjects || {}).map(([subject, item]) => ({ id: index, subject, d: item?.d, y: item?.y, b: item?.b })));
+      const notes = analysis.countConsistency(rows).map(issue => `${escapeHtml(issue.subject)}: çoğu öğrencide ${issue.expected} soru var, ${issue.outliers.length} satırda farklı (${issue.outliers.slice(0, 4).map(item => escapeHtml(nameOf(item.id))).join(', ')}${issue.outliers.length > 4 ? '…' : ''}).`);
+      const missing = analysis.missingSubjects(Object.fromEntries(scoredRows.map((row, index) => [index, row.rowStudent.subjects])), plan.subjects);
+      if (missing.length) notes.push(`${missing.length} öğrencinin bazı ders sonuçları boş${plan.meta.scoring?.pointTotal ? '; puanlı sınavda boş ders 0 puan sayılır' : ''} (${missing.slice(0, 4).map(item => escapeHtml(nameOf(item.id))).join(', ')}${missing.length > 4 ? '…' : ''}).`);
+      return notes.length ? `<div class="note-item import-quality"><strong>Kaydetmeden önce kontrol edin</strong><ul>${notes.map(note => `<li>${note}</li>`).join('')}</ul></div>` : '';
     }
 
     function editManualExam(examId, stage = 'key') {
@@ -6992,6 +7168,105 @@
       renderSummaryPickers();
       renderMeetingPicker();
       renderRankingFilters();
+      renderItemAnalysisSelect();
+    }
+
+    function itemAnalysisExams() {
+      return activeExams().filter(exam => exam.answerSheet?.keys && examCategory(exam) !== 'individual');
+    }
+
+    function renderItemAnalysisSelect() {
+      const select = document.getElementById('itemAnalysisExam');
+      if (!select) return;
+      const current = select.value;
+      const exams = itemAnalysisExams();
+      select.innerHTML = exams.map(exam => `<option value="${escapeHtml(exam.id)}">${escapeHtml(exam.name)} · ${formatDate(exam.date)}</option>`).join('') || '<option value="">Optik girişli sınav yok</option>';
+      if (exams.some(exam => exam.id === current)) select.value = current;
+      if (!select.dataset.bound) { select.dataset.bound = '1'; select.addEventListener('change', buildReport); }
+    }
+
+    const percentText = value => Number.isFinite(value) ? `%${Math.round(value * 100)}` : '—';
+    const scoreBand = value => !Number.isFinite(value) ? '' : value >= .7 ? 'band-high' : value >= .5 ? 'band-mid' : 'band-low';
+
+    // Soru (madde) analizi ve isteğe bağlı kazanım tablosu: yalnızca optik (cevap anahtarlı) sınavlarda soru bazında veri vardır.
+    function buildItemAnalysisReport() {
+      const analysisApi = window.KemalSinavAnaliz;
+      const exams = itemAnalysisExams();
+      const exam = exams.find(item => item.id === document.getElementById('itemAnalysisExam')?.value) || exams[0];
+      els.reportCard.className = 'report-card official-report';
+      if (!analysisApi || !exam) {
+        els.reportCard.innerHTML = '<div class="empty">Soru analizi, <strong>Optik Form (cevap anahtarı ve öğrenci şıkları)</strong> ile girilen sınavlarda çalışır. Doğru/Yanlış/Boş sayısıyla girilen ya da Excel\'den aktarılan sınavlarda soru bazında bilgi olmadığı için bu rapor oluşturulamaz.</div>';
+        return;
+      }
+      const students = new Map(activeStudents().map(student => [student.id, student]));
+      const sheet = { ...exam.answerSheet, answers: Object.fromEntries(Object.entries(exam.answerSheet.answers || {}).filter(([id]) => students.has(id))) };
+      const scores = Object.fromEntries(Object.entries(exam.results || {}).map(([id, result]) => [id, result?.total?.percent]));
+      const data = analysisApi.examAnalysis(sheet, scores);
+      if (!data || !data.n) {
+        els.reportCard.innerHTML = '<div class="empty">Bu sınavda henüz optiği girilmiş öğrenci yok.</div>';
+        return;
+      }
+      const questions = data.subjects.flatMap(subject => subject.questions);
+      const meanP = average(questions.map(q => q.p).filter(Number.isFinite));
+      const hard = questions.filter(q => Number.isFinite(q.p) && q.n >= 5 && q.p < .5);
+      const flagText = { anahtar: 'Cevap anahtarını kontrol edin', zor: 'Çok zor', kolay: 'Çok kolay', celdirici: 'Güçlü çeldirici', ayirt: 'Ayırt ediciliği düşük' };
+      const alerts = [
+        ...data.keyCheck.map(q => `<li class="alert-key"><strong>${escapeHtml(q.subject)} ${q.number}. soru:</strong> başarılı öğrenciler bu soruyu daha çok yanlış yapmış (ayırt edicilik ${String(q.r).replace('.', ',')}). Cevap anahtarını ya da sorunun ifadesini kontrol edin.</li>`),
+        ...data.hardest.filter(q => q.p < .5).map(q => `<li><strong>${escapeHtml(q.subject)} ${q.number}. soru${q.topic ? ` (${escapeHtml(q.topic)})` : ''}:</strong> sınıfın yalnızca ${percentText(q.p)} kadarı doğru yaptı${q.distractor && q.distractor.count / q.n >= .3 ? `; öğrencilerin çoğu ${q.distractor.letter} şıkkını seçti, ortak bir yanılgı olabilir` : ''}. Derste kısa bir tekrar önerilir.</li>`)
+      ];
+      const subjectHtml = data.subjects.map(subject => {
+        const topicTable = subject.topics.length ? `<h4>Kazanım / konu başarısı</h4>
+          <table class="report-table item-topic-table"><thead><tr><th scope="col">Kazanım / konu</th><th scope="col">Sorular</th><th scope="col">D / Y / B</th><th scope="col">Sınıf başarısı</th></tr></thead><tbody>
+          ${subject.topics.map(topic => `<tr${topic.untagged ? ' class="item-untagged"' : ''}><td>${escapeHtml(topic.name)}</td><td>${topic.questions.join(', ')}</td><td>${topic.d} / ${topic.y} / ${topic.b}</td>
+            <td><span class="item-bar ${scoreBand(topic.percent / 100)}"><i style="width:${Math.max(0, Math.min(100, topic.percent || 0))}%"></i></span> <strong>%${formatNumber(topic.percent)}</strong></td></tr>`).join('')}
+          </tbody></table>` : '';
+        const showTopic = subject.hasTopics;
+        const rows = subject.questions.map(q => `<tr class="${q.flags.includes('anahtar') ? 'item-flag-key' : ''}">
+          <td><strong>${q.number}</strong></td>${showTopic ? `<td>${escapeHtml(q.topic || '—')}</td>` : ''}<td>${escapeHtml(q.key)}</td>
+          <td><span class="item-bar ${scoreBand(q.p)}"><i style="width:${Math.round((q.p || 0) * 100)}%"></i></span> ${percentText(q.p)}</td>
+          <td>${escapeHtml(analysisApi.difficultyLabel(q.p))}</td>
+          <td>${Number.isFinite(q.r) ? `${String(q.r).replace('.', ',')} · ${escapeHtml(analysisApi.discriminationLabel(q.r))}` : '—'}</td>
+          <td class="item-choices">${Object.entries(q.choices).map(([letter, count]) => `<span class="${letter === q.key ? 'is-key' : ''}">${letter} ${count}</span>`).join('')}<span>Boş ${q.b}</span></td>
+          <td>${q.flags.map(flag => `<span class="badge ${flag === 'anahtar' ? 'red' : flag === 'kolay' ? 'green' : 'gold'}">${escapeHtml(flagText[flag] || flag)}</span>`).join(' ')}</td></tr>`).join('');
+        const heat = subject.topics.length && subject.topics.length <= 12 ? studentTopicHeatmap(sheet, subject, students) : '';
+        return `<section class="item-subject"><h3>${escapeHtml(subject.subject)} <small>${subject.n} öğrenci · ${subject.questions.length} soru</small></h3>
+          ${topicTable}
+          <h4>Soru tablosu</h4>
+          <div class="table-wrap"><table class="report-table item-table"><thead><tr><th scope="col">Soru</th>${showTopic ? '<th scope="col">Kazanım / konu</th>' : ''}<th scope="col">Cevap</th><th scope="col">Doğru oranı</th><th scope="col">Güçlük</th><th scope="col">Ayırt edicilik</th><th scope="col">Şık dağılımı</th><th scope="col">Not</th></tr></thead><tbody>${rows}</tbody></table></div>
+          ${heat}</section>`;
+      }).join('');
+      els.reportCard.innerHTML = `<article class="item-analysis-report">
+        ${letterheadHtml('Soru ve Kazanım Analizi', `${exam.name} · ${formatDate(exam.date)}`)}
+        <div class="report-kpis">
+          <div class="report-kpi"><span>Optiği girilen öğrenci</span><b>${data.n}</b></div>
+          <div class="report-kpi"><span>Soru sayısı</span><b>${questions.length}</b></div>
+          <div class="report-kpi"><span>Ortalama doğru oranı</span><b>${percentText(meanP)}</b></div>
+          <div class="report-kpi"><span>Sınıfın yarısından azının doğru yaptığı</span><b>${hard.length} soru</b></div>
+        </div>
+        <p class="analysis-caption">Doğru oranı (güçlük), soruyu doğru yanıtlayan öğrencilerin oranıdır: %80 üstü çok kolay, %40–60 orta, %20 altı çok zor. Ayırt edicilik, sınavda en yüksek ve en düşük puanı alan %27'lik grupların bu sorudaki doğru oranı farkıdır; 0,30 ve üzeri iyi, negatif değer cevap anahtarı hatasına işaret edebilir. ${data.discrimination ? '' : `Ayırt edicilik en az ${analysisApi.MIN_DISCRIMINATION} öğrenci gerektirdiği için bu sınavda hesaplanmadı. `}${data.subjects.some(subject => subject.hasTopics) ? '' : 'Kazanım girilmediği için konu tablosu gösterilmiyor; cevap anahtarı adımında isteğe bağlı olarak ekleyebilirsiniz.'}</p>
+        ${alerts.length ? `<div class="item-alerts"><h3>Dikkat edilecekler</h3><ul>${alerts.join('')}</ul></div>` : '<p class="analysis-caption">Belirgin bir sorun görünmüyor: cevap anahtarıyla çelişen ya da sınıfın çoğunun yapamadığı soru yok.</p>'}
+        ${subjectHtml}
+        ${reportFooterHtml()}
+      </article>`;
+    }
+
+    function studentTopicHeatmap(sheet, subject, students) {
+      const analysisApi = window.KemalSinavAnaliz;
+      const key = sheet.keys[subject.subject];
+      const topicList = analysisApi.normalizeTopics(sheet.topics, sheet.keys)?.[subject.subject];
+      const names = subject.topics.filter(topic => !topic.untagged).map(topic => topic.name);
+      const rows = Object.entries(sheet.answers || {}).filter(([id, row]) => students.has(id) && typeof row?.[subject.subject] === 'string')
+        .map(([id, row]) => ({ student: students.get(id), cells: new Map(analysisApi.topicRows(key, topicList, row[subject.subject]).map(item => [item.name.toLocaleLowerCase('tr'), item])) }))
+        .sort((a, b) => fullName(a.student).localeCompare(fullName(b.student), 'tr'));
+      if (!rows.length) return '';
+      return `<h4>Öğrenci × kazanım tablosu</h4>
+        <div class="table-wrap"><table class="report-table item-heatmap"><thead><tr><th scope="col">Öğrenci</th>${names.map(name => `<th scope="col">${escapeHtml(name)}</th>`).join('')}</tr></thead><tbody>
+        ${rows.map(row => `<tr><th scope="row">${escapeHtml(fullName(row.student))}</th>${names.map(name => {
+          const cell = row.cells.get(name.toLocaleLowerCase('tr'));
+          return cell ? `<td class="${scoreBand(cell.percent / 100)}" title="${cell.d} doğru · ${cell.y} yanlış · ${cell.b} boş">%${formatNumber(cell.percent)}</td>` : '<td>—</td>';
+        }).join('')}</tr>`).join('')}
+        </tbody></table></div>
+        <p class="analysis-caption">Yeşil: %70 ve üzeri · Sarı: %50–69 · Turuncu: %50'nin altında. Hücrenin üzerine gelince doğru, yanlış ve boş sayısı görünür.</p>`;
     }
 
     function selectedExamSet() {
@@ -7034,9 +7309,9 @@
       if (els.classAnalysisOptions) els.classAnalysisOptions.hidden = type !== 'classAnalysis';
       if (els.reportSubjectOptions) els.reportSubjectOptions.hidden = !usesAcademicSelectors || onlyBooks;
       if (els.analysisOverview) els.analysisOverview.hidden = !usesAcademicSelectors || onlyBooks;
-      els.refreshReportBtn.textContent = type === 'classAnalysis' ? 'Analizi Oluştur' : type === 'rankingList' ? 'Listeyi Oluştur' : 'Karneyi Oluştur';
+      els.refreshReportBtn.textContent = type === 'classAnalysis' || type === 'itemAnalysis' ? 'Analizi Oluştur' : type === 'rankingList' ? 'Listeyi Oluştur' : 'Karneyi Oluştur';
       els.downloadAnalysisExcelBtn.style.display = usesAcademicSelectors && !onlyBooks ? '' : 'none';
-      els.shareWhatsappBtn.style.display = ['classAnalysis', 'rankingList'].includes(type) ? 'none' : '';
+      els.shareWhatsappBtn.style.display = ['classAnalysis', 'rankingList', 'itemAnalysis'].includes(type) ? 'none' : '';
       document.querySelectorAll('[data-report-mode]').forEach(button => {button.setAttribute('aria-selected',String(button.dataset.reportMode === type));});
       els.reportExamPicker.hidden = !usesAcademicSelectors || onlyBooks || els.reportExam.value !== '__selected__';
       document.querySelectorAll(".report-option-panel").forEach((panel) => panel.classList.remove("active"));
@@ -7047,6 +7322,7 @@
       if (type === 'classAnalysis') els.reportStudent.closest('.field').style.display = 'none';
       if (type === "classList") els.classListOptions.classList.add("active");
       if (type === "rankingList") els.rankingReportOptions.classList.add("active");
+      if (type === 'itemAnalysis') document.getElementById('itemAnalysisOptions')?.classList.add('active');
       if (type === "meetings") els.meetingReportOptions.classList.add("active");
       if (type === "studentSummary") els.studentSummaryOptions.classList.add("active");
       if (type === "development") { els.reportStudent.closest(".field").style.display = ""; document.getElementById("developmentReportOptions")?.classList.add("active"); }
@@ -7069,6 +7345,8 @@
     function renderRankingFilters() {
       if (!els.rankingExam) return;
       const aggregate = isTrialAverageRanking();
+      const minField = document.getElementById('rankingMinField');
+      if (minField) minField.hidden = !aggregate;
       [els.rankingScope, els.rankingClassFilter, els.rankingSchoolFilter, els.rankingProvinceFilter].forEach(select => {
         const field = select?.closest('.field');
         if (field) field.hidden = aggregate;
@@ -7260,12 +7538,17 @@
         count: entries.length,
         score: maxScore ? average(entries.map(({ result }) => result.total.score)) : percent
       }));
-      const ranked = rankParticipantRows(rows.filter(row => row.count));
+      const validExamCount = data.snapshots.filter(item => item.rows.length).length;
+      // Tek iyi sonuçla listenin başına çıkılmasın: varsayılan olarak denemelerin en az yarısına girenler sıralanır.
+      const min = Math.max(1, sinavAnaliz()?.participationThreshold(validExamCount, document.getElementById('rankingMinParticipation')?.value || 'half') || 1);
+      const ranked = rankParticipantRows(rows.filter(row => row.count >= min));
       return {
         examCount: exams.length,
-        validExamCount: data.snapshots.filter(item => item.rows.length).length,
+        validExamCount,
         maxScore,
         ranked,
+        min,
+        few: rows.filter(row => row.count && row.count < min),
         missing: rows.filter(row => !row.count),
         percent: average(ranked.map(row => row.percent)),
         score: average(ranked.map(row => row.score))
@@ -7273,7 +7556,7 @@
     }
 
     function buildTrialAverageRankingReport() {
-      const { examCount, validExamCount, maxScore, ranked, missing, percent, score } = trialAverageRankingData();
+      const { examCount, validExamCount, maxScore, ranked, missing, percent, score, min = 1, few = [] } = trialAverageRankingData();
       els.reportCard.className = "report-card official-report";
       if (!ranked.length) {
         els.reportCard.innerHTML = '<div class="empty">Bu sınıfta ortalaması alınabilecek geçerli deneme sonucu yok.</div>';
@@ -7284,18 +7567,18 @@
           ${letterheadHtml("Deneme Ortalaması Sıralaması", "Sınıf içi sıralama")}
           <div class="report-kpis">
             <div class="report-kpi"><span>Sonucu olan deneme</span><b>${validExamCount} / ${examCount}</b></div>
-            <div class="report-kpi"><span>Sıralanan öğrenci</span><b>${ranked.length} / ${ranked.length + missing.length}</b></div>
+            <div class="report-kpi"><span>Sıralanan öğrenci</span><b>${ranked.length} / ${ranked.length + few.length + missing.length}</b></div>
             <div class="report-kpi"><span>Sınıf başarı ortalaması</span><b>${formatPercent(percent)}</b></div>
             ${maxScore ? `<div class="report-kpi"><span>Sınıf puan ortalaması</span><b>${formatNumber(score)} / ${formatNumber(maxScore)}</b></div>` : ""}
           </div>
-          <p class="analysis-caption">Her öğrencinin geçerli denemeleri eşit ağırlıklıdır. Eksik sonuçlar ortalamaya katılmaz. Aynı görünen ortalamalar aynı sırayı alır. ${maxScore ? "Liste ortak ölçekli ortalama puana göre sıralanır." : "Liste ortalama başarı yüzdesine göre sıralanır."}</p>
+          <p class="analysis-caption">Her öğrencinin geçerli denemeleri eşit ağırlıklıdır. Eksik sonuçlar ortalamaya katılmaz. Aynı görünen ortalamalar aynı sırayı alır. ${min > 1 ? `En az ${min} denemeye giren öğrenciler sıralanır; daha az katılanlar listenin sonunda ayrıca gösterilir. ` : ''}${maxScore ? "Liste ortak ölçekli ortalama puana göre sıralanır." : "Liste ortalama başarı yüzdesine göre sıralanır."}</p>
           <div class="table-wrap">
             <table class="report-table trial-ranking-table">
               <thead><tr><th scope="col">Sıra</th><th scope="col">Öğrenci</th><th scope="col">Okul No</th><th scope="col">Deneme</th><th scope="col">Ort. başarı</th>${maxScore ? '<th scope="col">Ort. puan</th>' : ''}</tr></thead>
               <tbody>
-                ${[...ranked, ...missing].map(row => `
+                ${[...ranked, ...few, ...missing].map(row => `
                   <tr><td><strong>${row.rank ?? "—"}</strong></td><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.schoolNo || "—")}</td>
-                  <td>${row.count} / ${examCount}</td><td><strong>${row.count ? formatPercent(row.percent) : "Sonuç yok"}</strong></td>
+                  <td>${row.count} / ${examCount}${row.count && row.count < min ? ' <small class="badge gold">Az katılım</small>' : ''}</td><td><strong>${row.count ? formatPercent(row.percent) : "Sonuç yok"}</strong></td>
                   ${maxScore ? `<td>${row.count ? `${row.score.toFixed(1).replace(".", ",")} / ${formatNumber(maxScore)}` : "—"}</td>` : ""}</tr>`).join("")}
               </tbody>
             </table>
@@ -7942,6 +8225,7 @@
       if (type === 'classAnalysis') return buildClassAnalysisReport();
       if (type === "classList") return buildClassListReport();
       if (type === "rankingList") return buildRankingListReport();
+      if (type === 'itemAnalysis') return buildItemAnalysisReport();
       if (type === "meetings") return buildMeetingReport();
       if (type === "studentSummary") return buildStudentSummaryReport();
       const students = els.reportStudent.value === '__all__' ? activeStudents() : activeStudents().filter(student => student.id === els.reportStudent.value);
@@ -7991,7 +8275,24 @@
     function verifiedReportTopics(exam, studentId, subject, result) {
       if (!feedbackQuestionCount(result)) return [];
       const entry = subjectValue(exam.topicEvidence?.[studentId], subject);
-      return entry?.basis === topicCountSignature(result) && !validateReportTopics(entry.rows, result) ? entry.rows : [];
+      if (entry?.basis === topicCountSignature(result) && !validateReportTopics(entry.rows, result)) return entry.rows;
+      // Elle konu girilmemişse, cevap anahtarındaki isteğe bağlı kazanımlardan otomatik konu sonucu çıkar.
+      const auto = opticalTopicRows(exam, studentId, subject);
+      return auto.length && !validateReportTopics(auto, result) ? auto : [];
+    }
+
+    function opticalTopicRows(exam, studentId, subject) {
+      const analysis = window.KemalSinavAnaliz;
+      const sheet = exam?.answerSheet;
+      if (!analysis || !sheet?.topics) return [];
+      const key = subjectValue(sheet.keys, subject);
+      const topics = subjectValue(analysis.normalizeTopics(sheet.topics, sheet.keys) || {}, subject);
+      const answer = subjectValue(sheet.answers?.[studentId], subject);
+      if (typeof key !== 'string' || !topics || typeof answer !== 'string') return [];
+      return analysis.topicRows(key, topics, answer)
+        .sort((a, b) => (b.d + b.y + b.b) - (a.d + a.y + a.b))
+        .slice(0, reportTopicLimit)
+        .map(({ name, d, y, b }) => ({ name, d, y, b }));
     }
 
     function openReportTopics() {

@@ -2654,7 +2654,7 @@
 <link rel="stylesheet" href="/css/site-theme.css?v=20261030-glass" data-site-theme-styles>
 <link rel="stylesheet" href="/css/theme-control.css?v=20261217">
 <link rel="stylesheet" href="/css/platform-icons.css?v=20261030" data-platform-icons-styles>
-<link rel="stylesheet" href="analiz.css?v=20261202-optik">
+<link rel="stylesheet" href="analiz.css?v=20261217-sinav">
 <link rel="stylesheet" href="ajanda-gorunum.css">
 <link rel="stylesheet" href="ajanda-tema.css?v=20261111">
 <link rel="stylesheet" href="ajanda-masa.css?v=20261214-books-endpoint">
@@ -3028,6 +3028,10 @@
               <label for="manualStudent">Öğrenci</label>
               <select id="manualStudent"></select>
             </div>
+            <div class="field" id="manualTemplateField">
+              <label for="manualExamTemplate">Şablondan başla</label>
+              <select id="manualExamTemplate"><option value="">Şablon seçin (isteğe bağlı)</option></select>
+            </div>
             <div class="field">
               <label for="manualExamName">Sınav adı</label>
               <input id="manualExamName" placeholder="Örn. Haftalık Değerlendirme">
@@ -3341,7 +3345,7 @@
 
       <section id="reportsView" class="content-view">
         <div class="report-workspace printable">
-          <div class="analysis-heading"><div><h3>Analiz ve Karne Merkezi</h3><span id="analysisClassLabel"></span></div><div class="report-mode-tabs" role="tablist" aria-label="Analiz görünümü"><button type="button" role="tab" data-report-mode="classAnalysis">Sınıf Analizi</button><button type="button" role="tab" data-report-mode="academic">Öğrenci Karnesi</button><button type="button" role="tab" data-report-mode="development">Gelişim Karnesi</button><button type="button" role="tab" data-report-mode="comparison">Deneme Karşılaştırma</button><button type="button" role="tab" data-report-mode="rankingList">Sıralama</button></div></div>
+          <div class="analysis-heading"><div><h3>Analiz ve Karne Merkezi</h3><span id="analysisClassLabel"></span></div><div class="report-mode-tabs" role="tablist" aria-label="Analiz görünümü"><button type="button" role="tab" data-report-mode="classAnalysis">Sınıf Analizi</button><button type="button" role="tab" data-report-mode="academic">Öğrenci Karnesi</button><button type="button" role="tab" data-report-mode="development">Gelişim Karnesi</button><button type="button" role="tab" data-report-mode="comparison">Deneme Karşılaştırma</button><button type="button" role="tab" data-report-mode="rankingList">Sıralama</button><button type="button" role="tab" data-report-mode="itemAnalysis">Soru Analizi</button></div></div>
           <div id="analysisOverview" class="analysis-overview" aria-live="polite"></div>
           <div class="report-options">
             <div class="form-grid">
@@ -3353,6 +3357,7 @@
                   <option value="classAnalysis">Sınıf analiz raporu</option>
                   <option value="comparison">Karşılaştırmalı karne</option>
                   <option value="rankingList">Sınav sıralama listesi</option>
+                  <option value="itemAnalysis">Soru ve kazanım analizi</option>
                   <option value="classList">Resimli sınıf listesi</option>
                   <option value="meetings">Veli görüşme raporu</option>
                   <option value="studentSummary">Öğrenci bilgi özeti</option>
@@ -3362,11 +3367,27 @@
             <div id="classListOptions" class="report-option-panel">
               <label class="check-chip"><input id="classListParents" type="checkbox"> Anne ve baba adlarını göster</label>
             </div>
+            <div id="itemAnalysisOptions" class="report-option-panel">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="itemAnalysisExam">Sınav</label>
+                  <select id="itemAnalysisExam"></select>
+                </div>
+              </div>
+            </div>
             <div id="rankingReportOptions" class="report-option-panel">
               <div class="form-grid">
                 <div class="field">
                   <label for="rankingExam">Sıralama ölçütü</label>
                   <select id="rankingExam"></select>
+                </div>
+                <div class="field" id="rankingMinField" hidden>
+                  <label for="rankingMinParticipation">Sıralamaya alınanlar</label>
+                  <select id="rankingMinParticipation">
+                    <option value="half">Denemelerin en az yarısına girenler</option>
+                    <option value="any">En az bir denemeye girenler</option>
+                    <option value="all">Tüm denemelere girenler</option>
+                  </select>
                 </div>
                 <div class="field">
                   <label for="rankingScope">Liste türü</label>
@@ -3896,7 +3917,8 @@
   <script src="../js/agenda-family-view.js?v=20261207"></script>
   <script src="veli-paylasim.js?v=20261207"></script>
   <script src="kitap-degerlendirme.js?v=20261214"></script>
-  <script src="app.js?v=20261217-hava"></script>
+  <script src="sinav-analiz.js?v=20261217"></script>
+  <script src="app.js?v=20261217-sinav"></script>
   <script src="gelisim-karnesi.js?v=20261217"></script>
   <script src="ajanda-gelisim-ui.js?v=20261217-dersler"></script>
   <script src="ajanda-gunluk.js?v=20261217"></script>

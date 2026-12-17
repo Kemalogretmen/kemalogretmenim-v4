@@ -135,7 +135,7 @@
     const top = num(e.rank) && num(e.participant_count) && e.participant_count ? Math.max(1, Math.round(e.rank / e.participant_count * 100)) : null;
     const subjects = e.subjects ? Object.entries(e.subjects).filter(([, v]) => num(v?.percent)).map(([name, v]) => `<li><span>${esc(name)}</span><div class="vk-bar"><i style="width:${Math.max(0, Math.min(100, v.percent))}%"></i>${num(v.class_average) ? `<b class="vk-tick" style="left:${Math.max(0, Math.min(100, v.class_average))}%" title="Sınıf ortalaması %${fmt1(v.class_average)}"></b>` : ''}</div><b>%${fmt1(v.percent)}</b></li>`).join('') : '';
     const diff = num(e.class_average) && num(p) ? p - e.class_average : null;
-    return `<details class="vk-exam"${open ? ' open' : ''}><summary><div><h3>${esc(e.name)}</h3><p>${esc(fmtDate(e.date))}</p></div>
+    return `<details class="vk-exam"${open ? ' open' : ''}><summary><div><h3>${esc(e.name)}</h3><p>${esc(fmtDate(e.date))}${A().CATEGORY_NAMES[e.category] ? ` · ${esc(A().CATEGORY_NAMES[e.category].replace(/^./, c => c.toLocaleUpperCase('tr')))}` : ''}</p></div>
       <div class="vk-exam-score">${num(diff) ? `<small class="${diff >= 0 ? 'pos' : 'neg'}">sınıf ort. ${signed(diff)}</small>` : ''}<strong>%${fmt1(p)}</strong>${levelBadge(A().level(p))}</div></summary>
       <div class="vk-meta">${counts}${num(e.class_average) ? `<span>Sınıf ortalaması %${fmt1(e.class_average)}</span>` : ''}${num(e.rank) ? `<span>Sınıf sırası ${e.rank} / ${e.participant_count}${top ? ` · ilk %${top}` : ''}</span>` : ''}</div>
       ${subjects ? `<ul class="vk-subjects">${subjects}</ul>` : ''}</details>`;
@@ -179,9 +179,10 @@
     const d = result.data || {};
     const R = A().analyse(d);
     const s = R.sum;
+    const allExams = A().chrono(d.exams);
     $('vkStudent').textContent = d.student_name || 'Öğrencimiz';
     $('vkSub').textContent = [d.class_name, d.teacher_name].filter(Boolean).join(' · ');
-    $('vkDate').textContent = `Rapor tarihi: ${fmtDate(d.generated_at || new Date().toISOString())}${s.count ? ` · ${s.count} sınav (${shortDate(s.first)} – ${shortDate(s.lastDate)})` : ''}`;
+    $('vkDate').textContent = `Rapor tarihi: ${fmtDate(d.generated_at || new Date().toISOString())}${allExams.length ? ` · ${allExams.length} sınav (${shortDate(allExams[0].date)} – ${shortDate(allExams.at(-1).date)})` : ''}`;
     $('vkExpiry').textContent = `Bu bağlantı ${fmtDate(result.expires_at)} tarihine kadar geçerlidir.`;
     const parts = [];
     const exams = Array.isArray(d.exams) ? A().chrono(d.exams) : null;
@@ -189,7 +190,7 @@
     // 1) Özet panosu
     const kpis = [];
     if (exams && s.count) {
-      kpis.push(kpi('Genel ortalama', `%${fmt1(s.mean)}`, `${s.count} sınavın ortalaması`, levelBadge(R.level)));
+      kpis.push(kpi('Genel ortalama', `%${fmt1(s.mean)}`, R.trendLabel ? `${s.count} ${esc(R.trendLabel)} ortalaması` : `${s.count} sınavın ortalaması`, levelBadge(R.level)));
       kpis.push(kpi('Son sınav', `%${fmt1(s.last)}`, num(s.delta) ? (Math.abs(s.delta) < 0.05 ? 'önceki sınavla aynı' : `<em class="${s.delta > 0 ? 'pos' : 'neg'}">${s.delta > 0 ? '▲' : '▼'} ${fmt1(Math.abs(s.delta))} puan</em> öncekine göre`) : esc(s.lastName)));
       if (num(s.vsClass)) kpis.push(kpi('Sınıf ortalamasına göre', `${signed(s.vsClass)}`, 'puan (sınav ortalaması)'));
       else if (num(s.topPercent)) kpis.push(kpi('Sınıf içindeki yeri', `İlk %${s.topPercent}`, 'son sınava göre'));
@@ -211,7 +212,7 @@
       else {
         const stats = [s.best ? `<span>En yüksek <b>%${fmt1(s.best.total.percent)}</b><small>${esc(s.best.name)}</small></span>` : '', s.worst && s.count > 1 ? `<span>En düşük <b>%${fmt1(s.worst.total.percent)}</b><small>${esc(s.worst.name)}</small></span>` : '',
           s.consistency ? `<span>İstikrar <b>${s.consistency}</b><small>standart sapma ${fmt1(s.stdev)}</small></span>` : '', num(s.slope) && s.count >= 3 ? `<span>Eğilim <b class="${s.slope >= 0 ? 'pos' : 'neg'}">${signed(s.slope)}</b><small>puan / sınav</small></span>` : ''].join('');
-        if (exams.length >= 2) parts.push(`<section class="vk-section"><h2>Başarı gelişimi</h2>${trendChart(exams, s.slope)}<div class="vk-stats">${stats}</div></section>`);
+        if (R.trendExams.length >= 2) parts.push(`<section class="vk-section"><h2>Başarı gelişimi</h2>${R.trendLabel ? `<p class="vk-muted vk-trend-note">Grafik ve özet yalnızca ${esc(R.trendLabel)} sonuçlarından hazırlandı; farklı türdeki sınavlar aşağıdaki ayrıntılarda ayrıca yer alır.</p>` : ''}${trendChart(R.trendExams, s.slope)}<div class="vk-stats">${stats}</div></section>`);
       }
     }
     // 4) Ders analizi

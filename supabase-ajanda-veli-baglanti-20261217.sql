@@ -46,13 +46,34 @@ revoke all on function public.agenda_family_access_hash(text) from public, anon,
 -- Yalnızca bilinen anahtarları true/false olarak saklar.
 create or replace function public.agenda_family_access_fields(p_fields jsonb)
 returns jsonb language plpgsql immutable set search_path = '' as $$
-declare result jsonb := '{}'::jsonb; k text;
+declare result jsonb := '{}'::jsonb; k text; cats jsonb;
 begin
   foreach k in array array['exams','subjects','counts','class_average','rank','attendance','books','comment'] loop
     result := result || jsonb_build_object(k, coalesce(p_fields -> k = 'true'::jsonb, false));
   end loop;
+  -- İsteğe bağlı sınav türü filtresi. Yoksa (eski bağlantılar) tüm türler gösterilir.
+  if jsonb_typeof(p_fields -> 'categories') = 'array' then
+    select coalesce(jsonb_agg(distinct x), '[]'::jsonb) into cats from jsonb_array_elements_text(p_fields -> 'categories') x
+      where x in ('general', 'individual', 'bilsem', 'subject', 'other');
+    if jsonb_array_length(cats) between 1 and 4 then result := result || jsonb_build_object('categories', cats); end if;
+  end if;
   return result;
 end; $$;
+
+-- Ajandadaki examCategory() ile aynı kural: kayıtlı tür yoksa sınav adı/türünden çıkarılır.
+create or replace function public.agenda_exam_category(e jsonb)
+returns text language plpgsql immutable set search_path = '' as $$
+declare label text;
+begin
+  if e ->> 'category' in ('general', 'individual', 'bilsem', 'subject', 'other') then return e ->> 'category'; end if;
+  label := upper(translate(coalesce(e ->> 'type', ''), 'çğıöşüâîûÇĞİÖŞÜÂÎÛ', 'cgiosuaiuCGIOSUAIU'));
+  if label ~ '\mBILSEM\M' then return 'bilsem'; end if;
+  if label ~ '\mBIREYSEL\M' then return 'individual'; end if;
+  if label ~ '\m(DERS BAZLI|KAZANIM)\M' then return 'subject'; end if;
+  if btrim(label) = '' or label ~ '\mDENEME\M' then return 'general'; end if;
+  return 'other';
+end; $$;
+revoke all on function public.agenda_exam_category(jsonb) from public, anon, authenticated;
 revoke all on function public.agenda_family_access_fields(jsonb) from public, anon, authenticated;
 
 create or replace function public.agenda_family_access_create(p_class_id text, p_student_ids text[], p_kind text, p_days integer, p_fields jsonb)
@@ -185,7 +206,7 @@ create or replace function public.agenda_family_access_view(p_token text, p_pin 
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   acc public.agenda_family_access; c public.agenda_family_classes; a jsonb; s jsonb; f jsonb; t public.user_profiles;
-  e jsonb; res jsonb; subjects jsonb; subject record; item jsonb; exams jsonb := '[]'::jsonb; books jsonb := '[]'::jsonb; show_rank boolean;
+  e jsonb; res jsonb; subjects jsonb; subject record; item jsonb; exams jsonb := '[]'::jsonb; books jsonb := '[]'::jsonb; show_rank boolean; cat text;
   att jsonb := '{}'::jsonb; mean numeric; rank integer; n integer; status text; rec jsonb;
   sm jsonb; sn integer; smean numeric;
 begin
@@ -221,7 +242,9 @@ begin
         continue;
       end if;
       if f -> 'exams' = 'false'::jsonb or jsonb_array_length(exams) >= 20 then continue; end if;
-      item := jsonb_build_object('name', left(e ->> 'name', 180), 'date', left(e ->> 'date', 10),
+      cat := public.agenda_exam_category(e);
+      if jsonb_typeof(f -> 'categories') = 'array' and not (f -> 'categories') ? cat then continue; end if;
+      item := jsonb_build_object('name', left(e ->> 'name', 180), 'date', left(e ->> 'date', 10), 'category', cat,
         'total', public.agenda_family_metrics(res -> 'total', jsonb_build_object('counts', f -> 'counts', 'score', f -> 'counts')));
       if f -> 'subjects' = 'true'::jsonb then
         subjects := '{}'::jsonb;

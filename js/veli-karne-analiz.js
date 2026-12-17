@@ -37,6 +37,20 @@
       .slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
   }
 
+  // Farklı türdeki sınavlar (genel deneme, yazılı, BİLSEM…) aynı çizgide karşılaştırılmaz:
+  // birden çok tür varsa eğilim ve özet en çok sınavı olan türden (eşitlikte genel deneme) hesaplanır.
+  const CATEGORY_NAMES = { general: 'genel deneme', subject: 'ders bazlı değerlendirme', bilsem: 'BİLSEM denemesi', individual: 'bireysel deneme', other: 'diğer sınav' };
+  const CATEGORY_ORDER = ['general', 'subject', 'bilsem', 'individual', 'other'];
+  function primaryExams(exams) {
+    const list = chrono(exams);
+    const groups = new Map();
+    list.forEach(e => { const k = CATEGORY_NAMES[e.category] ? e.category : ''; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); });
+    if (groups.size < 2 || groups.has('')) return { list, category: null, partial: false };
+    const [category, chosen] = [...groups.entries()].sort((a, b) => b[1].length - a[1].length || CATEGORY_ORDER.indexOf(a[0]) - CATEGORY_ORDER.indexOf(b[0]))[0];
+    if (chosen.length < 2) return { list, category: null, partial: false };
+    return { list: chosen, category, label: CATEGORY_NAMES[category], partial: true };
+  }
+
   function summary(exams) {
     const list = chrono(exams);
     const scores = list.map(e => e.total.percent);
@@ -316,16 +330,17 @@
 
   function analyse(data) {
     const exams = Array.isArray(data?.exams) ? data.exams : [];
-    const sum = summary(exams);
+    const main = primaryExams(exams);
+    const sum = summary(main.list);
     const subjectList = subjects(exams);
     const split = strengths(subjectList, sum.mean);
     const ans = answers(exams);
     const att = attendance(data?.attendance);
     const books = Array.isArray(data?.books) ? data.books : null;
-    return { sum, subjects: subjectList, split, answers: ans, attendance: att, books,
+    return { sum, trendExams: main.list, trendLabel: main.partial ? main.label : '', subjects: subjectList, split, answers: ans, attendance: att, books,
       bookMean: books && books.length ? round1(mean(books.map(b => b.percent))) : null,
       insights: insights({ sum, subjectList, split, ans, att, books }), tips: tips(split.growth), level: level(sum.mean) };
   }
 
-  return { analyse, feedback, firstName, summary, subjects, strengths, answers, attendance, insights, level, slope, stdev, chrono, LEVELS, clamp };
+  return { analyse, feedback, firstName, primaryExams, CATEGORY_NAMES, summary, subjects, strengths, answers, attendance, insights, level, slope, stdev, chrono, LEVELS, clamp };
 });

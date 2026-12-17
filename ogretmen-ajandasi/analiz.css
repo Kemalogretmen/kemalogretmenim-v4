@@ -261,3 +261,50 @@
   .learning-feedback-item,.learning-summary { break-inside:avoid; }
   .learning-summary,.learning-goals { print-color-adjust:exact; }
 }
+
+/* Sınav girişi kontrolleri */
+.manual-results-table input.count-mismatch, .manual-count-fields input.count-mismatch { border-color: #d97706 !important; background: #fff7e6; box-shadow: 0 0 0 2px rgba(217, 119, 6, .25); }
+.import-quality { border-left: 4px solid #d97706; background: #fff8ec; }
+.import-quality ul { margin: 6px 0 0; padding-left: 18px; }
+html[data-theme=dark] .manual-results-table input.count-mismatch, html[data-theme=dark] .manual-count-fields input.count-mismatch { background: #3a2a10; }
+html[data-theme=dark] .import-quality { background: #2e2412; }
+
+/* Soru ve kazanım analizi */
+.item-analysis-report h3 small { font-weight: 600; color: var(--muted, #5b6676); font-size: .8em; margin-left: 6px; }
+.item-analysis-report .item-subject { margin-top: 22px; break-inside: auto; }
+.item-analysis-report h4 { margin: 14px 0 8px; }
+.item-alerts { border: 1px solid #f3c58b; background: #fff8ec; border-radius: 14px; padding: 12px 16px; margin: 12px 0; }
+.item-alerts h3 { margin: 0 0 6px; font-size: 1rem; }
+.item-alerts ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.item-alerts .alert-key { color: #9a3412; }
+.item-bar { display: inline-block; width: 70px; height: 8px; border-radius: 999px; background: #e6ebf2; vertical-align: middle; overflow: hidden; margin-right: 4px; }
+.item-bar i { display: block; height: 100%; border-radius: 999px; background: #64748b; }
+.item-bar.band-high i { background: #16a34a; } .item-bar.band-mid i { background: #d97706; } .item-bar.band-low i { background: #ea580c; }
+.item-table td, .item-topic-table td { vertical-align: middle; }
+.item-table tr.item-flag-key td { background: #fff1ec; }
+.item-choices span { display: inline-block; padding: 1px 6px; margin: 1px 2px 1px 0; border-radius: 6px; background: #f1f4f8; font-size: .85em; white-space: nowrap; }
+.item-choices span.is-key { background: #dcfce7; color: #14532d; font-weight: 800; }
+.item-heatmap td { text-align: center; font-weight: 700; }
+.item-heatmap td.band-high { background: #dcfce7; color: #14532d; } .item-heatmap td.band-mid { background: #fef3c7; color: #78350f; } .item-heatmap td.band-low { background: #ffedd5; color: #9a3412; }
+.optical-topics { margin: 12px 0; border: 1px dashed #b9c2f5; border-radius: 12px; padding: 10px 14px; background: #f8f9ff; }
+.optical-topics summary { cursor: pointer; font-weight: 800; }
+.optical-topics summary small { font-weight: 600; color: var(--muted, #5b6676); margin-left: 6px; }
+.optical-topics-hint { margin: 8px 0; font-size: .9em; color: var(--muted, #5b6676); }
+.optical-topics-input { display: grid; gap: 4px; font-weight: 700; }
+.optical-topics-input textarea { width: 100%; font: inherit; font-weight: 500; padding: 8px 10px; border-radius: 10px; border: 1px solid #cfd6e4; resize: vertical; }
+.optical-topic-preview { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.optical-topic-preview span { display: inline-flex; gap: 6px; align-items: center; padding: 3px 8px; border-radius: 8px; background: #eef1fe; font-size: .85em; }
+.optical-topic-preview span b { color: #3b4fd8; }
+.optical-topic-preview span.empty { background: #f3f4f6; color: #8a94a3; }
+html[data-theme=dark] .item-alerts { background: #2e2412; border-color: #6b4a1a; }
+html[data-theme=dark] .item-alerts .alert-key { color: #fdba74; }
+html[data-theme=dark] .item-bar { background: #2a3647; }
+html[data-theme=dark] .item-table tr.item-flag-key td { background: #3a1c10; }
+html[data-theme=dark] .item-choices span { background: #1e2a3b; }
+html[data-theme=dark] .item-choices span.is-key { background: #13301f; color: #86efac; }
+html[data-theme=dark] .item-heatmap td.band-high { background: #13301f; color: #86efac; } html[data-theme=dark] .item-heatmap td.band-mid { background: #33280c; color: #fcd34d; } html[data-theme=dark] .item-heatmap td.band-low { background: #3a1c10; color: #fdba74; }
+html[data-theme=dark] .optical-topics { background: #172130; border-color: #3b4a8a; }
+html[data-theme=dark] .optical-topic-preview span { background: #1f2a44; }
+@media print { .item-alerts, .item-heatmap td { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+
+.item-topic-table tr.item-untagged td { color: var(--muted, #64748b); font-style: italic; }

@@ -65,3 +65,6 @@ html[data-theme="dark"] .vb-panel { background: #1c2736; border-color: #2a3646; 
 .vb-card-row .vb-card { max-width: 560px; background: #fff; }
 html[data-theme=dark] .vb-bulk, html[data-theme=dark] .vb-card-row td { background: #1c2736; }
 html[data-theme=dark] .vb-card-row .vb-card { background: #17202c; }
+
+.vb-subhead { margin: 12px 0 6px; font-size: 13px; color: var(--muted, #64748b); }
+.vb-cats-note { display: block; margin-top: 4px; font-size: 11.5px; color: var(--muted, #64748b); }

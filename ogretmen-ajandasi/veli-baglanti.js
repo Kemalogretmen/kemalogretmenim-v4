@@ -7,6 +7,8 @@
     ['class_average', 'Sınıf ortalaması (en az 5 öğrenci varsa)', true], ['rank', 'Sınıf sırası', false], ['attendance', 'Devam özeti', true],
     ['books', 'Kitap değerlendirmeleri', true], ['comment', 'Gelişim karnesindeki öğretmen görüşü', true]
   ];
+  // Veliye gösterilecek sınav türleri (ajandadaki examCategories ile aynı anahtarlar). Hepsi seçiliyse filtre gönderilmez.
+  const CATEGORY_LABELS = [['general', 'Genel denemeler'], ['subject', 'Ders bazlı / kazanım değerlendirmeleri'], ['bilsem', 'BİLSEM denemeleri'], ['individual', 'Bireysel denemeler'], ['other', 'Diğer sınavlar (yazılı vb.)']];
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const fmtDate = value => { const d = new Date(value); return value && Number.isFinite(d.getTime()) ? d.toLocaleDateString('tr-TR') : '-'; };
   const fmtDateTime = value => { const d = new Date(value); return value && Number.isFinite(d.getTime()) ? d.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : ''; };
@@ -97,6 +99,7 @@
     const kind = dialog.querySelector('[name=vbKind]:checked')?.value || 'view';
     const selected = new Set(Array.from(dialog.querySelectorAll('[data-vb-student]:checked'), x => x.value));
     const fieldState = Object.fromEntries(FIELD_LABELS.map(([k, , d]) => [k, dialog.querySelector(`[data-vb-field="${k}"]`)?.checked ?? d]));
+    const catState = Object.fromEntries(CATEGORY_LABELS.map(([k]) => [k, dialog.querySelector(`[data-vb-cat="${k}"]`)?.checked ?? true]));
     const days = dialog.querySelector('#vbDays')?.value;
     dialog.innerHTML = `
       <header class="vb-head"><div><h3>QR ve özel bağlantı · ${esc(c.className)}</h3><p>Veli yalnızca kendi çocuğunun, sizin izin verdiğiniz bilgilerini görür. Sağlık, aile, iletişim bilgileri ve öğretmen notları hiçbir zaman paylaşılmaz.</p></div>
@@ -107,6 +110,7 @@
           <label class="vb-option"><input type="radio" name="vbKind" value="invite" ${kind === 'invite' ? 'checked' : ''}><span><b>Veli hesabına QR davet</b><small>Tek kullanımlık. Veli hesabıyla giriş yapınca çocuğuna otomatik bağlanır; yayınladığınız karneleri ve e-posta bildirimlerini alır.</small></span></label>
           <label class="field"><span>Geçerlilik süresi</span><select id="vbDays">${(kind === 'view' ? [[30, '30 gün'], [90, '90 gün'], [180, '6 ay'], [365, '1 yıl']] : [[7, '7 gün'], [14, '14 gün'], [30, '30 gün'], [60, '60 gün']]).map(([v, l]) => `<option value="${v}" ${String(v) === days ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
           ${kind === 'view' ? `<h4>2. Velinin görebilecekleri</h4><div class="vb-fields">${FIELD_LABELS.map(([k, l]) => `<label><input type="checkbox" data-vb-field="${k}" ${fieldState[k] ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div>
+            <h4 class="vb-subhead">Gösterilecek sınav türleri</h4><div class="vb-fields vb-cats">${CATEGORY_LABELS.map(([k, l]) => `<label><input type="checkbox" data-vb-cat="${k}" ${catState[k] ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div>
             <p class="vb-note">Veli, ajandanızın buluttaki son kaydını görür. Değişikliklerden sonra “Buluta Kaydet” yeterlidir; bağlantı kendiliğinden güncellenir.</p>` : ''}
         </section>
         <section class="vb-panel"><h4>${kind === 'view' ? '3' : '2'}. Öğrenciler</h4>
@@ -140,7 +144,7 @@
               `<button type="button" class="ghost-btn danger" data-vb-delete="${esc(row.id)}">Sil</button>`
             ].filter(Boolean).join('');
             return `<tr><td class="vb-pick">${can ? `<input type="checkbox" data-vb-pick value="${esc(row.id)}" aria-label="${esc(studentName(row.student_id))} seç">` : ''}</td>
-              <td>${esc(studentName(row.student_id))}</td><td>${row.kind === 'view' ? 'Karne bağlantısı' : 'QR davet'}</td><td><span class="vb-pill ${tone}">${label}</span>${legacy ? '<small class="vb-legacy">PIN görüntülenemez (eski bağlantı)</small>' : ''}</td>
+              <td>${esc(studentName(row.student_id))}</td><td>${row.kind === 'view' ? 'Karne bağlantısı' : 'QR davet'}${Array.isArray(row.fields?.categories) ? `<small class="vb-cats-note">Yalnızca: ${esc(row.fields.categories.map(k => (CATEGORY_LABELS.find(([key]) => key === k) || [k, k])[1].split(' (')[0]).join(', '))}</small>` : ''}</td><td><span class="vb-pill ${tone}">${label}</span>${legacy ? '<small class="vb-legacy">PIN görüntülenemez (eski bağlantı)</small>' : ''}</td>
               <td>${row.open_count ? `${row.open_count} kez · ${fmtDateTime(row.last_opened_at)}` : 'Açılmadı'}</td><td>${fmtDate(row.expires_at)}</td>
               <td><div class="vb-row-actions">${actions}</div></td></tr>${can && openCards.has(row.id) ? `<tr class="vb-card-row"><td colspan="7">${cardHtml(row)}</td></tr>` : ''}`;
           }).join('')}</tbody></table>`;
@@ -165,6 +169,9 @@
     const kind = dialog.querySelector('[name=vbKind]:checked')?.value || 'view';
     const fields = Object.fromEntries(FIELD_LABELS.map(([k]) => [k, Boolean(dialog.querySelector(`[data-vb-field="${k}"]`)?.checked)]));
     if (kind === 'view' && !Object.values(fields).some(Boolean)) { setStatus('Velinin görebileceği en az bir alan seçin.'); return; }
+    const cats = CATEGORY_LABELS.map(([k]) => k).filter(k => dialog.querySelector(`[data-vb-cat="${k}"]`)?.checked);
+    if (kind === 'view' && fields.exams && !cats.length) { setStatus('En az bir sınav türü seçin.'); return; }
+    if (kind === 'view' && cats.length < CATEGORY_LABELS.length) fields.categories = cats;
     if (kind === 'view' && !confirm(`${ids.length} öğrenci için karne bağlantısı oluşturulacak. Bu öğrencilerin varsa eski bağlantıları iptal edilir. Devam edilsin mi?`)) return;
     busy = true; setStatus('Bulut kaydı kontrol ediliyor…');
     try {
