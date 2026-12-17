@@ -945,7 +945,17 @@
     return row.content_type === 'reading' && (row.status === 'completed' || Boolean(meta.readingResult));
   }
 
+  function agendaDevelopmentLink(student) {
+    if (!student || !student.agenda_source_student_id || !student.agenda_source_class_id) return '';
+    return '<a class="teacher-mini-btn" href="/ogretmen-ajandasi/index.html?mobileView=reportsView&amp;report=development&amp;classId=' +
+      encodeURIComponent(student.agenda_source_class_id) + '&amp;studentId=' + encodeURIComponent(student.agenda_source_student_id) + '">Gelişim Karnesi</a>';
+  }
+
   function renderStudentReportActions(student) {
+    return agendaDevelopmentLink(student) + renderStudentReportButtons(student);
+  }
+
+  function renderStudentReportButtons(student) {
     var records = getProgressForStudent(student);
     var exams = records.filter(function(row) {
       return row.content_type === 'exam' && getRemoteMeta(row).resultSnapshot;

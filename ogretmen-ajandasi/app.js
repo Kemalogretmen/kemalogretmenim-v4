@@ -9035,7 +9035,8 @@
     }
 
     function clearAllData() {
-      if (!confirm("Tarayıcıdaki tüm ajanda verisi silinsin mi? Önce yedek aldığınızdan emin olun.")) return;
+      const answer = prompt("Bu tarayıcıdaki tüm ajanda verisi silinecek ve bu işlem geri alınamaz. Önce yedek aldığınızdan emin olun. Devam etmek için SİL yazın.");
+      if (String(answer || "").trim().toLocaleUpperCase("tr") !== "SİL") { if (answer !== null) toast("Silme iptal edildi: SİL yazılmadı."); return; }
       agendaStorage.removeItem(STORE_KEY);
       state = loadState();
       ensureInitialClass();

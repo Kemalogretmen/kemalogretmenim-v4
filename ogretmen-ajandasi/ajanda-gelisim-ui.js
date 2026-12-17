@@ -244,3 +244,28 @@
   window.addEventListener('kemal-agenda-unlocked', () => { init(); renderToday(); });
   setInterval(() => { if (document.body.dataset.agendaView === 'dashboardView' && !document.hidden) renderToday(); }, 60 * 1000);
 })();
+document.addEventListener('change', event => {
+  if (event.target?.id !== 'backupFile') return;
+  const label = document.querySelector('[data-backup-file-name]');
+  if (label) label.textContent = event.target.files?.[0]?.name || 'Dosya seçilmedi';
+});
+// Öğretmen Paneli'nden gelen "Gelişim Karnesi" bağlantısı: yalnızca bu hesabın kendi ajandasındaki öğrenci açılır.
+window.addEventListener('kemal-agenda-unlocked', () => setTimeout(() => {
+  try {
+    const query = new URLSearchParams(window.location.search || '');
+    if (query.get('report') !== 'development' || query.get('mobileView') !== 'reportsView') return;
+    if (typeof state === 'undefined' || typeof cloudSync === 'undefined') return; // eslint-disable-line no-undef
+    const owner = localStorage.getItem('kemalOgretmenAjandasi.v1.owner');
+    if (!cloudSync.userId || owner !== cloudSync.userId) return; // eslint-disable-line no-undef
+    const classId = query.get('classId'), studentId = query.get('studentId');
+    const student = state.students.find(item => item.id === studentId && item.classId === classId); // eslint-disable-line no-undef
+    if (!student || !state.classes.some(item => item.id === classId)) return; // eslint-disable-line no-undef
+    state.activeClassId = classId; // eslint-disable-line no-undef
+    window.renderAll?.();
+    document.querySelector('.nav button[data-view="reportsView"]')?.click();
+    const type = document.getElementById('reportType'); if (type) type.value = 'development';
+    window.renderReportSelectors?.(); window.renderReportOptions?.();
+    const select = document.getElementById('reportStudent'); if (select) select.value = studentId;
+    window.buildReport?.();
+  } catch (error) { console.warn(error); }
+}, 0));
