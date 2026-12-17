@@ -101,3 +101,10 @@ test('dice and wheel helpers stay in range and land on the chosen slice', () => 
     for(let k = 0; k < n; k++) assert.equal(Studio.wheelIndex(-(k * slice + slice / 2) - Math.PI * 8, n), k);
   }
 });
+
+test('board page script survives preview servers that inject code before </head> and </body>', () => {
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '../ogretmen/beyaztahta.html'), 'utf8').toLowerCase();
+  assert.equal(html.split('</head').length - 1, 1, 'only the real </head> tag');
+  assert.equal(html.split('</body').length - 1, 1, 'only the real </body> tag');
+  assert.ok(html.lastIndexOf('</script>') < html.indexOf('</body'), 'all scripts close before </body>');
+});
