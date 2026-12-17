@@ -49,8 +49,8 @@ test('empty history renders a start message and escapes nothing unsafe', () => {
   assert.match(html, /0 \/ 3 tamamlandı/);
 });
 
-test('content progress logs one activity day per live action, not for remote sync', () => {
+test('content progress logs one activity day per live action, not for remote sync or silent edits', () => {
   const src = fs.readFileSync(path.join(root, 'js', 'content-progress.js'), 'utf8');
-  assert.match(src, /if \(!\(patch && patch\.updatedAt\)\) \{\s*logActivityDay\(ownerId, type, status\);/);
+  assert.match(src, /if \(!\(patch && \(patch\.updatedAt \|\| patch\.silent\)\)\) \{\s*logActivityDay\(ownerId, type, status\);/);
   assert.match(src, /if \(kind === 'quiz' && status !== 'completed'\) return;/);
 });

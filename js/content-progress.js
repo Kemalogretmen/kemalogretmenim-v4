@@ -236,7 +236,8 @@
 
     store.records[key] = nextRecord;
     persistStore(store, storeKey);
-    if (!(patch && patch.updatedAt)) {
+    // silent: klasörleme gibi düzenlemeler günlük çalışma serisine sayılmaz.
+    if (!(patch && (patch.updatedAt || patch.silent))) {
       logActivityDay(ownerId, type, status);
     }
     if (ownerId && ownerId === getAuthUserId()) {

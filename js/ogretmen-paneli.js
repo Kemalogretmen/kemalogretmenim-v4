@@ -731,7 +731,150 @@
         '<a class="teacher-mini-btn" href="' + esc(safeHref(safeItem.href)) + '">Aç</a>' +
         '<button class="teacher-mini-btn primary" type="button"' + assignAttr + '>Ödeve Seç</button>' +
       '</div>' +
+      (source === 'saved' ? renderCollectionPicker(item) : '') +
     '</article>';
+  }
+
+  var collectionUi = { selected: '', openKey: '' };
+
+  function collectionsApi() {
+    return window.kemalCollections || null;
+  }
+
+  function renderCollectionPicker(item) {
+    var api = collectionsApi();
+    if (!api) return '';
+    var mine = api.collectionsOf(item);
+    var all = api.listCollections(getSavedRecords());
+    var key = String(item.key || '');
+    var boxes = all.map(function(entry) {
+      var on = mine.some(function(name) { return name.toLocaleLowerCase('tr-TR') === entry.name.toLocaleLowerCase('tr-TR'); });
+      return '<label class="collection-check"><input type="checkbox" data-collection-toggle="' + esc(key) + '" data-collection-name="' + esc(entry.name) + '"' + (on ? ' checked' : '') + '> ' + esc(entry.name) + '</label>';
+    }).join('');
+    var summary = mine.length ? 'Klasör: ' + mine.join(', ') : 'Klasöre ekle';
+    return '<details class="collection-picker" data-collection-picker="' + esc(key) + '"' + (collectionUi.openKey === key ? ' open' : '') + '>' +
+      '<summary>' + esc(summary) + '</summary>' +
+      '<div class="collection-picker-body">' + boxes +
+        '<form class="collection-new" data-collection-new="' + esc(key) + '">' +
+          '<input type="text" maxlength="40" placeholder="Yeni klasör adı (ör. Kesirler ünitesi)" aria-label="Yeni klasör adı">' +
+          '<button class="teacher-mini-btn" type="submit">Ekle</button>' +
+        '</form>' +
+      '</div>' +
+    '</details>';
+  }
+
+  function setRecordCollections(key, update) {
+    var api = collectionsApi();
+    var record = findSavedRecord(key);
+    if (!api || !record || !window.kemalContentProgress) return;
+    var next = update(api.collectionsOf(record));
+    window.kemalContentProgress.upsertRecord({
+      key: record.key, type: record.type, id: record.id, href: record.href, title: record.title, grade: record.grade, subject: record.subject
+    }, { status: record.status, silent: true, meta: { collections: next } });
+  }
+
+  function renderCollectionBar(saved) {
+    var bar = qs('teacherCollectionBar');
+    var api = collectionsApi();
+    if (!bar) return;
+    if (!api || !saved.length) {
+      bar.innerHTML = '';
+      return;
+    }
+    var list = api.listCollections(saved);
+    if (collectionUi.selected && !list.some(function(entry) { return entry.name === collectionUi.selected; })) collectionUi.selected = '';
+    var chips = '<button type="button" class="collection-chip" data-collection-filter="" aria-pressed="' + (!collectionUi.selected) + '">Tümü (' + saved.length + ')</button>' +
+      list.map(function(entry) {
+        return '<button type="button" class="collection-chip" data-collection-filter="' + esc(entry.name) + '" aria-pressed="' + (collectionUi.selected === entry.name) + '">' + esc(entry.name) + ' (' + entry.count + ')</button>';
+      }).join('');
+    var actions = collectionUi.selected
+      ? '<div class="collection-actions"><button type="button" class="teacher-mini-btn primary" data-collection-share>Paylaşım bağlantısını kopyala</button>' +
+        '<a class="teacher-mini-btn" data-collection-preview target="_blank" rel="noopener" href="' + esc(collectionShareUrl()) + '">Önizle</a>' +
+        '<button type="button" class="teacher-mini-btn" data-collection-remove>Klasörü kaldır</button></div>'
+      : (list.length ? '' : '<p class="collection-hint">İçerikleri "Kesirler ünitesi" gibi klasörlerde toplamak için kartların altındaki "Klasöre ekle" seçeneğini kullanın. Klasörü bağlantıyla meslektaşlarınızla paylaşabilirsiniz.</p>');
+    bar.innerHTML = '<div class="collection-chips" role="group" aria-label="Klasörler">' + chips + '</div>' + actions;
+  }
+
+  function collectionShareUrl() {
+    var api = collectionsApi();
+    if (!api || !collectionUi.selected) return '';
+    var items = getSavedRecords().filter(function(record) { return api.inCollection(record, collectionUi.selected); });
+    var profile = state.profile || {};
+    var author = [profile.first_name, profile.last_name].filter(Boolean).join(' ') || profile.full_name || '';
+    return api.shareUrl(window.location.origin, api.buildPayload(collectionUi.selected, items, author));
+  }
+
+  function bindCollectionEvents() {
+    var section = qs('section-library');
+    if (!section || section.dataset.collectionBound === '1') return;
+    section.dataset.collectionBound = '1';
+    section.addEventListener('toggle', function(event) {
+      var picker = event.target;
+      if (!picker || !picker.matches || !picker.matches('[data-collection-picker]')) return;
+      if (picker.open) collectionUi.openKey = picker.getAttribute('data-collection-picker');
+      else if (collectionUi.openKey === picker.getAttribute('data-collection-picker')) collectionUi.openKey = '';
+    }, true);
+    section.addEventListener('change', function(event) {
+      var box = event.target.closest('[data-collection-toggle]');
+      if (!box) return;
+      var name = box.getAttribute('data-collection-name');
+      setRecordCollections(box.getAttribute('data-collection-toggle'), function(list) {
+        return collectionsApi().toggle(list, name, box.checked);
+      });
+    });
+    section.addEventListener('submit', function(event) {
+      var form = event.target.closest('[data-collection-new]');
+      if (!form) return;
+      event.preventDefault();
+      var input = form.querySelector('input');
+      var name = collectionsApi() ? collectionsApi().normalizeName(input && input.value) : '';
+      if (!name) {
+        toast('Klasör adı yazın.', 'error');
+        return;
+      }
+      setRecordCollections(form.getAttribute('data-collection-new'), function(list) {
+        return collectionsApi().toggle(list, name, true);
+      });
+      toast('"' + name + '" klasörüne eklendi.');
+    });
+    section.addEventListener('click', function(event) {
+      var filter = event.target.closest('[data-collection-filter]');
+      if (filter) {
+        collectionUi.selected = filter.getAttribute('data-collection-filter');
+        renderSavedContent();
+        return;
+      }
+      if (event.target.closest('[data-collection-share]')) {
+        var url = collectionShareUrl();
+        var done = function() { toast('Bağlantı kopyalandı. Meslektaşınız bağlantıyı açınca klasördeki içerikleri görür.'); };
+        var showField = function() {
+          var bar = qs('teacherCollectionBar');
+          var field = bar && bar.querySelector('.collection-url');
+          if (bar && !field) {
+            field = document.createElement('input');
+            field.className = 'collection-url';
+            field.readOnly = true;
+            field.setAttribute('aria-label', 'Paylaşım bağlantısı');
+            bar.appendChild(field);
+          }
+          if (field) { field.value = url; field.focus(); field.select(); }
+          toast('Bağlantıyı kutudan kopyalayabilirsiniz.');
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, showField);
+        else showField();
+        return;
+      }
+      if (event.target.closest('[data-collection-remove]')) {
+        var name = collectionUi.selected;
+        var api = collectionsApi();
+        getSavedRecords().filter(function(record) { return api.inCollection(record, name); }).forEach(function(record) {
+          setRecordCollections(record.key, function(list) { return api.toggle(list, name, false); });
+        });
+        collectionUi.selected = '';
+        renderSavedContent();
+        toast('"' + name + '" klasörü kaldırıldı. İçerikler Kaydettiklerim listesinde duruyor.');
+      }
+    });
   }
 
   function hydrateContentActions(container) {
@@ -763,6 +906,11 @@
     if (!box) return;
     var saved = getSavedRecords();
     fillSavedContentSelect();
+    bindCollectionEvents();
+    renderCollectionBar(saved);
+    if (collectionUi.selected && collectionsApi()) {
+      saved = saved.filter(function(record) { return collectionsApi().inCollection(record, collectionUi.selected); });
+    }
     if (!saved.length) {
       box.innerHTML = '<div class="teacher-empty">Henüz kaydettiğin içerik yok. Sitede gezinirken kaydet ikonunu kullanarak favorilerini oluşturabilirsin.</div>';
       return;

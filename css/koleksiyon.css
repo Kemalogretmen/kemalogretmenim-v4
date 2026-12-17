@@ -1,0 +1,26 @@
+.collection-page{max-width:980px;margin:0 auto;padding:36px 20px 60px}
+.collection-eyebrow{margin:0;font-size:12px;font-weight:900;letter-spacing:.08em;color:#6d4fc2}
+.collection-head h1{font-family:var(--font-display);font-size:34px;line-height:1.15;margin:6px 0 6px;color:var(--navy,#1e1636)}
+.collection-sub{margin:0;color:var(--slate,#5b5670);font-weight:700}
+.collection-tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.collection-note{margin:10px 0 0;font-size:14px;font-weight:800;color:#166534;min-height:1em}
+.collection-note.error{color:#b91c1c}
+.collection-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:24px}
+.collection-item{display:flex;gap:12px;align-items:center;padding:14px 16px;border:1px solid #e5deef;border-radius:16px;background:#fff;text-decoration:none;color:#221a35;min-height:72px;transition:border-color .15s,transform .15s}
+.collection-item:hover{border-color:#9f87d6;transform:translateY(-1px)}
+.collection-item strong{display:block;font-size:15px;line-height:1.35}
+.collection-item small{display:block;margin-top:3px;font-size:12px;font-weight:700;color:#6b6280}
+.collection-icon{flex:0 0 44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#f3eefb;font-size:22px}
+.collection-empty{grid-column:1/-1;border:1px dashed #d6cce8;border-radius:16px;padding:28px;text-align:center;color:#5b5670;font-weight:800;background:#faf8fd}
+@media (prefers-reduced-motion: reduce){.collection-item{transition:none}.collection-item:hover{transform:none}}
+@media (max-width:600px){.collection-head h1{font-size:26px}.collection-page{padding-top:24px}}
+html[data-theme="dark"] .collection-head h1{color:#eef0f7}
+html[data-theme="dark"] .collection-sub{color:#a7afc2}
+html[data-theme="dark"] .collection-eyebrow{color:#c4b2ff}
+html[data-theme="dark"] .collection-item{background:#1b2030;border-color:#2e3448;color:#e8ebf3}
+html[data-theme="dark"] .collection-item small{color:#a7afc2}
+html[data-theme="dark"] .collection-icon{background:#262c40}
+html[data-theme="dark"] .collection-empty{background:#1b2030;border-color:#2e3448;color:#a7afc2}
+html[data-theme="dark"] .collection-note{color:#86efac}
+html[data-theme="dark"] .collection-note.error{color:#fca5a5}
+.collection-tools[hidden],.collection-tools [hidden]{display:none!important}

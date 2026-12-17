@@ -183,6 +183,32 @@
     .teacher-loading .teacher-tabs,.teacher-access-error .teacher-tabs{pointer-events:none;opacity:.55}
     .teacher-aquarium-card{background:linear-gradient(100deg,rgba(3,40,60,.94),rgba(3,40,60,.35)),url('/assets/akvaryum/arka-planlar/mercan-resifi.jpg') center/cover!important;color:white!important;text-decoration:none}
     .teacher-aquarium-card strong,.teacher-aquarium-card small{color:white!important}
+    .collection-bar{display:grid;gap:10px;margin:0 0 14px}
+    .collection-bar:empty{display:none}
+    .collection-chips{display:flex;gap:6px;flex-wrap:wrap}
+    .collection-chip{border:1px solid #CBD5E1;background:#fff;color:#0F172A;border-radius:999px;padding:8px 13px;min-height:38px;font:900 13px var(--font-body);cursor:pointer}
+    .collection-chip[aria-pressed="true"]{background:#1E40AF;border-color:#1E40AF;color:#fff}
+    .collection-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .collection-actions .teacher-mini-btn{text-decoration:none;min-height:38px;display:inline-flex;align-items:center}
+    .collection-hint{margin:0;font-size:13px;color:#64748B;font-weight:750}
+    .collection-url{width:100%;border:1px solid #CBD5E1;border-radius:8px;padding:9px 10px;font:700 12px var(--font-body);color:#0F172A;background:#F8FAFC}
+    .collection-picker{border-top:1px dashed #E2E8F0;padding-top:8px}
+    .collection-picker summary{cursor:pointer;font-size:13px;font-weight:900;color:#1D4ED8;list-style:none;min-height:32px;display:flex;align-items:center;gap:6px}
+    .collection-picker summary::-webkit-details-marker{display:none}
+    .collection-picker summary::before{content:'＋';font-weight:900}
+    .collection-picker[open] summary::before{content:'－'}
+    .collection-picker-body{display:grid;gap:6px;margin-top:6px}
+    .collection-check{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:#334155;min-height:32px}
+    .collection-check input{width:18px;height:18px}
+    .collection-new{display:flex;gap:6px}
+    .collection-new input{flex:1;min-width:0;border:1px solid #CBD5E1;border-radius:8px;padding:8px 10px;font:750 13px var(--font-body)}
+    html[data-theme="dark"] .collection-chip{background:var(--theme-surface,#1b2130);border-color:var(--theme-border,#2b3346);color:var(--theme-text,#e7ecf5)}
+    html[data-theme="dark"] .collection-chip[aria-pressed="true"]{background:#3b5bdb;border-color:#3b5bdb;color:#fff}
+    html[data-theme="dark"] .collection-picker{border-color:var(--theme-border,#2b3346)}
+    html[data-theme="dark"] .collection-picker summary{color:#9cc1ff}
+    html[data-theme="dark"] .collection-check{color:var(--theme-text,#e7ecf5)}
+    html[data-theme="dark"] .collection-hint{color:var(--theme-muted,#a3adc2)}
+    html[data-theme="dark"] :is(.collection-new input,.collection-url){background:var(--theme-surface-2,#202839);border-color:var(--theme-border,#2b3346);color:var(--theme-text,#e7ecf5)}
   </style>
 <link rel="stylesheet" href="/css/site-theme.css?v=20261030-glass" data-site-theme-styles>
 <link rel="stylesheet" href="/css/theme-control.css?v=20261217">
@@ -523,7 +549,8 @@
       <section class="teacher-section" id="section-library">
         <div class="teacher-panel-card">
           <h2>Kaydettiklerim</h2>
-          <p>Sitede gezerken kaydettiğin içerikler burada listelenir ve ödev formunda hızlıca seçilebilir.</p>
+          <p>Sitede gezerken kaydettiğin içerikler burada listelenir ve ödev formunda hızlıca seçilebilir. İçerikleri klasörlerde toplayıp klasörü meslektaşlarınla paylaşabilirsin.</p>
+          <div class="collection-bar" id="teacherCollectionBar"></div>
           <div class="teacher-library-grid" id="teacherSavedList"></div>
         </div>
 
@@ -656,12 +683,13 @@
   <script src="/js/site.js?v=20261030-icons"></script>
   <script src="/js/content-progress.js?v=20261218-seri"></script>
   <script src="/js/odev-sonuc.js?v=20261218"></script>
+  <script src="/js/koleksiyonlar.js?v=20261218"></script>
   <script src="/js/content-feed.js"></script>
   <script src="/js/content-reactions.js"></script>
   <script src="/js/content-saves.js"></script>
   <script src="/sinav_sitesi/js/exam-analysis.js?v=20261118"></script>
   <script src="/sinav_sitesi/js/exam-analysis-view.js?v=20261118"></script>
   <script src="/sinav_sitesi/js/teacher-exam-analysis.js?v=20261118"></script>
-  <script src="/js/ogretmen-paneli.js?v=20261218-odev"></script>
+  <script src="/js/ogretmen-paneli.js?v=20261218-klasor"></script>
 </body>
 </html>
