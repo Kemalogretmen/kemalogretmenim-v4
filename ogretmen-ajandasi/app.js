@@ -2171,6 +2171,12 @@
       updateStudentBulkControls(visibleIds);
     }
 
+    // Uzun ad/soyadlar kartın dışına taşmasın: en uzun kelimeye göre yazı küçülür, yine sığmazsa satır kırılır.
+    function studentNameSize(student) {
+      const longest = Math.max(0, ...fullName(student).split(' ').map(word => word.length));
+      return longest >= 18 ? 'student-name name-xxl' : longest >= 15 ? 'student-name name-xl' : longest >= 12 ? 'student-name name-long' : 'student-name';
+    }
+
     function studentCard(student) {
       const examCount = activeExams().filter((exam) => exam.results?.[student.id]).length;
       const noteCount = student.notes?.length || 0;
@@ -2180,8 +2186,8 @@
           <input class="student-select" type="checkbox" data-select-student="${escapeHtml(student.id)}" ${selected ? "checked" : ""} aria-label="${escapeHtml(fullName(student))} seç">
           <button class="student-open" data-open-student="${escapeHtml(student.id)}">
             <div class="avatar">${avatarHtml(student)}</div>
-            <div>
-              <strong>${escapeHtml(fullName(student))}</strong>
+            <div class="student-card-text">
+              <strong class="${studentNameSize(student)}" title="${escapeHtml(fullName(student))}">${escapeHtml(fullName(student))}</strong>
               <p>${student.schoolNo ? `Okul No: ${escapeHtml(String(student.schoolNo))}` : "Okul numarası yok"}</p>
               <div class="badges">
                 <span class="badge blue">${examCount} sınav</span>
