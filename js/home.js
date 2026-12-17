@@ -55,6 +55,34 @@
     return Array.from(new Set(String(item.gradeLabel || '').split(/\s*·\s*/).filter(Boolean))).join(' · ');
   }
 
+  // Kart kapağı: oyunlarda oyunun kendi kapağı, diğer içeriklerde ders rengi + simge + sınıf rozeti.
+  const SUBJECT_TONES = ['turkce', 'matematik', 'hayat-bilgisi', 'fen-bilimleri', 'sosyal-bilgiler', 'okuma-anlama', 'deneme', 'ingilizce'];
+  function coverGrade(item) {
+    const grades = (item.grades || []).filter(Boolean);
+    if (!grades.length && item.grade) grades.push(item.grade);
+    if (!grades.length) return '';
+    const min = Math.min.apply(null, grades), max = Math.max.apply(null, grades);
+    return min === max ? min + '. sınıf' : min + '–' + max + '. sınıf';
+  }
+  function resourceArt(item, icons) {
+    const catalog = window.GameCatalog;
+    if (item.type === 'game' && catalog && typeof catalog.cover === 'function') {
+      try {
+        const path = catalog.normalizePath(item.href, location.origin);
+        if (path) {
+          return '<span class="home-resource-art home-art-game has-cover"><img class="home-resource-cover" src="' + escapeHtml(catalog.cover(path, '')) + '" alt="" loading="lazy" decoding="async" width="580" height="300"></span>';
+        }
+      } catch (error) { /* kapak üretilemezse simgeli kapak */ }
+    }
+    const tone = SUBJECT_TONES.indexOf(item.subject) >= 0 ? ' home-subject-' + item.subject : '';
+    const gradeText = coverGrade(item);
+    return '<span class="home-resource-art home-art-' + item.type + tone + '">' +
+      (gradeText ? '<span class="home-cover-grade">' + escapeHtml(gradeText) + '</span>' : '') +
+      '<svg class="home-icon" aria-hidden="true"><use href="#hi-' + icons[item.type] + '"/></svg>' +
+      (item.subjectLabel && item.type !== 'game' ? '<span class="home-cover-subject">' + escapeHtml(item.subjectLabel) + '</span>' : '') +
+      '</span>';
+  }
+
   async function initLibrary() {
     const grid = document.getElementById('homeResourceGrid');
     const status = document.getElementById('homeLibraryStatus');
@@ -130,7 +158,7 @@
       grid.innerHTML = filtered.map(function(item) {
         const meta = feed.getContentTypeMeta(item.type);
         return '<a class="home-resource" href="' + escapeHtml(safeHref(item.href)) + '" data-access-scope="' + escapeHtml(item.accessScope || 'public') + '">' +
-          '<span class="home-resource-art home-art-' + item.type + '"><svg class="home-icon" aria-hidden="true"><use href="#hi-' + icons[item.type] + '"/></svg></span>' +
+          resourceArt(item, icons) +
           '<span class="home-resource-body"><span class="home-resource-type">' + escapeHtml(meta.label) + '</span>' +
           '<h3>' + escapeHtml(item.title) + '</h3><span class="home-resource-meta"><span>' + escapeHtml(gradeLabel(item) || 'Tüm sınıflar') + '</span><span>' + escapeHtml(item.subjectLabel || item.sourceLabel || meta.label) + '</span>' +
           (item.accessScope === 'registered' ? '<span>Üyelik gerekir</span>' : '') + '</span></span></a>';

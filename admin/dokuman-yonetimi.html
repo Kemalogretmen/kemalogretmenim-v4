@@ -130,6 +130,7 @@
     .btn-save:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(0,201,177,.35);}
     .btn-secondary{padding:11px 18px;background:var(--bg);border:2px solid var(--border);border-radius:50px;font-weight:800;font-size:13px;cursor:pointer;color:var(--slate);}
     .hint{font-size:12px;color:var(--muted);line-height:1.6;margin-top:-6px;margin-bottom:12px;}
+    .title-grade-warning{margin-top:6px;padding:8px 12px;border-radius:10px;background:#fff4e5;border:1px solid #f5c98b;color:#8a4b00;font-weight:600;}
     .toolbar-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 10px;}
     .tool-btn{width:36px;height:36px;border:2px solid var(--border);border-radius:10px;background:white;color:var(--navy);font-weight:900;cursor:pointer;display:grid;place-items:center;}
     .tool-btn:hover{border-color:var(--purple);color:var(--purple);}
@@ -420,6 +421,17 @@
                 <input type="color" id="sColor" value="#6C3DED">
               </div>
             </div>
+            <div class="inline-grid">
+              <div>
+                <label for="sStartDate">Yayın başlangıcı</label>
+                <input type="date" id="sStartDate">
+              </div>
+              <div>
+                <label for="sEndDate">Yayın bitişi</label>
+                <input type="date" id="sEndDate">
+              </div>
+            </div>
+            <div class="hint">İsteğe bağlı. Boş bırakılırsa slayt süresiz görünür. Bitiş gününün sonunda ana sayfadan kendiliğinden kalkar (ör. yaz tatili, 23 Nisan).</div>
             <label>Buton Yazısı</label>
             <input type="text" id="sLinkLabel" placeholder="İncele" value="İncele">
             <label>Yönlendirme Linki</label>
@@ -479,6 +491,7 @@
 
             <label>Doküman Başlığı</label>
             <input type="text" id="fBaslik" placeholder="Örn: 1. Sınıf Türkçe Çalışma Yaprağı 12">
+            <div class="hint title-grade-warning" id="fBaslikUyari" role="status" hidden></div>
 
             <label>Açıklama</label>
             <textarea id="fAciklama" placeholder="Bu doküman öğrencinin listede göreceği kısa tanıtım metni."></textarea>

@@ -665,6 +665,52 @@
     }).join('');
   }
 
+  function titleGradesFromText(title) {
+    const text = String(title || '').toLocaleLowerCase('tr-TR');
+    const grades = [];
+    const re = /(?:^|[^0-9])([1-8])\s*\.?\s*(?:sınıf|sinif)/g;
+    let match;
+    while ((match = re.exec(text))) {
+      const grade = Number(match[1]);
+      if (grades.indexOf(grade) === -1) grades.push(grade);
+    }
+    return grades;
+  }
+
+  function titleGradeMismatch(title, targets) {
+    const grades = titleGradesFromText(title);
+    const targetGrades = (targets || []).map(function(target) { return Number(target && target.sinif); }).filter(function(grade) { return grade > 0; });
+    if (!grades.length || !targetGrades.length) return null;
+    const missing = grades.filter(function(grade) { return targetGrades.indexOf(grade) === -1; });
+    if (!missing.length) return null;
+    return { titleGrades: missing, targetGrades: targetGrades };
+  }
+
+  function cleanDocumentTitle(title) {
+    const text = String(title || '').trim();
+    const cleaned = text.replace(/[\s\-–|:(]*(?:PDF\s+|pdf\s+)?(?:İndir|indir|İNDİR|INDIR|Indir)\)?$/, '').trim();
+    return cleaned || text;
+  }
+
+  function updateTitleGradeHint() {
+    const hint = document.getElementById('fBaslikUyari');
+    const input = document.getElementById('fBaslik');
+    if (!hint || !input) return;
+    const targets = state.targets.length ? state.targets : [{ sinif: document.getElementById('fSinif').value }];
+    const mismatch = titleGradeMismatch(input.value, targets);
+    const cleaned = cleanDocumentTitle(input.value);
+    const notes = [];
+    if (mismatch) {
+      notes.push('Başlıkta ' + mismatch.titleGrades.join(', ') + '. sınıf yazıyor ama hedef ' +
+        mismatch.targetGrades.join(', ') + '. sınıf. Ziyaretçiler içeriği yanlış sınıfta görebilir.');
+    }
+    if (cleaned !== input.value.trim()) {
+      notes.push('Sondaki "İndir" kaydederken başlıktan çıkarılacak.');
+    }
+    hint.hidden = !notes.length;
+    hint.textContent = notes.join(' ');
+  }
+
   function setTargets(targets) {
     state.targets = dedupeTargets(targets);
     const first = state.targets[0];
@@ -675,6 +721,7 @@
     }
     renderTargetList();
     updateSummary();
+    updateTitleGradeHint();
   }
 
   function addTargetFromControls() {
@@ -1500,7 +1547,39 @@
     document.getElementById('sLinkLabel').value = 'İncele';
     document.getElementById('sLinkUrl').value = '';
     document.getElementById('sActive').checked = true;
+    if (document.getElementById('sStartDate')) document.getElementById('sStartDate').value = '';
+    if (document.getElementById('sEndDate')) document.getElementById('sEndDate').value = '';
     syncShowcaseTypeUi();
+  }
+
+  // Vitrin yayın aralığı: tarihler Türkiye saatine göre günün başı / bitiş gününün sonu olarak saklanır.
+  function showcaseDateToIso(value, endOfDay) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))) return null;
+    return new Date(value + (endOfDay ? 'T23:59:59+03:00' : 'T00:00:00+03:00')).toISOString();
+  }
+
+  function showcaseIsoToDate(value) {
+    const date = value ? new Date(value) : null;
+    if (!date || Number.isNaN(date.getTime())) return '';
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+  }
+
+  function showcaseLiveNow(item) {
+    const now = Date.now();
+    const start = item && item.yayin_baslangic ? new Date(item.yayin_baslangic).getTime() : null;
+    const end = item && item.yayin_bitis ? new Date(item.yayin_bitis).getTime() : null;
+    return (!start || start <= now) && (!end || end > now);
+  }
+
+  function showcaseScheduleBadge(item) {
+    const now = Date.now();
+    const start = item.yayin_baslangic ? new Date(item.yayin_baslangic).getTime() : null;
+    const end = item.yayin_bitis ? new Date(item.yayin_bitis).getTime() : null;
+    if (!start && !end) return '';
+    const fmt = function(value) { return new Date(value).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', timeZone: 'Europe/Istanbul' }); };
+    if (end && end < now) return '<span class="doc-badge" style="background:#fde8e8;color:#9b2c2c">Süresi doldu · ' + escHtml(fmt(end)) + '</span>';
+    if (start && start > now) return '<span class="doc-badge" style="background:#fff4d6;color:#8a5a12">Başlayacak · ' + escHtml(fmt(start)) + '</span>';
+    return '<span class="doc-badge">📅 ' + escHtml([start ? fmt(start) : '', end ? fmt(end) : ''].filter(Boolean).join(' – ')) + '</span>';
   }
 
   function renderShowcaseSlides() {
@@ -1523,7 +1602,7 @@
         '<article class="showcase-card">' +
           preview +
           '<div class="doc-top">' +
-            '<div class="doc-badges"><span class="doc-badge">' + escHtml(getShowcaseTypeLabel(item.icerik_turu)) + '</span><span class="doc-badge">' + Number(item.gecis_suresi_ms || 4000) / 1000 + ' sn</span></div>' +
+            '<div class="doc-badges"><span class="doc-badge">' + escHtml(getShowcaseTypeLabel(item.icerik_turu)) + '</span><span class="doc-badge">' + Number(item.gecis_suresi_ms || 4000) / 1000 + ' sn</span>' + showcaseScheduleBadge(item) + '</div>' +
             '<div class="doc-status ' + (item.aktif ? 'on' : 'off') + '">' + (item.aktif ? 'Aktif' : 'Pasif') + '</div>' +
           '</div>' +
           '<div class="showcase-card-title">' + escHtml(item.baslik || 'Başlıksız slayt') + '</div>' +
@@ -1648,15 +1727,22 @@
     const removeTextImage = document.getElementById('sRemoveImage').checked;
     const removeMainImage = document.getElementById('sRemoveMainImage').checked;
     const active = document.getElementById('sActive').checked;
+    // Süresi dolmuş ya da henüz başlamamış slaytlar 5'lik sınıra sayılmaz; öğretmen dönemlik vitrini önceden hazırlayabilir.
     const activeCount = state.showcaseSlides.filter(function(item) {
-      return item.aktif && item.id !== state.editingSlideId;
+      return item.aktif && item.id !== state.editingSlideId && showcaseLiveNow(item);
     }).length;
+    const startIso = showcaseDateToIso(document.getElementById('sStartDate')?.value, false);
+    const endIso = showcaseDateToIso(document.getElementById('sEndDate')?.value, true);
+    if (startIso && endIso && new Date(endIso) < new Date(startIso)) {
+      throw new Error('Yayın bitişi, başlangıçtan önce olamaz.');
+    }
+    const willBeLive = showcaseLiveNow({ yayin_baslangic: startIso, yayin_bitis: endIso });
 
     if (!title) {
       throw new Error('Vitrin slaytı için başlık zorunlu.');
     }
-    if (active && activeCount >= 5) {
-      throw new Error('Ana sayfa vitrininde en fazla 5 aktif slayt olabilir. Önce bir slaytı pasife al.');
+    if (active && willBeLive && activeCount >= 5) {
+      throw new Error('Ana sayfa vitrininde aynı anda en fazla 5 aktif slayt olabilir. Önce bir slaytı pasife al ya da yayın tarihlerini ayır.');
     }
 
     let youtube = null;
@@ -1701,6 +1787,8 @@
       sortOrder: parseInt(document.getElementById('sSiralama').value || '0', 10) || 0,
       duration: parseInt(document.getElementById('sDuration').value || '4000', 10) || 4000,
       active: active,
+      startDate: document.getElementById('sStartDate')?.value || '',
+      endDate: document.getElementById('sEndDate')?.value || '',
       linkLabel: document.getElementById('sLinkLabel').value.trim() || 'İncele',
       linkUrl: type === 'document' ? documentLink : linkInput,
       mediaFit: document.getElementById('sMediaFit').value === 'cover' ? 'cover' : 'contain',
@@ -1769,6 +1857,8 @@
         gecis_suresi_ms: Math.max(3000, Math.min(10000, data.duration)),
         siralama: data.sortOrder,
         aktif: data.active,
+        yayin_baslangic: showcaseDateToIso(data.startDate, false),
+        yayin_bitis: showcaseDateToIso(data.endDate, true),
         guncelleme_tarihi: new Date().toISOString(),
       };
 
@@ -1827,8 +1917,8 @@
       return;
     }
     if (!item.aktif) {
-      const activeCount = state.showcaseSlides.filter(function(slide) { return slide.aktif; }).length;
-      if (activeCount >= 5) {
+      const activeCount = state.showcaseSlides.filter(function(slide) { return slide.aktif && showcaseLiveNow(slide); }).length;
+      if (showcaseLiveNow(item) && activeCount >= 5) {
         toast('En fazla 5 aktif slayt olabilir. Önce bir slaytı pasife al.', 'error');
         return;
       }
@@ -1911,6 +2001,8 @@
     document.getElementById('sLinkLabel').value = slide.link_label || 'İncele';
     document.getElementById('sLinkUrl').value = slide.link_url || '';
     document.getElementById('sActive').checked = slide.aktif !== false;
+    if (document.getElementById('sStartDate')) document.getElementById('sStartDate').value = showcaseIsoToDate(slide.yayin_baslangic, false);
+    if (document.getElementById('sEndDate')) document.getElementById('sEndDate').value = showcaseIsoToDate(slide.yayin_bitis, true);
     syncShowcaseTypeUi();
   }
 
@@ -1981,7 +2073,7 @@
   }
 
   function collectPayload() {
-    const title = document.getElementById('fBaslik').value.trim();
+    const title = cleanDocumentTitle(document.getElementById('fBaslik').value);
     const description = document.getElementById('fAciklama').value.trim();
     const targets = dedupeTargets(state.targets.length ? state.targets : [{
       sinif: document.getElementById('fSinif').value,
@@ -2080,6 +2172,13 @@
     try {
       const shouldPrepare = Boolean(options && options.openInteractionEditor);
       const data = collectPayload();
+      const gradeMismatch = titleGradeMismatch(data.title, data.targets);
+      if (gradeMismatch && !window.confirm(
+        'Başlıkta ' + gradeMismatch.titleGrades.join(', ') + '. sınıf yazıyor ama içerik ' +
+        gradeMismatch.targetGrades.join(', ') + '. sınıf olarak kaydedilecek. Yine de kaydedilsin mi?'
+      )) {
+        return;
+      }
       const documentId = state.editingId || (window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : 'doc_' + Date.now());
       const oldSupabasePath = data.existing && getContentKind(data.existing) === 'document' && getDocumentSource(data.existing) === 'supabase'
         ? String(data.existing.dosya_yolu || '').trim()
@@ -2571,6 +2670,16 @@
       }
     });
   }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    ['fBaslik', 'fSinif'].forEach(function(id) {
+      const element = document.getElementById(id);
+      if (element) {
+        element.addEventListener('input', updateTitleGradeHint);
+        element.addEventListener('change', updateTitleGradeHint);
+      }
+    });
+  });
 
   document.addEventListener('DOMContentLoaded', async function() {
     // Dinamik ders listesini Supabase'den yükle

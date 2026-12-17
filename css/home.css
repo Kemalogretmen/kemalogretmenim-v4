@@ -350,3 +350,27 @@
 .home-platform .home-showcase-cta,.home-platform .home-text-link{display:inline-flex;align-items:center;min-height:40px}
 .home-platform .home-more-tools a{display:inline-flex;align-items:center;min-height:36px}
 }
+
+/* Kütüphane kart kapakları: ders rengi, sınıf rozeti, oyun kapağı */
+.home-platform .home-resource-art.has-cover{background:#f2eefa;padding:0}
+.home-platform .home-resource-art.has-cover::before,.home-platform .home-resource-art.has-cover::after{display:none}
+.home-platform .home-resource-cover{width:100%;height:100%;object-fit:cover;display:block}
+.home-platform .home-cover-grade{position:absolute;top:12px;left:12px;z-index:2;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.86);color:#3d3556;font-size:12px;font-weight:800;letter-spacing:.01em}
+.home-platform .home-cover-subject{position:absolute;bottom:12px;right:12px;z-index:2;font-size:12px;font-weight:800;opacity:.85}
+.home-platform .home-subject-turkce{background:#fbe8e6;color:#c4574c}
+.home-platform .home-subject-matematik{background:#fdeedd;color:#c97a26}
+.home-platform .home-subject-hayat-bilgisi{background:#e6f4e4;color:#4f9354}
+.home-platform .home-subject-fen-bilimleri{background:#e1f2f1;color:#2f8a86}
+.home-platform .home-subject-sosyal-bilgiler{background:#e5eefa;color:#4a76b5}
+.home-platform .home-subject-okuma-anlama{background:#eee9f6;color:#7b5fb5}
+.home-platform .home-subject-deneme{background:#ebe9fb;color:#5b55b8}
+.home-platform .home-subject-ingilizce{background:#fbe7f1;color:#b44f84}
+html[data-theme="dark"] .home-platform .home-cover-grade{background:rgba(20,18,30,.72);color:#efe9ff}
+html[data-theme="dark"] .home-platform .home-resource .home-resource-art.home-subject-turkce{background:#45292a;color:#f0b3aa}
+html[data-theme="dark"] .home-platform .home-resource .home-resource-art.home-subject-matematik{background:#44331f;color:#f2c48c}
+html[data-theme="dark"] .home-platform .home-resource .home-resource-art.home-subject-hayat-bilgisi{background:#243a27;color:#a9d8aa}
+html[data-theme="dark"] .home-platform .home-resource .home-resource-art.home-subject-fen-bilimleri{background:#1f3a39;color:#9fd8d3}
+html[data-theme="dark"] .home-platform .home-resource .home-resource-art.home-subject-sosyal-bilgiler{background:#232f44;color:#a9c4ee}
+html[data-theme="dark"] .home-platform .home-resource .home-resource-art.home-subject-okuma-anlama{background:#322b46;color:#c9b4f0}
+html[data-theme="dark"] .home-platform .home-resource .home-resource-art.home-subject-deneme{background:#2b2948;color:#b9b5f2}
+html[data-theme="dark"] .home-platform .home-resource .home-resource-art.home-subject-ingilizce{background:#43283a;color:#efb1d1}

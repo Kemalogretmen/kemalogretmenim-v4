@@ -924,7 +924,7 @@
           const image = document.createElement('img');
           image.className = 'gc-cover';
           image.src = GameCatalog.cover(path, cat);
-          image.alt = '';
+          image.alt = titleText + ' oyunu kapak görseli';
           image.width = 580; image.height = 367;
           image.loading = index < 4 ? 'eager' : 'lazy';
           image.decoding = 'async';

@@ -57,7 +57,9 @@ alter table public.homepage_slides
   add column if not exists siralama integer not null default 0,
   add column if not exists aktif boolean not null default true,
   add column if not exists olusturma_tarihi timestamptz not null default now(),
-  add column if not exists guncelleme_tarihi timestamptz not null default now();
+  add column if not exists guncelleme_tarihi timestamptz not null default now(),
+  add column if not exists yayin_baslangic timestamptz,
+  add column if not exists yayin_bitis timestamptz;
 
 alter table public.homepage_slides enable row level security;
 
@@ -65,7 +67,11 @@ drop policy if exists "homepage slides public read active" on public.homepage_sl
 create policy "homepage slides public read active"
 on public.homepage_slides
 for select
-using (aktif = true);
+using (
+  aktif = true
+  and (yayin_baslangic is null or yayin_baslangic <= now())
+  and (yayin_bitis is null or yayin_bitis > now())
+);
 
 drop policy if exists "homepage slides auth read all" on public.homepage_slides;
 create policy "homepage slides auth read all"
