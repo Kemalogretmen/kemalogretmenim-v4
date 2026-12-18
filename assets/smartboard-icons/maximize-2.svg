@@ -1,18 +1,2 @@
-<!-- @license lucide-static v0.468.0 - ISC -->
-<svg
-  class="lucide lucide-maximize-2"
-  xmlns="http://www.w3.org/2000/svg"
-  width="24"
-  height="24"
-  viewBox="0 0 24 24"
-  fill="none"
-  stroke="currentColor"
-  stroke-width="2"
-  stroke-linecap="round"
-  stroke-linejoin="round"
->
-  <polyline points="15 3 21 3 21 9" />
-  <polyline points="9 21 3 21 3 15" />
-  <line x1="21" x2="14" y1="3" y2="10" />
-  <line x1="3" x2="10" y1="21" y2="14" />
-</svg>
+<!-- Lucide (ISC, LICENSE) tabanlı, el çizimi kalem stiline çevrildi (Kareli Defter, 2026) -->
+<svg data-el-cizimi="1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none"><path d="M15.43 2.4 C16.78 2.38, 19.11 3.5, 21.36 2.51 M20.39 2.54 C21.53 5.46, 21.72 7.59, 20.7 9.37" fill="none" stroke="currentColor" stroke-width="2.16" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.71 21.53 C5.95 20.41, 4.57 21.55, 3.66 21.07 M3.26 21.73 C2.65 19.26, 2.67 17.79, 2.4 14.25" fill="none" stroke="currentColor" stroke-width="2.16" stroke-linecap="round" stroke-linejoin="round"/><path d="M20.23 3.1 C19.21 5.75, 16.3 7.99, 13.62 10.74" fill="none" stroke="currentColor" stroke-width="2.16" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.36 20.14 C4.54 19.77, 5.93 18.8, 9.58 13.65" fill="none" stroke="currentColor" stroke-width="2.16" stroke-linecap="round" stroke-linejoin="round"/></svg>

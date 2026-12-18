@@ -52,7 +52,7 @@
       if (!head || root.hasAttribute('data-defter-statik') || document.querySelector('link[href*="/css/defter.css"]')) return;
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = '/css/defter.css?v=20261218-site';
+      link.href = '/css/defter.css?v=20261218-ikon';
       link.setAttribute('data-defter', '');
       head.appendChild(link);
       // Sayfanın kendi stillerinden sonra gelsin diye, sayfa okununca sona taşınır (dosya önbellekte, yanıp sönme olmaz).

@@ -1,15 +1,2 @@
-<!-- @license lucide-static v0.468.0 - ISC -->
-<svg
-  class="lucide lucide-play"
-  xmlns="http://www.w3.org/2000/svg"
-  width="24"
-  height="24"
-  viewBox="0 0 24 24"
-  fill="none"
-  stroke="currentColor"
-  stroke-width="2"
-  stroke-linecap="round"
-  stroke-linejoin="round"
->
-  <polygon points="6 3 20 12 6 21 6 3" />
-</svg>
+<!-- Lucide (ISC, LICENSE) tabanlı, el çizimi kalem stiline çevrildi (Kareli Defter, 2026) -->
+<svg data-el-cizimi="1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none"><path d="M5.52 3.74 C10.56 5.05, 16.04 9.31, 20.16 12.34 M20.14 12.72 C13.91 15.88, 8 18.99, 6.26 21.36 M6.11 21.01 C5.4 16.07, 5.98 9.88, 6.85 3.62 M6 3 C6 3, 6 3, 6 3" fill="none" stroke="currentColor" stroke-width="2.16" stroke-linecap="round" stroke-linejoin="round"/></svg>

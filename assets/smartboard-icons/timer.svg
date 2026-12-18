@@ -1,17 +1,2 @@
-<!-- @license lucide-static v0.468.0 - ISC -->
-<svg
-  class="lucide lucide-timer"
-  xmlns="http://www.w3.org/2000/svg"
-  width="24"
-  height="24"
-  viewBox="0 0 24 24"
-  fill="none"
-  stroke="currentColor"
-  stroke-width="2"
-  stroke-linecap="round"
-  stroke-linejoin="round"
->
-  <line x1="10" x2="14" y1="2" y2="2" />
-  <line x1="12" x2="15" y1="14" y2="11" />
-  <circle cx="12" cy="14" r="8" />
-</svg>
+<!-- Lucide (ISC, LICENSE) tabanlı, el çizimi kalem stiline çevrildi (Kareli Defter, 2026) -->
+<svg data-el-cizimi="1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none"><path d="M10.39 2.24 C11.37 1.55, 12.02 2.42, 13.64 2.07" fill="none" stroke="currentColor" stroke-width="2.16" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.2 14.27 C12.77 12.92, 14.04 12.33, 15.47 10.85" fill="none" stroke="currentColor" stroke-width="2.16" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 14 C4.73 20.18, 11 23.56, 15.91 21.33 M16 20.93 C18.06 19.15, 19.18 17.03, 19.83 13.56 M20 14 C19.4 8.64, 13.96 4.19, 7.18 7.59 M8 7.07 C5.68 8.76, 3.72 10.71, 3.37 14.37 M4 14 C4 14, 4 14, 4 14" fill="none" stroke="currentColor" stroke-width="2.16" stroke-linecap="round" stroke-linejoin="round"/></svg>

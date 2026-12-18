@@ -844,3 +844,12 @@ html.defter .step-title { font-family: var(--d-baslik); letter-spacing: 0; }
 
 /* Rozet ve küçük etiketler: büyük harfli üst etiketler yerine kırmızı kalem notu */
 html.defter :is(.exam-hero-badge, .sp-badge, .bilsem-hero-kicker) { letter-spacing: .02em; }
+
+/* ---------- Akıllı tahta ve Araçlar çubuğu: defter renkleri ---------- */
+html.defter #shortcutDock.shortcut-dock { --dock-purple: var(--d-mavi); --dock-ink: var(--d-murekkep); }
+html.defter #shortcutDock .shortcut-dock-label { font-family: var(--d-metin); }
+html.defter { --sl-ink: #1d2b44; --sl-accent: #2456a8; --sl-accent-soft: #e8eef8; --sl-line: #dbe3ee; }
+html.defter .sl-top, html.defter .sl-btn, html.defter .sl-menu, html.defter .sl-page-menu, html.defter .sl-menu button, html.defter .sl-page-menu button, html.defter .pro-toolbar .toolbar-btn { font-family: var(--d-metin); }
+html.defter .sl-clock { font-family: var(--d-baslik); }
+html.defter .toolbar-btn.is-active { background: var(--d-mavi); }
+html.defter .pro-toolbar .toolbar-btn span, html.defter .pro-toolbar .toolbar-btn small { font-family: var(--d-metin); }

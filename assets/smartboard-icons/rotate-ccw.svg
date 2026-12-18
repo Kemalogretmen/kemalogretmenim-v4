@@ -1,16 +1,2 @@
-<!-- @license lucide-static v0.468.0 - ISC -->
-<svg
-  class="lucide lucide-rotate-ccw"
-  xmlns="http://www.w3.org/2000/svg"
-  width="24"
-  height="24"
-  viewBox="0 0 24 24"
-  fill="none"
-  stroke="currentColor"
-  stroke-width="2"
-  stroke-linecap="round"
-  stroke-linejoin="round"
->
-  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-  <path d="M3 3v5h5" />
-</svg>
+<!-- Lucide (ISC, LICENSE) tabanlı, el çizimi kalem stiline çevrildi (Kareli Defter, 2026) -->
+<svg data-el-cizimi="1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none"><path d="M3 12 C2.27 17.38, 6.31 20.21, 11.38 20.67 M12 21 C16.36 20.88, 21.25 17.16, 20.17 11.98 M21 12 C21.81 6.29, 17.45 2.86, 12.31 3.54 M12 3 C9.9 3.73, 7.53 3.5, 5.27 4.9 M5.35 5.9 C4.22 6.29, 4.01 7.58, 3.07 8.28" fill="none" stroke="currentColor" stroke-width="2.16" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.51 2.58 C2.9 4.19, 3.41 5.11, 2.59 8.42 M2.98 7.5 C4.62 7.98, 6.59 8.34, 7.76 7.61" fill="none" stroke="currentColor" stroke-width="2.16" stroke-linecap="round" stroke-linejoin="round"/></svg>

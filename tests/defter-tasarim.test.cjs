@@ -63,3 +63,21 @@ test('Kareli Defter: tema betiği defteri tüm sayfalara ekler, ajanda/okuma ekr
   }
   assert.deepEqual(run('/index.html', ' data-defter-statik'), { on: true, links: 0 }, 'statik bağlantılı sayfaya ikinci kopya eklenmez');
 });
+
+test('el çizimi ikonlar: tahta, Araçlar çubuğu ve ortak ikonlar', () => {
+  const root = path.join(__dirname, '..');
+  const vm = require('vm');
+  for (const dir of ['assets/smartboard-icons', 'assets/dock-icons']) {
+    for (const f of fs.readdirSync(path.join(root, dir)).filter(f => f.endsWith('.svg'))) {
+      const s = fs.readFileSync(path.join(root, dir, f), 'utf8');
+      assert.match(s, /data-el-cizimi="1"/, dir + '/' + f);
+      assert.match(s, /<svg[^>]*viewBox=/, dir + '/' + f);
+    }
+  }
+  const wb = fs.readFileSync(path.join(root, 'css/whiteboard-icons.css'), 'utf8');
+  assert.doesNotMatch(decodeURIComponent(wb.match(/data:image\/svg\+xml,([^"]+)/)[1]), /<path d="m18 13/);
+  for (const f of ['js/platform-icons.js', 'js/site.js']) new vm.Script(fs.readFileSync(path.join(root, f), 'utf8'));
+  assert.match(fs.readFileSync(path.join(root, 'js/platform-icons.js'), 'utf8'), /const elCizimi=/);
+  assert.match(fs.readFileSync(path.join(root, 'js/site.js'), 'utf8'), /const dockElCizimi = /);
+  assert.ok(fs.existsSync(path.join(root, 'assets/smartboard-icons/LICENSE')));
+});

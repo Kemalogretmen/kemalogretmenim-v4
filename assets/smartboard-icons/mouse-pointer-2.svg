@@ -1,15 +1,2 @@
-<!-- @license lucide-static v0.468.0 - ISC -->
-<svg
-  class="lucide lucide-mouse-pointer-2"
-  xmlns="http://www.w3.org/2000/svg"
-  width="24"
-  height="24"
-  viewBox="0 0 24 24"
-  fill="none"
-  stroke="currentColor"
-  stroke-width="2"
-  stroke-linecap="round"
-  stroke-linejoin="round"
->
-  <path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z" />
-</svg>
+<!-- Lucide (ISC, LICENSE) tabanlı, el çizimi kalem stiline çevrildi (Kareli Defter, 2026) -->
+<svg data-el-cizimi="1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none"><path d="M4.04 4.69 C3.78 3.69, 4.19 4.2, 3.5 3.68 M4.14 4.14 C4.06 4.6, 5.13 3.29, 5.1 3.96 M5.51 4.27 C9.8 5.42, 12.8 8.47, 20.66 9.96 M20.69 10.54 C20.5 10.36, 21.8 11.29, 20.64 10.24 M21 11.03 C20.4 11.69, 20.1 10.83, 20.46 12.31 M19.84 11.21 C19.77 11.5, 17.74 12.97, 13.8 13.1 M14.5 13.06 C13.9 13.81, 12.89 13.81, 13.32 14.53 M13.04 15.18 C12.92 16.48, 11.31 18.51, 11.68 20.34 M11.48 20.63 C10.62 21.18, 11.97 20.83, 11.86 20.33 M11.03 21 C11.19 20.59, 10.92 20.14, 11.01 20 M9.74 20.62 C8.85 16.96, 7.1 12.41, 4.3 5.08" fill="none" stroke="currentColor" stroke-width="2.16" stroke-linecap="round" stroke-linejoin="round"/></svg>

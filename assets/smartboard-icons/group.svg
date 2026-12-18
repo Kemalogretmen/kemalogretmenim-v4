@@ -1,20 +1,2 @@
-<!-- @license lucide-static v0.468.0 - ISC -->
-<svg
-  class="lucide lucide-group"
-  xmlns="http://www.w3.org/2000/svg"
-  width="24"
-  height="24"
-  viewBox="0 0 24 24"
-  fill="none"
-  stroke="currentColor"
-  stroke-width="2"
-  stroke-linecap="round"
-  stroke-linejoin="round"
->
-  <path d="M3 7V5c0-1.1.9-2 2-2h2" />
-  <path d="M17 3h2c1.1 0 2 .9 2 2v2" />
-  <path d="M21 17v2c0 1.1-.9 2-2 2h-2" />
-  <path d="M7 21H5c-1.1 0-2-.9-2-2v-2" />
-  <rect width="7" height="5" x="7" y="7" rx="1" />
-  <rect width="7" height="5" x="10" y="12" rx="1" />
-</svg>
+<!-- Lucide (ISC, LICENSE) tabanlı, el çizimi kalem stiline çevrildi (Kareli Defter, 2026) -->
+<svg data-el-cizimi="1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none"><path d="M3.07 6.98 C3.19 6.02, 3 5.61, 3.01 5.01 M3 5 C3.58 4.54, 4.38 2.83, 5.35 3.07 M4.91 2.77 C5.72 3.24, 6.47 3.14, 6.89 2.97" fill="none" stroke="currentColor" stroke-width="2.16" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.11 3.04 C17.81 3.16, 18.67 2.77, 19.17 2.89 M19 3 C20.2 3.81, 20.4 4.29, 21.18 5.33 M20.85 5.11 C20.97 5.64, 21.23 5.93, 20.8 6.84" fill="none" stroke="currentColor" stroke-width="2.16" stroke-linecap="round" stroke-linejoin="round"/><path d="M21.07 16.8 C20.85 17.59, 20.94 18.03, 20.96 18.98 M21 19 C21.15 20.9, 20 20.53, 19.54 20.92 M18.97 21.04 C18.27 21.2, 17.5 21.02, 16.89 20.88" fill="none" stroke="currentColor" stroke-width="2.16" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.88 21.09 C6.48 20.91, 6.14 21.11, 4.77 21.03 M5 21 C3.58 21.29, 2.35 19.59, 3.26 19.56 M3.09 19.22 C2.77 18.32, 3.06 17.85, 3.04 17.22" fill="none" stroke="currentColor" stroke-width="2.16" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.17 7.4 C9.5 6.85, 10.29 6.49, 13.26 7.5 M13 7 C12.69 6.91, 14.03 7.63, 14.14 8.42 M14.08 8.17 C13.82 9.19, 14.18 9.72, 14.01 11.1 M14 11 C14.4 12.01, 13.81 12.04, 12.22 11.54 M13.35 12.23 C10.88 11.91, 9.73 12.51, 8.58 11.54 M8 12 C7.95 11.45, 7.46 12.29, 7.2 10.15 M7.05 11.37 C6.65 9.93, 7.34 8.99, 7.3 7.78 M7 8 C6.39 6.98, 7.38 6.29, 7.53 7.29 M8 7 C8 7, 8 7, 8 7" fill="none" stroke="currentColor" stroke-width="2.16" stroke-linecap="round" stroke-linejoin="round"/><path d="M11.01 11.85 C12.17 12.19, 14.23 12.57, 15.81 12.47 M16 12 C16.3 11.23, 17 11.94, 17.56 13.69 M17.01 13.36 C16.73 13.51, 17.06 14.39, 16.77 15.84 M17 16 C17.06 16.79, 17.11 16.6, 16.56 17.32 M16.11 16.79 C14.82 16.5, 13.42 16.58, 10.6 17.31 M11 17 C9.67 17.73, 9.62 16.5, 9.86 16.81 M9.8 16.28 C9.79 15.66, 9.8 14.76, 10.3 13.35 M10 13 C9.56 12.03, 10.96 12.82, 10.69 11.84 M11 12 C11 12, 11 12, 11 12" fill="none" stroke="currentColor" stroke-width="2.16" stroke-linecap="round" stroke-linejoin="round"/></svg>

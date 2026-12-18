@@ -1,16 +1,2 @@
-<!-- @license lucide-static v0.468.0 - ISC -->
-<svg
-  class="lucide lucide-book-open"
-  xmlns="http://www.w3.org/2000/svg"
-  width="24"
-  height="24"
-  viewBox="0 0 24 24"
-  fill="none"
-  stroke="currentColor"
-  stroke-width="2"
-  stroke-linecap="round"
-  stroke-linejoin="round"
->
-  <path d="M12 7v14" />
-  <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
-</svg>
+<!-- Lucide (ISC, LICENSE) tabanlı, el çizimi kalem stiline çevrildi (Kareli Defter, 2026) -->
+<svg data-el-cizimi="1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none"><path d="M12.79 6.97 C12.12 11.45, 11.67 17.07, 11.42 20.8" fill="none" stroke="currentColor" stroke-width="2.16" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 18 C2.58 17.53, 2.02 17.9, 2.29 16.3 M2.36 16.61 C1.68 12.34, 1.84 7.79, 2.02 4.82 M2 4 C2.29 2.94, 3.16 3.38, 3.24 3.72 M3.22 3.18 C4.8 3.19, 5.51 3.55, 8.47 2.8 M8 3 C10.29 3.15, 12.53 4.51, 11.85 6.34 M12 7 C12.13 4.47, 13.03 2.2, 16.45 3.84 M16.23 2.67 C17.63 3.55, 18.71 3.09, 21.11 3.32 M21 3 C21.73 2.55, 22.23 3.11, 21.69 3.32 M22.05 4.86 C22.36 7.1, 22.15 11.58, 22.62 17.47 M22 17 C22.53 17.34, 21.17 18.57, 20.9 18.38 M21.55 17.85 C19.1 18.24, 18.42 18.68, 15.44 18.32 M15 18 C12.93 18.52, 11.31 19.38, 12.7 20.39 M12 21 C12.28 18.99, 10.69 17.68, 8.67 17.31 M8.36 17.8 C8.04 17.68, 6.5 18.66, 3.64 18.72" fill="none" stroke="currentColor" stroke-width="2.16" stroke-linecap="round" stroke-linejoin="round"/></svg>
