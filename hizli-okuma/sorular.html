@@ -349,7 +349,7 @@
       FILL: 'bosluk-doldurma',
     };
 
-    const sorular = (metin.sorular || []);
+    const sorular = ((metin && metin.sorular) || []);
     if (sorular.length === 0) { window.location.href = '/hizli-okuma/karne.html'; }
 
     let aktifSoru = 0;
@@ -563,7 +563,7 @@
       return selected ? selected.secenek_metni : '—';
     }
 
-    document.getElementById('soruMetinAdi').textContent = '📖 ' + metin.baslik;
+    document.getElementById('soruMetinAdi').textContent = '📖 ' + ((metin && metin.baslik) || '');
     renderNoktalar();
     soruGoster(0);
 
