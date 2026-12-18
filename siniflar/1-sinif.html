@@ -11,71 +11,67 @@
 <link rel="stylesheet" href="/css/theme-control.css?v=20261218-bolum">
 <link rel="stylesheet" href="/css/platform-icons.css?v=20261030" data-platform-icons-styles>
 <meta name="description" content="1. Sınıf — Kemal Öğretmenim: okuma, matematik ve ders çalışmaları için örnek etkinlik, kullanım önerileri ve sınıfa uygun kaynak bağlantıları."><link rel="canonical" href="https://kemalogretmenim.com.tr/siniflar/1-sinif.html"><link rel="stylesheet" href="/css/learning-content.css?v=20261125">
+<link rel="preload" href="/fonts/defter/shantell-sans-tr.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/defter/playpen-sans-tr.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/defter.css?v=20261218">
 </head>
-<body>
+<body class="defter sinif-sayfa">
 
   <div class="sp-hero" style="--sec:#E0313F">
-    <span class="sp-num">1</span>
-    <div class="sp-badge">🎓 Kemal Öğretmenim</div>
-    <h1>1. Sınıf</h1>
-    <p>1. Sınıf öğrencileri için hazırlanmış okuma, matematik ve hayat bilgisi içerikleri.</p>
+    <span class="sp-num" aria-hidden="true">1</span>
+    <div class="sp-badge">Kemal Öğretmen'in sınıf defteri</div>
+    <h1><span class="d-alti">1. Sınıf</span></h1>
+    <p>Okumaya yeni başlayanlar için heceler, kısa metinler, sayılar ve oyunlar.</p>
   </div>
 
-  <!-- Hızlı Okuma Banner -->
-  <div style="max-width:960px;margin:32px auto 0;padding:0 32px;">
-    <div class="sp-ho-banner">
-      <div>
-        <h3>📖 Hızlı Okuma Merkezi</h3>
-        <p>Sınıfına özel metinleri seç, oku ve karnenle sonuçlarını gör!</p>
-      </div>
-      <a href="/hizli-okuma/index.html" class="sp-ho-btn">📖 Hızlı Okumaya Başla →</a>
+  <div class="d-sinif">
+    <div class="d-sinif-alt">
+      <nav class="d-dersler" aria-label="1. Sınıf dersleri">
+    <a href="/hizli-okuma/hece-akisi.html" class="sp-card d-renk-t">
+      <span class="d-ikon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.8 8.2c2.6-.2 5.3-.2 7.9 0 .2 2.6.2 5.2 0 7.8-2.6.2-5.3.2-7.9 0-.2-2.6-.2-5.2 0-7.8ZM13.3 8.1c2.7-.2 5.3-.2 7.9.1.2 2.6.2 5.2-.1 7.8-2.6.2-5.2.2-7.8 0-.2-2.6-.2-5.3 0-7.9Z"/><path d="M5.2 13.4c.8-1.9 1.6-2.8 2.6-2.6M16.1 10.6c-.2 1.8 0 3.3.5 4.4"/></svg></span>
+      <span class="sp-card-title">Hece Akışı</span>
+      <span class="sp-card-sub">Heceleri birleştirerek akıcı okuma</span>
+      <span class="sp-card-btn">Aç →</span>
+    </a>
+    <a href="/hizli-okuma/e-kitaplar.html" class="sp-card d-renk-m">
+      <span class="d-ikon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5.2 3.2c4.6-.2 9.1-.2 13.7.1.2 5.9.2 11.8-.1 17.6-4.5.2-9.1.2-13.6-.1-.3-5.9-.3-11.7 0-17.6Z"/><path d="M8.4 3.4c-.1 5.8-.1 11.6.1 17.4M11.4 8.2c1.9-.2 3.8-.2 5.6 0M11.4 11.6c1.4-.2 2.8-.2 4.1 0"/></svg></span>
+      <span class="sp-card-title">E-Kitaplık</span>
+      <span class="sp-card-sub">Kısa e-kitaplar, sonunda birkaç soru</span>
+      <span class="sp-card-btn">Aç →</span>
+    </a>
+    <a href="/ders.html?sinif=1&amp;ders=turkce" class="sp-card d-renk-k">
+      <span class="d-ikon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4.2 19.8c.3-1.6.7-3.1 1.2-4.6L16.3 4.3c1-.9 2.4-.9 3.3 0 .9.9.9 2.3 0 3.2L8.7 18.4c-1.4.6-2.9 1-4.5 1.4Z"/><path d="M14.6 6c1.2.9 2.3 2 3.3 3.3"/></svg></span>
+      <span class="sp-card-title">Türkçe</span>
+      <span class="sp-card-sub">Okuma, yazma ve dil bilgisi çalışmaları</span>
+      <span class="sp-card-btn">Aç →</span>
+    </a>
+    <a href="/ders.html?sinif=1&amp;ders=matematik" class="sp-card d-renk-m">
+      <span class="d-ikon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6.8 3.6c-.1 3-.1 6 .1 8.9M3.4 8.1c2.3-.2 4.6-.2 6.9.1M14.1 8.2c2.2-.2 4.4-.2 6.6 0M3.9 15.8c1.8 1.7 3.6 3.4 5.2 5.2M9.2 15.7c-1.8 1.8-3.5 3.6-5.1 5.4M14.3 15.7c2.1-.2 4.3-.2 6.4 0M14.4 19.6c2.1-.2 4.2-.2 6.3.1"/></svg></span>
+      <span class="sp-card-title">Matematik</span>
+      <span class="sp-card-sub">Sayılar, işlemler, ölçme ve geometri</span>
+      <span class="sp-card-btn">Aç →</span>
+    </a>
+    <a href="/ders.html?sinif=1&amp;ders=hayat-bilgisi" class="sp-card d-renk-y">
+      <span class="d-ikon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.6 11.2c2.8-2.6 5.6-5 8.5-7.3 2.9 2.3 5.6 4.8 8.3 7.4M5.6 9.7c-.2 3.7-.1 7.4.1 11.1 4.2.2 8.4.2 12.6-.1.2-3.6.2-7.3-.1-11"/><path d="M10 20.7c-.1-2-.1-3.9.1-5.8 1.3-.2 2.6-.2 3.9 0 .2 1.9.2 3.9 0 5.8"/></svg></span>
+      <span class="sp-card-title">Hayat Bilgisi</span>
+      <span class="sp-card-sub">Okulumuz, evimiz, sağlıklı yaşam</span>
+      <span class="sp-card-btn">Aç →</span>
+    </a>
+    <a href="/oyun/oyunlar.html" class="sp-card d-renk-s">
+      <span class="d-ikon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.6" y="7.4" width="9.2" height="9.2" rx="2" transform="rotate(-8 7.2 12)"/><rect x="12.6" y="6.4" width="9.2" height="9.2" rx="2" transform="rotate(10 17.2 11)"/><circle cx="5.6" cy="10.3" r=".9"/><circle cx="8.6" cy="13.6" r=".9"/><circle cx="17.2" cy="11" r=".9"/></svg></span>
+      <span class="sp-card-title">Oyunlar</span>
+      <span class="sp-card-sub">Derslerin konularından eğitsel oyunlar</span>
+      <span class="sp-card-btn">Oyunlara bak →</span>
+    </a>
+      </nav>
+      <aside class="d-okuma-notu">
+        <span class="d-not">Her gün biraz</span>
+        <h2>Hızlı Okuma</h2>
+        <p>1. sınıf metinlerini seç, oku; kaç kelime okuduğunu karnende gör.</p>
+        <a class="d-dugme" href="/hizli-okuma/index.html?sinif=1">Okumaya başla →</a>
+        <p class="d-diger">Şunlara da bak: <a href="/sinif-kaynaklari.html">Çalışma kâğıtları</a><a href="/sinav_sitesi/index.html">Sınavlar</a><a href="/hizli-okuma/karne.html">Okuma karnesi</a></p>
+      </aside>
     </div>
-  </div>
-
-  <!-- Konu Kartları -->
-  <div class="sp-grid">
-    <a href="/hizli-okuma/index.html" class="sp-card" style="--sp-color:#FF4757;">
-      <span class="sp-card-em">📖</span>
-      <div class="sp-card-title">Hızlı Okuma</div>
-      <div class="sp-card-sub">Metinleri seç, oku ve karnenle öğren!</div>
-      <span class="sp-card-btn">Okumaya Başla →</span>
-    </a>
-    <a href="/hizli-okuma/hece-akisi.html" class="sp-card" style="--sp-color:#079C8B;">
-      <span class="sp-card-em">🔤</span>
-      <div class="sp-card-title">Hece Akışı</div>
-      <div class="sp-card-sub">Harfleri hecelerle birleştir, akıcı okuma çalış.</div>
-      <span class="sp-card-btn">Çalışmayı Aç →</span>
-    </a>
-    <a href="/hizli-okuma/e-kitaplar.html" class="sp-card" style="--sp-color:#477F9C;">
-      <span class="sp-card-em">📚</span>
-      <div class="sp-card-title">E-Kitaplık</div>
-      <div class="sp-card-sub">Kısa e-kitapları oku, soruları çöz ve karneni gör.</div>
-      <span class="sp-card-btn">Kitapları Keşfet →</span>
-    </a>
-    <a href="/ders.html?sinif=1&ders=turkce" class="sp-card" style="--sp-color:#FF4757;">
-      <span class="sp-card-em">📝</span>
-      <div class="sp-card-title">Türkçe</div>
-      <div class="sp-card-sub">Okuma, yazma ve dil bilgisi çalışmaları.</div>
-      <span class="sp-card-btn">Türkçeye Git →</span>
-    </a>
-    <a href="/ders.html?sinif=1&ders=matematik" class="sp-card" style="--sp-color:#FF4757;">
-      <span class="sp-card-em">🔢</span>
-      <div class="sp-card-title">Matematik</div>
-      <div class="sp-card-sub">Sayılar, toplama ve çıkarma işlemleri.</div>
-      <span class="sp-card-btn">Matematiğe Git →</span>
-    </a>
-    <a href="/ders.html?sinif=1&ders=hayat-bilgisi" class="sp-card" style="--sp-color:#FF4757;">
-      <span class="sp-card-em">🌱</span>
-      <div class="sp-card-title">Hayat Bilgisi</div>
-      <div class="sp-card-sub">Çevremiz, ailemi ve doğa hakkında.</div>
-      <span class="sp-card-btn">Hayat Bilgisine Git →</span>
-    </a>
-    <a href="/oyun/oyunlar.html" class="sp-card" style="--sp-color:#FF4757;">
-      <span class="sp-card-em">🎮</span>
-      <div class="sp-card-title">Oyunlar</div>
-      <div class="sp-card-sub">Eğlenceli eğitim oyunları seni bekliyor!</div>
-      <span class="sp-card-btn">Oyunlara Git →</span>
-    </a>
   </div>
 
 <section class="learning-note" aria-labelledby="classLearningTitle"><h2 id="classLearningTitle">Seslerden sözcüklere, nesnelerden sayılara</h2><p>İlk sınıfta kısa ve anlaşılır yönergelerle başlayın. Bir sözcüğü seslerine ayırıp yeniden birleştirmek veya bir nesne grubunu tek tek saymak aynı çalışmanın iki ayrı hedefi olabilir. Hedefleri tek tek ele alın; öğrencinin kendi açıklamasına zaman verin.</p><h3>Kısa bir çalışma önerisi</h3><p>Bir kâğıda 8 nokta çizin. Önce birer, sonra ikişerli gruplayarak sayın. “Gruplama değişince nokta sayısı değişti mi?” sorusunu öğrencinin çizim üzerinde açıklamasını isteyin.</p><p><a href="/rehberler/ritmik-sayma.html">Nesnelerle ritmik sayma etkinliği</a>. Başlamadan önce açıklamadaki düzeyi kontrol edin; gerektiğinde örneği birlikte çözün.</p></section>

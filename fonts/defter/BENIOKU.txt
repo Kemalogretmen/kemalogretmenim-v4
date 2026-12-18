@@ -1,0 +1,8 @@
+Kareli Defter tasarımının yazı tipleri (18 Aralık 2026)
+
+shantell-sans-tr.woff2  Başlıklar. Shantell Sans, SIL Open Font License 1.1 (OFL-shantell-sans.txt).
+                        Kaynak: github.com/google/fonts ofl/shantellsans. Gayriresmî (INFM=100) ve hafif
+                        zıplayan (BNCE=60) ayarla sabitlendi, 600-800 kalınlık, Türkçe karakter alt kümesi.
+playpen-sans-tr.woff2   Metin. Playpen Sans, SIL Open Font License 1.1 (OFL-playpen-sans.txt).
+                        Kaynak: github.com/google/fonts ofl/playpensans. 400-700 kalınlık, Türkçe alt küme.
+Kırmızı kalem notları:  /fonts/ttkb-dik-temel-abece (MEB TTKB fontu). Dosyaya dokunulmadan kullanılır.

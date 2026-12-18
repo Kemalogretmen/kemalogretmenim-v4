@@ -217,7 +217,7 @@
           return '<li><strong>' + esc(item.subject) + '</strong> ' + esc(item.text) + '</li>';
         }).join('') + '</ul><a href="/ogretmen-ders-plani.html">Ders planını aç</a></div>'
       : (opts.teacher ? '<p class="week-strip-plan-hint">Yıllık planlarınızı <a href="/ogretmen-ders-plani.html">Ders Planı</a> aracına yüklerseniz bu haftanın kazanımları burada görünür.</p>' : '');
-    return '<div class="week-strip-head"><p class="home-eyebrow">BU HAFTA</p><h2 id="weekStripTitle">' + esc(statusText) + '</h2>' +
+    return '<div class="week-strip-head"><p class="home-eyebrow home-note">Bu hafta</p><h2 id="weekStripTitle">' + esc(statusText) + '</h2>' +
       (nextText ? '<span class="week-strip-next">' + esc(nextText) + '</span>' : '') + '</div>' +
       '<div class="week-strip-days">' + (chips ? '<div class="week-strip-chips" aria-label="Bu haftanın belirli gün ve haftaları">' + chips + '</div>' : '<p class="week-strip-empty">Bu hafta takvimde belirli gün ya da hafta yok.</p>') +
       '<a class="week-strip-all" href="/belirli-gunler.html">Belirli gün ve haftalar takvimi</a></div>' +
