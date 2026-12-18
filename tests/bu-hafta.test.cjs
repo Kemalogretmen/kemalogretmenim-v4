@@ -43,3 +43,19 @@ test('rendered strip escapes plan text', () => {
   assert.ok(!html.includes('<script>'));
   assert.match(html, /1\. dönem, 13\. hafta/);
 });
+
+test('upcoming special days are sorted, mark the current week and give stable anchors', () => {
+  const list = W.upcomingSpecialDays(d('2026-12-17'), 40);
+  assert.ok(list.length >= 20);
+  assert.equal(list[0].current, true, 'the running week comes first');
+  assert.equal(list[0].daysLeft, 0);
+  for (let i = 1; i < list.length; i += 1) assert.ok(list[i - 1].start <= list[i].start, 'sorted by start');
+  assert.ok(list.every((item) => /^[a-z0-9-]+$/.test(item.slug)), 'ASCII slug for page anchors');
+  assert.equal(W.slug('İstiklâl Marşı’nın Kabulü'), 'istiklal-marsi-nin-kabulu');
+  assert.ok(list.every((item) => item.end >= '2026-12-17'), 'past days are left out');
+});
+
+test('renderHtml links to the full special days page', () => {
+  const html = W.renderHtml(d('2026-12-17'), {});
+  assert.match(html, /href="\/belirli-gunler\.html"/);
+});

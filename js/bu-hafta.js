@@ -114,6 +114,26 @@
     return found.sort(function(a, b) { return a.start.localeCompare(b.start); });
   }
 
+  function slug(name) {
+    return String(name).toLocaleLowerCase('tr-TR').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  }
+
+  // Bugünden başlayarak (bugünü kapsayanlar dahil) yaklaşan belirli gün ve haftalar.
+  function upcomingSpecialDays(date, count) {
+    var today = parse(key(date));
+    var list = [];
+    [today.getFullYear(), today.getFullYear() + 1].forEach(function(year) {
+      SPECIAL_DAYS.forEach(function(item) {
+        var span = resolveRule(item.rule, year);
+        if (!span || span[1] < today) return;
+        list.push({ name: item.name, q: item.q, slug: slug(item.name), start: key(span[0]), end: key(span[1]), single: key(span[0]) === key(span[1]), daysLeft: Math.max(0, daysBetween(today, span[0])), current: span[0] <= today });
+      });
+    });
+    list.sort(function(a, b) { return a.start.localeCompare(b.start); });
+    var seen = {};
+    return list.filter(function(item) { if (seen[item.slug]) return false; seen[item.slug] = 1; return true; }).slice(0, count || SPECIAL_DAYS.length);
+  }
+
   function schoolStatus(date) {
     var today = key(date);
     var current = null;
@@ -199,7 +219,8 @@
       : (opts.teacher ? '<p class="week-strip-plan-hint">Yıllık planlarınızı <a href="/ogretmen-ders-plani.html">Ders Planı</a> aracına yüklerseniz bu haftanın kazanımları burada görünür.</p>' : '');
     return '<div class="week-strip-head"><p class="home-eyebrow">BU HAFTA</p><h2 id="weekStripTitle">' + esc(statusText) + '</h2>' +
       (nextText ? '<span class="week-strip-next">' + esc(nextText) + '</span>' : '') + '</div>' +
-      (chips ? '<div class="week-strip-chips" aria-label="Bu haftanın belirli gün ve haftaları">' + chips + '</div>' : '<p class="week-strip-empty">Bu hafta takvimde belirli gün ya da hafta yok.</p>') +
+      '<div class="week-strip-days">' + (chips ? '<div class="week-strip-chips" aria-label="Bu haftanın belirli gün ve haftaları">' + chips + '</div>' : '<p class="week-strip-empty">Bu hafta takvimde belirli gün ya da hafta yok.</p>') +
+      '<a class="week-strip-all" href="/belirli-gunler.html">Belirli gün ve haftalar takvimi</a></div>' +
       plan;
   }
 
@@ -214,7 +235,7 @@
     element.hidden = false;
   }
 
-  var api = { CALENDAR: CALENDAR, SPECIAL_DAYS: SPECIAL_DAYS, schoolStatus: schoolStatus, specialDaysForWeek: specialDaysForWeek, planOutcomes: planOutcomes, renderHtml: renderHtml, renderInto: renderInto, key: key };
+  var api = { CALENDAR: CALENDAR, SPECIAL_DAYS: SPECIAL_DAYS, schoolStatus: schoolStatus, specialDaysForWeek: specialDaysForWeek, upcomingSpecialDays: upcomingSpecialDays, slug: slug, planOutcomes: planOutcomes, renderHtml: renderHtml, renderInto: renderInto, key: key };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) {
     root.kemalThisWeek = api;

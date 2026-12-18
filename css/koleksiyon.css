@@ -24,3 +24,4 @@ html[data-theme="dark"] .collection-empty{background:#1b2030;border-color:#2e344
 html[data-theme="dark"] .collection-note{color:#86efac}
 html[data-theme="dark"] .collection-note.error{color:#fca5a5}
 .collection-tools[hidden],.collection-tools [hidden]{display:none!important}
+html[data-theme="dark"] body:has(.collection-page){background:var(--theme-bg);color:var(--theme-text)}

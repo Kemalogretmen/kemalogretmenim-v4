@@ -449,3 +449,7 @@ html[data-theme="dark"] .home-platform .week-strip-next{background:#3a3016;color
 html[data-theme="dark"] .home-platform .week-strip-chip{background:#1b2030;border-color:#2e3448;color:#e8ebf3}
 html[data-theme="dark"] .home-platform .week-strip-chip:hover{border-color:#6f5bb0}
 html[data-theme="dark"] .home-platform .week-strip-plan-hint a,html[data-theme="dark"] .home-platform .week-strip-plan a{color:#c4b2ff}
+
+.home-platform .week-strip-days{display:grid;gap:8px;justify-items:start}
+.home-platform .week-strip-all{font-size:13px;font-weight:800;color:var(--home-purple);text-decoration:underline;text-underline-offset:3px;min-height:32px;display:inline-flex;align-items:center}
+html[data-theme="dark"] .home-platform .week-strip-all{color:#c4b2ff}

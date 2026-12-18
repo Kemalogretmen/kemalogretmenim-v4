@@ -1618,6 +1618,7 @@
       { uid: 'static:games', title: 'Eğitim Oyunları', href: '/oyun/oyunlar.html', icon: '🎮', gradeLabel: 'Genel', subjectLabel: 'Oyunlar', contentTypeLabel: 'Merkez' },
       { uid: 'static:exams', title: 'Sınav Merkezi', href: '/sinav_sitesi/index.html', icon: '📝', gradeLabel: '1-8. Sınıf', subjectLabel: 'Deneme ve Test', contentTypeLabel: 'Merkez' },
       { uid: 'static:bilsem', title: 'BİLSEM Denemeleri', href: '/bilsem/index.html', icon: '🧩', gradeLabel: '1-3. Sınıf', subjectLabel: 'BİLSEM Hazırlık', contentTypeLabel: 'Merkez' },
+      { uid: 'static:special-days', title: 'Belirli Gün ve Haftalar', href: '/belirli-gunler.html', icon: '📅', gradeLabel: 'Genel', subjectLabel: 'Okul takvimi, 23 Nisan, 18 Mart, Atatürk Haftası', contentTypeLabel: 'Takvim' },
       { uid: 'static:class-resources', title: 'Sınıf Kaynakları', href: '/sinif-kaynaklari.html', icon: '📚', gradeLabel: '1-8. Sınıf', subjectLabel: 'Doküman ve Çalışma', contentTypeLabel: 'Merkez' },
       { uid: 'static:smart-board', title: 'Akıllı Tahta', href: '/ogretmen/beyaztahta.html', icon: '🖊️', gradeLabel: 'Öğretmen', subjectLabel: 'Akıllı Tahta', contentTypeLabel: 'Araç' },
       { uid: 'static:tools', title: 'Öğretmen Araçları', href: '/ogretmen-araclari.html', icon: '⏱️', gradeLabel: 'Öğretmen', subjectLabel: 'Araçlar', contentTypeLabel: 'Sayfa' },
