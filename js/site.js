@@ -3079,4 +3079,24 @@
     },
     finish: sendPageLeaveOnce,
   };
+
+  // Çevrimdışı yedek: yalnızca canlı sitede (ya da yerel denemede kemal-sw-test=1 ile).
+  function registerOfflineWorker() {
+    try {
+      if (typeof navigator === 'undefined' || !navigator.serviceWorker || !window.isSecureContext) return;
+      var host = String(window.location && window.location.hostname || '');
+      var live = host === 'kemalogretmenim.com.tr' || host === 'www.kemalogretmenim.com.tr';
+      var test = false;
+      try { test = window.localStorage.getItem('kemal-sw-test') === '1'; } catch (error) { test = false; }
+      if (!live && !test) return;
+      if (/^\/(admin\/|sinav_sitesi\/admin)/.test(window.location.pathname || '')) return;
+      navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch(function() {});
+    } catch (error) {
+      return;
+    }
+  }
+  if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+    if (document.readyState === 'complete') window.setTimeout(registerOfflineWorker, 1500);
+    else window.addEventListener('load', function() { window.setTimeout(registerOfflineWorker, 1500); }, { once: true });
+  }
 })();

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+<script src="/js/site-theme.js?v=20261217" data-site-theme-bootstrap></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>İnternet bağlantısı yok | Kemal Öğretmenim</title>
+  <meta name="description" content="İnternet bağlantısı olmadığında daha önce açtığınız Kemal Öğretmenim sayfaları ve araçları bu cihazda açılabilir.">
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="canonical" href="https://kemalogretmenim.com.tr/offline.html">
+  <meta name="theme-color" content="#7151b9">
+  <style>
+    :root{color-scheme:light dark}
+    body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#fafaf7;color:#1e1636;min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box}
+    main{max-width:640px;width:100%;text-align:center}
+    img.mascot{width:150px;height:auto}
+    h1{font-size:28px;margin:8px 0 6px}
+    p{color:#5b5670;font-weight:600;line-height:1.55;margin:0 0 18px}
+    .actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:24px}
+    button,a.btn{border:0;border-radius:999px;padding:12px 18px;min-height:44px;font:700 15px inherit;cursor:pointer;background:#5b3d9a;color:#fff;text-decoration:none;display:inline-flex;align-items:center}
+    a.btn.ghost{background:#fff;color:#1e1636;border:1px solid #ddd3ee}
+    h2{font-size:16px;margin:0 0 10px;text-align:left}
+    ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;text-align:left}
+    li a{display:flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid #e5deef;border-radius:12px;background:#fff;color:#1e1636;text-decoration:none;font-weight:700}
+    .empty{font-size:14px}
+    @media (prefers-color-scheme: dark){body{background:#11141d;color:#eef0f7}p{color:#a7afc2}li a,a.btn.ghost{background:#1b2030;border-color:#2e3448;color:#e8ebf3}}
+    html[data-theme="dark"] body{background:#11141d;color:#eef0f7}
+    html[data-theme="dark"] p{color:#a7afc2}
+    html[data-theme="dark"] :is(li a,a.btn.ghost){background:#1b2030;border-color:#2e3448;color:#e8ebf3}
+    html[data-theme="light"] body{background:#fafaf7;color:#1e1636}
+  </style>
+<link rel="stylesheet" href="/css/site-theme.css?v=20261030-glass" data-site-theme-styles>
+<link rel="stylesheet" href="/css/theme-control.css?v=20261217">
+</head>
+<body>
+  <main>
+    <img class="mascot" src="/assets/akvaryum/canlilar/web-v1/palyaco-baligi.webp" width="150" height="100" alt="">
+    <h1>İnternet bağlantısı yok</h1>
+    <p>Bağlantı gelince sayfa kendiliğinden yenilenir. Bu arada daha önce bu cihazda açtığınız sayfaları kullanabilirsiniz.</p>
+    <div class="actions">
+      <button type="button" id="retry">Yeniden dene</button>
+      <a class="btn ghost" href="/ogretmen/beyaztahta.html">Akıllı Tahta</a>
+    </div>
+    <h2 id="savedTitle">Bu cihazda açılabilen sayfalar</h2>
+    <ul id="savedPages" aria-labelledby="savedTitle"></ul>
+  </main>
+  <script>
+  (function () {
+    var NAMES = {
+      '/': 'Ana sayfa', '/index.html': 'Ana sayfa', '/ogretmen-araclari.html': 'Öğretmen Araçları', '/ogretmen-ajandasi/index.html': 'Öğretmen Ajandası',
+      '/ogretmen/kronometre.html': 'Kronometre', '/ogretmen/sinifimcark.html': 'Sınıf Çarkı', '/ogretmen/odak-seridi.html': 'Odak Şeridi',
+      '/ogretmen/kelime-avi.html': 'Kelime Avı', '/ogretmen/saat-ogretimi.html': 'Saat Öğretimi', '/ogretmen/matematik.html': 'Matematik Atölyesi',
+      '/ogretmen/akvaryum.html': 'Sınıf Akvaryumu', '/hizli-okuma/index.html': 'Hızlı Okuma', '/oyun/oyunlar.html': 'Oyunlar', '/sinav_sitesi/index.html': 'Sınavlar'
+    };
+    function go() { window.location.reload(); }
+    document.getElementById('retry').addEventListener('click', go);
+    window.addEventListener('online', go);
+    var list = document.getElementById('savedPages');
+    if (!window.caches) { list.innerHTML = '<li class="empty">Kayıtlı sayfa bulunamadı.</li>'; return; }
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.filter(function (k) { return k.indexOf('kemal-site-') === 0; }).map(function (k) { return caches.open(k).then(function (c) { return c.keys(); }); }));
+    }).then(function (groups) {
+      var seen = {}, rows = [];
+      groups.forEach(function (reqs) {
+        reqs.forEach(function (req) {
+          var url = new URL(req.url);
+          var path = url.pathname;
+          if (!(path === '/' || /\.html$/.test(path)) || path === '/offline.html' || seen[path]) return;
+          seen[path] = 1;
+          var name = NAMES[path] || decodeURIComponent(path.replace(/^\//, '').replace(/\.html$/, '').replace(/[-_/]+/g, ' '));
+          rows.push({ href: url.pathname + url.search, name: name });
+        });
+      });
+      rows.sort(function (a, b) { return a.name.localeCompare(b.name, 'tr'); });
+      if (!rows.length) { list.innerHTML = '<li class="empty">Henüz bu cihazda kayıtlı sayfa yok.</li>'; return; }
+      list.innerHTML = '';
+      rows.slice(0, 60).forEach(function (row) {
+        var li = document.createElement('li'); var a = document.createElement('a');
+        a.href = row.href; a.textContent = row.name.charAt(0).toLocaleUpperCase('tr-TR') + row.name.slice(1);
+        li.appendChild(a); list.appendChild(li);
+      });
+    }).catch(function () { list.innerHTML = '<li class="empty">Kayıtlı sayfa bulunamadı.</li>'; });
+  })();
+  </script>
+</body>
+</html>
