@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+<script src="/js/site-theme.js?v=20261217" data-site-theme-bootstrap></script>
+<script src="/js/platform-icons.js?v=20261030" data-platform-icons-script></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sesli Okuma Akıcılığı Ölçümü | Kemal Öğretmenim</title>
+  <meta name="description" content="Öğrenci metni sesli okurken yanlış okunan kelimelere dokun; dakikadaki doğru kelime sayısı, doğruluk yüzdesi, okuma düzeyi ve prozodi puanı hemen hesaplansın. Mikrofon ve ses kaydı yok.">
+  <link rel="canonical" href="https://kemalogretmenim.com.tr/ogretmen/sesli-okuma.html">
+  <link rel="stylesheet" href="/css/style.css?v=20260926-dock-size-buttons">
+  <link rel="stylesheet" href="/css/sesli-okuma.css?v=20261218">
+<link rel="stylesheet" href="/css/site-theme.css?v=20261030-glass" data-site-theme-styles>
+<link rel="stylesheet" href="/css/theme-control.css?v=20261218-bolum">
+<link rel="stylesheet" href="/css/platform-icons.css?v=20261030" data-platform-icons-styles>
+</head>
+<body>
+  <main class="fl-page" id="main-content">
+    <header class="fl-head">
+      <p class="fl-eyebrow">ÖĞRETMEN ARACI · OKUMA</p>
+      <h1>Sesli okuma akıcılığı ölçümü</h1>
+      <p class="fl-lead">Öğrenci metni sesli okurken sen dinle, yanlış okuduğu kelimeye dokun. Süre bitince dakikadaki doğru kelime sayısı, doğruluk yüzdesi ve okuma düzeyi hesaplanır. Mikrofon ve ses kaydı kullanılmaz; sonuçlar yalnızca bu cihazda saklanır.</p>
+    </header>
+
+    <section class="fl-card" id="flSetup" aria-labelledby="flSetupTitle">
+      <h2 id="flSetupTitle">1. Öğrenci ve metin</h2>
+      <div class="fl-row">
+        <label class="fl-field fl-grow">Öğrenci<input id="flStudent" maxlength="40" list="flStudentList" autocomplete="off" placeholder="Ad Soyad veya numara"><datalist id="flStudentList"></datalist></label>
+        <label class="fl-field">Sınıf / şube<input id="flClass" maxlength="12" autocomplete="off" placeholder="3-A"></label>
+      </div>
+      <div class="fl-tabs" role="tablist" aria-label="Metin kaynağı">
+        <button type="button" role="tab" id="flTabLib" aria-selected="true" aria-controls="flLib">Hızlı Okuma metinleri</button>
+        <button type="button" role="tab" id="flTabOwn" aria-selected="false" aria-controls="flOwn">Kendi metnim</button>
+      </div>
+      <div id="flLib" role="tabpanel" aria-labelledby="flTabLib">
+        <div class="fl-row">
+          <label class="fl-field">Sınıf düzeyi<select id="flGrade"><option value="1">1. sınıf</option><option value="2">2. sınıf</option><option value="3" selected>3. sınıf</option><option value="4">4. sınıf</option><option value="5">5. sınıf</option><option value="6">6. sınıf</option><option value="7">7. sınıf</option><option value="8">8. sınıf</option></select></label>
+          <label class="fl-field fl-grow">Metin<select id="flText" disabled><option>Metinler yükleniyor…</option></select></label>
+        </div>
+        <p class="fl-hint" id="flLibStatus" role="status"></p>
+      </div>
+      <div id="flOwn" role="tabpanel" aria-labelledby="flTabOwn" hidden>
+        <label class="fl-field">Metin başlığı<input id="flOwnTitle" maxlength="70" placeholder="Örn. Bahar geldi"></label>
+        <label class="fl-field">Metin<textarea id="flOwnText" rows="7" placeholder="Okunacak metni buraya yapıştır."></textarea></label>
+      </div>
+      <fieldset class="fl-field fl-mode">
+        <legend>Süre</legend>
+        <label><input type="radio" name="flMode" value="60" checked> 1 dakika (önerilen)</label>
+        <label><input type="radio" name="flMode" value="0"> Metin bitene kadar</label>
+      </fieldset>
+      <div class="fl-actions">
+        <button type="button" class="fl-btn primary" id="flPrepare" disabled>Ölçüme geç</button>
+      </div>
+    </section>
+
+    <section class="fl-card" id="flRun" aria-labelledby="flRunTitle" hidden>
+      <div class="fl-runbar">
+        <div><h2 id="flRunTitle">Metin</h2><p class="fl-hint" id="flRunMeta"></p></div>
+        <div class="fl-clock" id="flClock" aria-live="off">0:00</div>
+        <div class="fl-run-tools">
+          <span class="fl-errors">Hata <b id="flErrCount">0</b></span>
+          <button type="button" class="fl-btn primary" id="flStart">Başlat</button>
+          <button type="button" class="fl-btn" id="flStop" hidden>Bitir</button>
+          <button type="button" class="fl-btn" id="flPrintStudent">Öğrenci kopyası</button>
+          <button type="button" class="fl-btn" id="flBack">Geri</button>
+        </div>
+      </div>
+      <p class="fl-banner" id="flBanner" role="status">Öğrenci okumaya başladığı anda <b>Başlat</b>'a bas. Yanlış okunan, atlanan ya da 3 saniyeden uzun takılınan kelimeye dokun; yanlışlıkla dokunduğunda tekrar dokunarak geri al.</p>
+      <div class="fl-text" id="flTextView" lang="tr"></div>
+      <div class="fl-actions" id="flLastActions" hidden>
+        <button type="button" class="fl-btn primary" id="flAllRead">Metnin sonuna kadar okudu</button>
+      </div>
+    </section>
+
+    <section class="fl-card" id="flResult" aria-labelledby="flResultTitle" hidden>
+      <h2 id="flResultTitle">Sonuç</h2>
+      <div id="flResultBody"></div>
+      <h3>Prozodi (ifadeli okuma) <span class="fl-hint">isteğe bağlı, her boyut 1-4</span></h3>
+      <div class="fl-prosody" id="flProsody"></div>
+      <label class="fl-field">Öğretmen notu<textarea id="flNote" rows="2" maxlength="300" placeholder="Örn. Uzun kelimelerde heceliyor, noktalamada durmuyor."></textarea></label>
+      <div class="fl-actions">
+        <button type="button" class="fl-btn primary" id="flSave">Kaydet</button>
+        <button type="button" class="fl-btn" id="flPrint">Yazdır / PDF</button>
+        <button type="button" class="fl-btn" id="flAgain">Yeni ölçüm</button>
+      </div>
+      <p class="fl-status" id="flSaveStatus" role="status"></p>
+    </section>
+
+    <section class="fl-card" id="flHistory" aria-labelledby="flHistoryTitle">
+      <div class="fl-history-head">
+        <h2 id="flHistoryTitle">Kayıtlı ölçümler</h2>
+        <div class="fl-row">
+          <label class="fl-field"><span class="sr-only">Öğrenci</span><select id="flFilter"><option value="">Tüm öğrenciler</option></select></label>
+          <button type="button" class="fl-btn" id="flCsv">Excel'e aktar (CSV)</button>
+        </div>
+      </div>
+      <div id="flHistoryBody"></div>
+      <p class="fl-hint">Kayıtlar yalnızca bu tarayıcıda durur. Başka cihaza taşımak için CSV dosyasını kullan.</p>
+    </section>
+
+    <details class="fl-card fl-help">
+      <summary>Ölçüm nasıl yorumlanır?</summary>
+      <ul>
+        <li><b>Doğru kelime/dk:</b> Bir dakikada doğru okunan kelime sayısı. Aynı öğrencide dönem içindeki artış, tek ölçümden daha anlamlıdır.</li>
+        <li><b>Doğruluk ve düzey:</b> %99 ve üzeri bağımsız, %90-98 öğretim, %89 ve altı endişe düzeyi. Endişe düzeyindeki metin öğrenciye şimdilik zordur.</li>
+        <li><b>Hata sayılanlar:</b> yanlış okunan, atlanan, 3 saniyeden uzun takılıp öğretmenin söylediği kelime. Kendiliğinden düzeltilen kelime hata sayılmaz.</li>
+        <li><b>Hedef hız:</b> Hızlı Okuma metinlerinde metne tanımlanan hedef hızla karşılaştırılır.</li>
+      </ul>
+    </details>
+  </main>
+  <div class="fl-print-student" id="flPrintSheet" aria-hidden="true"></div>
+  <script src="/js/site-data.js"></script>
+  <script src="/js/site.js?v=20261030-icons"></script>
+  <script src="/js/vendor/supabase-2.118.0.min.js"></script>
+  <script src="/js/sesli-okuma-motoru.js?v=20261218"></script>
+  <script src="/js/sesli-okuma.js?v=20261218"></script>
+</body>
+</html>
