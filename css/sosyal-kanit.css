@@ -1,0 +1,10 @@
+/* Sosyal kanıt: içerik sayfası rozeti ve ana sayfa "en çok açılanlar" */
+.social-proof{margin-top:10px}
+.social-proof[hidden]{display:none}
+.social-proof-pill{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:rgba(113,81,185,.1);color:#4b3592;font-size:13px;font-weight:800;line-height:1.3}
+.social-proof-pill svg{flex:none;opacity:.85}
+html[data-theme="dark"] .social-proof-pill{background:rgba(196,178,255,.14);color:#d9ccff}
+
+/* Koyu mor başlık alanlarında (doküman ve oyun sayfası) açık renkli rozet */
+:is(.viewer-hero,.iframe-hero) .social-proof-pill,html[data-theme="dark"] :is(.viewer-hero,.iframe-hero) .social-proof-pill{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);color:#fff}
+.iframe-hero .social-proof{margin-top:14px}
