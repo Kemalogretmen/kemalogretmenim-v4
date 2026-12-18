@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+<script src="/js/site-theme.js?v=20261217" data-site-theme-bootstrap></script>
+<script src="/js/platform-icons.js?v=20261030" data-platform-icons-script></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Etkinlik Oluşturucu: Eşleştirme, Hafıza Kartı, Test ve Çark | Kemal Öğretmenim</title>
+  <meta name="description" content="Kelime veya soru listesini yaz; eşleştirme, hafıza kartları, test, bilgi kartları ve soru çarkı etkinliğine dönüştür. Akıllı tahtada oynat, bağlantıyla paylaş. Ücretsiz ve hesap gerektirmez.">
+  <link rel="canonical" href="https://kemalogretmenim.com.tr/ogretmen/etkinlik-olusturucu.html">
+  <meta property="og:title" content="Etkinlik Oluşturucu | Kemal Öğretmenim">
+  <meta property="og:description" content="Listeni yaz, eşleştirme, hafıza kartı, test ve çarka dönüştür; tahtada oynat, bağlantıyla paylaş.">
+  <link rel="stylesheet" href="/css/style.css?v=20260926-dock-size-buttons">
+  <link rel="stylesheet" href="/css/etkinlik-olusturucu.css?v=20261218">
+<link rel="stylesheet" href="/css/site-theme.css?v=20261030-glass" data-site-theme-styles>
+<link rel="stylesheet" href="/css/theme-control.css?v=20261218-bolum">
+<link rel="stylesheet" href="/css/platform-icons.css?v=20261030" data-platform-icons-styles>
+</head>
+<body>
+  <main class="act-page" id="main-content">
+    <header class="act-head">
+      <p class="act-eyebrow">ÖĞRETMEN ARAÇLARI</p>
+      <h1>Etkinlik oluşturucu</h1>
+      <p class="act-lead">Listeni bir kez yaz; eşleştirme, hafıza kartları, test, bilgi kartları ve soru çarkı olarak oynat. Akıllı tahtada tam ekran açabilir, bağlantıyla paylaşabilirsin.</p>
+    </header>
+
+    <section class="act-editor" aria-label="Etkinlik düzenleyici">
+      <div class="act-panel act-form">
+        <div class="act-row">
+          <label class="act-field act-field-grow"><span>Etkinlik adı</span>
+            <input id="actTitle" type="text" maxlength="70" placeholder="Örn. Eş anlamlı kelimeler" autocomplete="off"></label>
+          <label class="act-field"><span>Sınıf</span>
+            <select id="actGrade"><option value="">Seçilmedi</option><option value="1">1. sınıf</option><option value="2">2. sınıf</option><option value="3">3. sınıf</option><option value="4">4. sınıf</option><option value="5">5. sınıf</option><option value="6">6. sınıf</option><option value="7">7. sınıf</option><option value="8">8. sınıf</option></select></label>
+        </div>
+        <label class="act-field"><span>Satırlar <small>Her satıra bir çift: <code>soru = cevap</code>. Çark ve bilgi kartları için cevap zorunlu değil.</small></span>
+          <textarea id="actLines" rows="12" spellcheck="true" placeholder="Kedi = Yavru kedi&#10;Siyah = Kara&#10;6 × 7 = 42"></textarea></label>
+        <p class="act-count" id="actCount" aria-live="polite">Henüz satır yok</p>
+        <div class="act-examples-wrap"><span>Örnekle başla:</span><div class="act-examples" id="actExamples"></div></div>
+      </div>
+
+      <div class="act-panel act-side">
+        <h2>Şablon seç</h2>
+        <div class="act-templates" id="actTemplates"></div>
+        <div class="act-actions">
+          <button type="button" class="act-btn primary" id="actPlay">Oynat</button>
+          <button type="button" class="act-btn" id="actPlayFull">Tahtada tam ekran</button>
+          <button type="button" class="act-btn" id="actShare">Bağlantıyı paylaş</button>
+          <button type="button" class="act-btn" id="actSave">Etkinliklerime kaydet</button>
+        </div>
+        <div class="act-share" id="actShareBox" hidden></div>
+        <p class="act-status" id="actStatus" role="status" aria-live="polite"></p>
+        <h2 class="act-saved-title">Etkinliklerim</h2>
+        <div id="actSaved"></div>
+      </div>
+    </section>
+
+    <section class="act-player" id="actPlayer" aria-label="Etkinlik" hidden>
+      <div class="act-player-bar">
+        <div class="act-player-title"><h2 id="actPlayTitle">Etkinlik</h2><span id="actPlayMeta"></span></div>
+        <div class="act-player-tools">
+          <label class="sr-only" for="actPlayTemplate">Şablon</label>
+          <select id="actPlayTemplate"></select>
+          <button type="button" class="act-btn" data-act="restart">Yeniden başlat</button>
+          <button type="button" class="act-btn" data-act="full">Tam ekran</button>
+          <button type="button" class="act-btn" data-act="edit">Düzenle</button>
+          <button type="button" class="act-btn" data-act="close" aria-label="Oynatıcıyı kapat">Kapat</button>
+        </div>
+      </div>
+      <div class="act-stage" id="actStage"></div>
+    </section>
+  </main>
+  <script src="/js/site-data.js"></script>
+  <script src="/js/site.js?v=20261030-icons"></script>
+  <script src="/js/etkinlik-motoru.js?v=20261218"></script>
+  <script src="/js/etkinlik-olusturucu.js?v=20261218"></script>
+</body>
+</html>
