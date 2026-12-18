@@ -38,3 +38,28 @@ test('Kareli Defter: sınıf sayfaları defter düzeninde, ders bağlantıları 
     assert.doesNotMatch(html, /sp-card-em/, page);
   }
 });
+
+test('Kareli Defter: tema betiği defteri tüm sayfalara ekler, ajanda/okuma ekranı/sınav çözme hariç', () => {
+  const vm = require('node:vm');
+  const { parseHTML } = require('linkedom');
+  const source = read('js/site-theme.js');
+  const run = (pathname, htmlAttr = '') => {
+    const { window: dom, document } = parseHTML('<!doctype html><html' + htmlAttr + '><head></head><body></body></html>');
+    const window = {
+      document, Event: dom.Event, CustomEvent: dom.CustomEvent,
+      location: { pathname, href: 'https://fixture.test' + pathname, origin: 'https://fixture.test', search: '', hash: '' },
+      addEventListener() {}, dispatchEvent() {}, setTimeout() { return 0; }, clearTimeout() {},
+      localStorage: { getItem: () => null, setItem() {} },
+      matchMedia: () => ({ matches: false, addEventListener() {} }),
+    };
+    vm.runInNewContext(source, { window, document, console, URL, URLSearchParams, CustomEvent: dom.CustomEvent, localStorage: window.localStorage });
+    return { on: document.documentElement.classList.contains('defter'), links: document.querySelectorAll('link[href*="/css/defter.css"]').length };
+  };
+  for (const p of ['/oyun/oyunlar.html', '/bilsem/index.html', '/ogretmen/beyaztahta.html', '/hizli-okuma/index.html', '/ders.html']) {
+    assert.deepEqual(run(p), { on: true, links: 1 }, p);
+  }
+  for (const p of ['/ogretmen-ajandasi/index.html', '/hizli-okuma/oku.html', '/hizli-okuma/e-kitap-oku.html', '/sinav_sitesi/sinav.html', '/admin/index.html', '/veli-karne.html']) {
+    assert.deepEqual(run(p), { on: false, links: 0 }, p);
+  }
+  assert.deepEqual(run('/index.html', ' data-defter-statik'), { on: true, links: 0 }, 'statik bağlantılı sayfaya ikinci kopya eklenmez');
+});

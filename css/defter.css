@@ -40,6 +40,7 @@
   --font-display: var(--d-baslik);
   --font-body: var(--d-metin);
 }
+html[data-theme="dark"].defter,
 html[data-theme="dark"] {
   --d-kagit: #141a26;
   --d-kare: rgba(255, 255, 255, .055);
@@ -56,8 +57,41 @@ html[data-theme="dark"] {
   --d-kenar: rgba(255, 140, 120, .45);
 }
 
+
+/* Eski renk değişkenleri defter renklerine bağlanır: mor yerine mavi mürekkep ve kırmızı kalem. */
+html.defter {
+  --purple: #2456a8;
+  --purple-light: #6f93cf;
+  --purple-dark: #1d2b44;
+  --coral: #d23f2a;
+  --coral-light: #ec8a7b;
+  --navy: #1d2b44;
+  --border: #d6dfeb;
+  --cream: var(--d-kagit);
+  --shadow-sm: 0 3px 0 rgba(29, 43, 68, .10);
+  --shadow-md: 0 5px 0 rgba(29, 43, 68, .12);
+  --shadow-lg: 0 8px 0 rgba(29, 43, 68, .12);
+  --theme-bg: var(--d-kagit);
+  --theme-accent: #2456a8;
+  --theme-accent-soft: #e2ebf8;
+  --platform-accent: #d23f2a;
+  --platform-hover: #1d2b44;
+  --home-purple: #d23f2a;
+}
+html.defter[data-theme="dark"] {
+  --purple: #8fb7ff;
+  --purple-light: #b5cfff;
+  --purple-dark: #dfe8ff;
+  --theme-bg: var(--d-kagit);
+  --theme-surface: var(--d-kart);
+  --theme-accent: #8fb7ff;
+  --theme-accent-soft: #22304a;
+  --platform-accent: #ff8c78;
+  --platform-hover: #ffd9d1;
+}
+
 /* ---------- Ortak zemin ve yazı ---------- */
-html body.defter {
+html.defter body {
   background-color: var(--d-kagit);
   background-image:
     linear-gradient(var(--d-kare) 1px, transparent 1px),
@@ -66,7 +100,7 @@ html body.defter {
   color: var(--d-murekkep);
   font-family: var(--d-metin);
 }
-html body.defter :is(input, select, textarea, button) { font-family: inherit; }
+html.defter body :is(input, select, textarea, button) { font-family: inherit; }
 .defter .d-not,
 .defter .home-note {
   font-family: var(--d-not);
@@ -486,7 +520,7 @@ html[data-theme="dark"] .home-platform.defter .home-math-visual { background: #2
 /* =================================================================
    SINIF SAYFALARI
    ================================================================= */
-html body.defter .sp-hero {
+html.defter body .sp-hero {
   background: transparent !important;
   border: 0 !important;
   text-align: left;
@@ -496,9 +530,9 @@ html body.defter .sp-hero {
   position: relative;
   box-shadow: none !important;
 }
-html body.defter .sp-hero::before,
-html body.defter .sp-hero::after { display: none !important; }
-html body.defter .sp-hero .sp-num {
+html.defter body .sp-hero::before,
+html.defter body .sp-hero::after { display: none !important; }
+html.defter body .sp-hero .sp-num {
   position: absolute;
   right: 32px;
   top: 26px;
@@ -511,7 +545,7 @@ html body.defter .sp-hero .sp-num {
   transform: rotate(-4deg);
   -webkit-text-stroke: 0;
 }
-html body.defter .sp-hero .sp-badge {
+html.defter body .sp-hero .sp-badge {
   background: transparent !important;
   border: 0 !important;
   padding: 0;
@@ -521,7 +555,7 @@ html body.defter .sp-hero .sp-badge {
   color: var(--d-kirmizi) !important;
   box-shadow: none !important;
 }
-html body.defter .sp-hero h1 {
+html.defter body .sp-hero h1 {
   font-family: var(--d-baslik);
   font-weight: 700 !important;
   font-size: clamp(44px, 2rem + 3vw, 68px) !important;
@@ -531,11 +565,11 @@ html body.defter .sp-hero h1 {
   -webkit-text-fill-color: currentColor !important;
   background: none !important;
 }
-html body.defter .sp-hero h1 .d-alti {
+html.defter body .sp-hero h1 .d-alti {
   background: linear-gradient(transparent 68%, color-mix(in srgb, var(--sec, #2c7a55) 35%, transparent) 68% 90%, transparent 90%);
   padding: 0 3px;
 }
-html body.defter .sp-hero p {
+html.defter body .sp-hero p {
   font-size: 18.5px !important;
   color: var(--d-murekkep) !important;
   max-width: 34em;
@@ -606,10 +640,10 @@ html[data-theme="dark"] .defter .d-okuma-notu a.d-dugme { background: var(--d-sa
 .defter.sinif-sayfa .learning-note { max-width: 976px; margin: 10px auto 48px; }
 
 @media (max-width: 760px) {
-  html body.defter .sp-hero { padding: 26px 18px 4px; }
-  html body.defter .sp-hero .sp-num { font-size: 84px; right: 18px; top: 18px; }
-  html body.defter .sp-hero h1 { font-size: 44px !important; }
-  html body.defter .sp-hero p { font-size: 16.5px !important; padding-right: 64px; }
+  html.defter body .sp-hero { padding: 26px 18px 4px; }
+  html.defter body .sp-hero .sp-num { font-size: 84px; right: 18px; top: 18px; }
+  html.defter body .sp-hero h1 { font-size: 44px !important; }
+  html.defter body .sp-hero p { font-size: 16.5px !important; padding-right: 64px; }
   .defter .d-sinif { padding: 10px 18px 30px; }
   .defter .d-sinif-alt { grid-template-columns: 1fr; gap: 26px; }
   .defter .d-sinif .sp-card { grid-template-columns: 48px 1fr; }
@@ -700,10 +734,10 @@ html[data-theme="dark"] .home-platform.defter .home-resource-art { background-co
 }
 
 /* Sınıf sayfası: eski kart ve başlık stillerini sıfırla */
-html body.defter .sp-hero { display: block; text-align: left; min-height: 0; overflow: visible; }
-html body.defter .sp-hero .sp-num { top: 22px; transform: rotate(-4deg); }
-html body.defter .sp-hero .sp-badge { display: block; margin: 0 0 2px; -webkit-backdrop-filter: none; backdrop-filter: none; }
-html body.defter .d-sinif .sp-card {
+html.defter body .sp-hero { display: block; text-align: left; min-height: 0; overflow: visible; }
+html.defter body .sp-hero .sp-num { top: 22px; transform: rotate(-4deg); }
+html.defter body .sp-hero .sp-badge { display: block; margin: 0 0 2px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.defter body .d-sinif .sp-card {
   display: grid !important;
   grid-template-columns: 56px 1fr auto;
   text-align: left;
@@ -716,35 +750,97 @@ html body.defter .d-sinif .sp-card {
   padding: 15px 4px;
   overflow: visible;
 }
-html body.defter .d-sinif .sp-card::before,
-html body.defter .d-sinif .sp-card::after { display: none !important; }
-html body.defter .d-sinif .sp-card:hover { background: rgba(245, 198, 60, .14) !important; border-color: var(--d-cizgi); transform: none; }
-html body.defter .d-sinif .sp-card-title { margin: 0; text-align: left; }
-html body.defter .d-sinif .sp-card-sub { background: none; border: 0; border-radius: 0; padding: 0; min-height: 0; display: block; text-align: left; box-shadow: none; }
-html body.defter .d-sinif .sp-card-btn { background: none !important; box-shadow: none !important; padding: 0; border-radius: 0; color: var(--d-mavi); align-self: center; }
-html body.defter .d-sinif .d-ikon { grid-column: 1; }
+html.defter body .d-sinif .sp-card::before,
+html.defter body .d-sinif .sp-card::after { display: none !important; }
+html.defter body .d-sinif .sp-card:hover { background: rgba(245, 198, 60, .14) !important; border-color: var(--d-cizgi); transform: none; }
+html.defter body .d-sinif .sp-card-title { margin: 0; text-align: left; }
+html.defter body .d-sinif .sp-card-sub { background: none; border: 0; border-radius: 0; padding: 0; min-height: 0; display: block; text-align: left; box-shadow: none; }
+html.defter body .d-sinif .sp-card-btn { background: none !important; box-shadow: none !important; padding: 0; border-radius: 0; color: var(--d-mavi); align-self: center; }
+html.defter body .d-sinif .d-ikon { grid-column: 1; }
 @media (max-width: 760px) {
-  html body.defter .d-sinif .sp-card { grid-template-columns: 48px 1fr; padding: 13px 2px; }
-  html body.defter .sp-hero h1 { font-size: 40px !important; }
+  html.defter body .d-sinif .sp-card { grid-template-columns: 48px 1fr; padding: 13px 2px; }
+  html.defter body .sp-hero h1 { font-size: 40px !important; }
 }
-html body.defter .d-sinif .sp-card.d-renk-k .d-ikon { color: var(--d-kirmizi); }
-html body.defter .d-sinif .sp-card.d-renk-m .d-ikon { color: var(--d-mavi); }
-html body.defter .d-sinif .sp-card.d-renk-y .d-ikon { color: var(--d-yesil); }
-html body.defter .d-sinif .sp-card.d-renk-t .d-ikon { color: var(--d-turuncu); }
-html body.defter .d-sinif .sp-card.d-renk-p .d-ikon { color: var(--d-mor); }
-html body.defter .d-sinif .sp-card.d-renk-s .d-ikon { color: #a5680a; }
-html[data-theme="dark"] body.defter .d-sinif .sp-card.d-renk-s .d-ikon { color: var(--d-sari); }
-html body.defter .sp-hero p { font-weight: 400; }
-html body.defter .d-diger { line-height: 1.7; }
-@media (max-width: 760px) { html body.defter .sp-hero .sp-num { font-size: 76px; top: 14px; } }
+html.defter body .d-sinif .sp-card.d-renk-k .d-ikon { color: var(--d-kirmizi); }
+html.defter body .d-sinif .sp-card.d-renk-m .d-ikon { color: var(--d-mavi); }
+html.defter body .d-sinif .sp-card.d-renk-y .d-ikon { color: var(--d-yesil); }
+html.defter body .d-sinif .sp-card.d-renk-t .d-ikon { color: var(--d-turuncu); }
+html.defter body .d-sinif .sp-card.d-renk-p .d-ikon { color: var(--d-mor); }
+html.defter body .d-sinif .sp-card.d-renk-s .d-ikon { color: #a5680a; }
+html.defter[data-theme="dark"] body .d-sinif .sp-card.d-renk-s .d-ikon { color: var(--d-sari); }
+html.defter body .sp-hero p { font-weight: 400; }
+html.defter body .d-diger { line-height: 1.7; }
+@media (max-width: 760px) { html.defter body .sp-hero .sp-num { font-size: 76px; top: 14px; } }
 
 /* Koyu tema: gece defteri. Eski koyu tema kurallarından daha özgül. */
 html[data-theme="dark"] body.home-platform.defter :is(.home-hero, .home-grades, .home-section, .home-audience, .home-tools-section, .home-mini-learning, .home-about, .home-discovery, .home-week-strip, .home-popular) { background: transparent !important; border-color: transparent; }
-html[data-theme="dark"] body.defter :is(.home-note, .d-not, .home-eyebrow, .home-panel-caption, .sp-badge) { color: var(--d-kirmizi) !important; }
+html.defter[data-theme="dark"] body :is(.home-note, .d-not, .home-eyebrow, .home-panel-caption, .sp-badge) { color: var(--d-kirmizi) !important; }
 html[data-theme="dark"] body.home-platform.defter .home-hero-stats strong { color: var(--d-kirmizi); }
 html[data-theme="dark"] body.home-platform.defter :is(h1, h2, h3) { color: var(--d-murekkep); }
 html[data-theme="dark"] body.home-platform.defter :is(.home-showcase-panel, .home-live-panel, .home-audience-grid, .home-resource, .home-tool, .home-demo, .home-aquarium-feature-inner, .week-strip-inner) { background-color: var(--d-kart); border-color: var(--d-murekkep); }
 html[data-theme="dark"] body.home-platform.defter :is(.home-text-link, .home-search-hints button, .home-demo-link, .home-more-tools a) { color: var(--d-mavi); }
 html[data-theme="dark"] body.home-platform.defter .home-fraction-controls button[aria-pressed="true"] { background: var(--d-kirmizi); color: #141a26; }
-html[data-theme="dark"] body.defter .learning-note { background: var(--d-kart); border-color: var(--d-murekkep); }
-html[data-theme="dark"] body.defter #mainNav.platform-navbar { background: var(--d-kart); }
+html.defter[data-theme="dark"] body .learning-note { background: var(--d-kart); border-color: var(--d-murekkep); }
+html.defter[data-theme="dark"] body #mainNav.platform-navbar { background: var(--d-kart); }
+
+/* =================================================================
+   ALT SAYFALAR: ortak başlıklar ve sık kullanılan parçalar
+   ================================================================= */
+/* Açık başlıklar: kareli kâğıdın üstünde, geçişsiz */
+html.defter :is(.ho-hero, .exam-hero, .games-hero, .page-header) {
+  background: transparent !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+}
+html.defter :is(.ho-hero, .exam-hero, .games-hero, .page-header)::before,
+html.defter :is(.ho-hero, .exam-hero, .games-hero, .page-header)::after { display: none !important; }
+html.defter :is(.ho-hero h1, .exam-hero-title, .games-hero h1, .page-header-title) {
+  font-family: var(--d-baslik);
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--d-murekkep) !important;
+  -webkit-text-fill-color: currentColor;
+  background: none;
+}
+html.defter :is(.exam-hero-title, .ho-hero h1) span { color: var(--d-kirmizi) !important; -webkit-text-fill-color: currentColor; background: none; }
+
+/* Koyu zeminli başlıklar: yeşil sınıf tahtası, ahşap çerçeve */
+html.defter :is(.subject-hero, .bilsem-hero) {
+  background: #24453b !important;
+  background-image: radial-gradient(rgba(255, 255, 255, .05) 1px, transparent 1.4px) !important;
+  background-size: 9px 9px !important;
+  border: 8px solid #8a5a2b !important;
+  border-radius: 8px !important;
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, .35), 0 6px 0 rgba(29, 43, 68, .18) !important;
+}
+html.defter :is(.subject-hero, .bilsem-hero)::before,
+html.defter :is(.subject-hero, .bilsem-hero)::after { display: none !important; }
+html.defter :is(.subject-hero, .bilsem-hero) h1 { font-family: var(--d-baslik); font-weight: 700; letter-spacing: 0; color: #f3f0e6 !important; }
+
+/* Hızlı Okuma sınıf düğmeleri: defter ayracı renkleri, mürekkep çerçeve */
+html.defter .sinif-btn {
+  border: 2px solid var(--d-murekkep) !important;
+  border-radius: 12px !important;
+  box-shadow: 4px 4px 0 rgba(29, 43, 68, .9) !important;
+}
+html.defter .sinif-btn::before,
+html.defter .sinif-btn::after { display: none !important; }
+html.defter .sinif-btn:hover,
+html.defter .sinif-btn.active { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--d-sari) !important; }
+html.defter .sinif-btn .sinif-btn-num { font-family: var(--d-baslik); color: var(--d-murekkep); }
+html.defter .sinif-btn .sinif-btn-lbl { background: transparent; color: var(--d-murekkep); box-shadow: none; }
+html.defter .sinif-btn[data-s="1"] { --sinif-bg: #fde3dd; }
+html.defter .sinif-btn[data-s="2"] { --sinif-bg: #fdebd3; }
+html.defter .sinif-btn[data-s="3"] { --sinif-bg: #fdf0c8; }
+html.defter .sinif-btn[data-s="4"] { --sinif-bg: #dcefe4; }
+html.defter .sinif-btn[data-s="5"] { --sinif-bg: #d9f0ee; }
+html.defter .sinif-btn[data-s="6"] { --sinif-bg: #dfe9f8; }
+html.defter .sinif-btn[data-s="7"] { --sinif-bg: #ece2f5; }
+html.defter .sinif-btn[data-s="8"] { --sinif-bg: #f7e1ec; }
+html.defter[data-theme="dark"] .sinif-btn { --sinif-bg: var(--d-kart) !important; box-shadow: 4px 4px 0 rgba(233, 189, 69, .5) !important; }
+html.defter[data-theme="dark"] .sinif-btn .sinif-btn-num,
+html.defter[data-theme="dark"] .sinif-btn .sinif-btn-lbl { color: var(--d-sari); }
+html.defter .step-title { font-family: var(--d-baslik); letter-spacing: 0; }
+
+/* Rozet ve küçük etiketler: büyük harfli üst etiketler yerine kırmızı kalem notu */
+html.defter :is(.exam-hero-badge, .sp-badge, .bilsem-hero-kicker) { letter-spacing: .02em; }

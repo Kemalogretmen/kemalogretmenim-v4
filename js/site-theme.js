@@ -35,6 +35,32 @@
     catch (_) { return {}; }
   }
   applyA11y(readA11y());
+  // Kareli Defter tasarım dili (18 Ara 2026): tüm sayfalarda ortak görünüm.
+  // Öğretmen ajandası, yönetim, okuma ekranı (MEB yazısı), sınav çözme ve yazdırılan karne kendi düzeninde kalır.
+  var defterHaric = [/^\/ogretmen-ajandasi\//, /^\/admin\//, /^\/hizli-okuma\/(oku|e-kitap-oku|sorular)\.html/, /^\/sinav_sitesi\/(sinav|admin|ogrenci-karne)\.html/, /^\/sinav\.html/, /^\/veli-karne\.html/];
+  function defterUygun(path) {
+    path = String(path || '/');
+    for (var i = 0; i < defterHaric.length; i += 1) if (defterHaric[i].test(path)) return false;
+    return true;
+  }
+  function applyDefter() {
+    try {
+      var path = window.location && window.location.pathname;
+      if (!defterUygun(path)) return;
+      root.classList.add('defter');
+      var head = document.head;
+      if (!head || root.hasAttribute('data-defter-statik') || document.querySelector('link[href*="/css/defter.css"]')) return;
+      var link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = '/css/defter.css?v=20261218-site';
+      link.setAttribute('data-defter', '');
+      head.appendChild(link);
+      // Sayfanın kendi stillerinden sonra gelsin diye, sayfa okununca sona taşınır (dosya önbellekte, yanıp sönme olmaz).
+      var tasi = function () { if (link.parentNode && link !== head.lastElementChild) head.appendChild(link); };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tasi, { once: true });
+    } catch (_) {}
+  }
+  applyDefter();
   var a11yLoading = null;
   function openA11y(trigger) {
     if (window.kemalA11y) { window.kemalA11y.open(trigger); return; }
