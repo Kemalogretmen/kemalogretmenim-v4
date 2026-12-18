@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
+import { Text } from '@/platform/defter';
 
 import { Button, Card, Field, Header, LoadingState, Screen, SectionTitle, styles } from '@/components/ui';
 import { radius, spacing } from '@/constants/theme';

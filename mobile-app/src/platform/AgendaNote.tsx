@@ -1,5 +1,6 @@
 import { Children, PropsWithChildren, ReactNode, useState } from 'react';
-import { Text, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
+import { Text } from '@/platform/defter';
 import { Icon } from './components';
 import { usePlatform } from './PlatformContext';
 

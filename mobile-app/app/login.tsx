@@ -1,7 +1,8 @@
 import Constants from 'expo-constants';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Image, Keyboard, Platform, Text, View } from 'react-native';
+import { Image, Keyboard, Platform, View } from 'react-native';
+import { Text } from '@/platform/defter';
 
 import { Field, Screen } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';

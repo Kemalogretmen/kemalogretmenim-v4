@@ -4,6 +4,8 @@ import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
+import { fontAssets } from '@/platform/defter';
 
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { PlatformProvider, usePlatform } from '@/platform/PlatformContext';
@@ -17,6 +19,9 @@ SplashScreen.preventAutoHideAsync().catch(() => undefined);
 function RootNavigator() {
   const { loading } = useAuth();
   const { dark, palette } = usePlatform();
+  // Defter yazı tipleri uygulamaya gömülüdür; yüklenemezse sistem yazısıyla devam edilir.
+  const [fontsLoaded, fontError] = useFonts(fontAssets);
+  const fontsReady = fontsLoaded || !!fontError;
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -26,10 +31,12 @@ function RootNavigator() {
   }, []);
 
   useEffect(() => {
-    if (!loading) {
+    if (!loading && fontsReady) {
       SplashScreen.hideAsync().catch(() => undefined);
     }
-  }, [loading]);
+  }, [loading, fontsReady]);
+
+  if (!fontsReady) return null;
 
   return (
     <>

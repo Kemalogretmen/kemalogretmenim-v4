@@ -221,7 +221,7 @@ function install(config: { origin: string; authKey: string; session: unknown; us
       .kemal-native #kemalNavMount,.kemal-native #kemalFooter,.kemal-native #shortcutDock,.kemal-native #announceBar,.kemal-native .theme-control-floating,.kemal-native .site-header,.kemal-native .site-footer,.kemal-native .site-nav,.kemal-native .site-account-bar,.kemal-native .skip-link { display:none!important; }
       .kemal-native body { padding-top:0!important; margin-top:0!important; }
       .kemal-native body.has-shortcut-dock { padding-bottom:0!important; }
-      html.kemal-native[data-kemal-native-module="agenda"] { --ink:${config.dark ? '#EDF0F8' : '#222B42'};--muted:${config.dark ? '#A2AFC2' : '#737B8D'};--paper:${config.dark ? '#1B2230' : '#FFFFFF'};--cloud:${config.dark ? '#111620' : '#F7F8FC'};--mint:${config.dark ? '#29243A' : '#F0EDF8'};--mint-strong:${config.dark ? '#BB9AEF' : '#7654B7'};--shadow:none;--radius:18px; }
+      html.kemal-native[data-kemal-native-module="agenda"] { --ink:${config.dark ? '#EEF0E6' : '#1D2B44'};--muted:${config.dark ? '#B9C2B8' : '#4F5A70'};--paper:${config.dark ? '#1B2232' : '#FFFFFF'};--cloud:${config.dark ? '#141A26' : '#FDFCF8'};--mint:${config.dark ? '#22304A' : '#E2EBF8'};--mint-strong:${config.dark ? '#8FB7FF' : '#2456A8'};--shadow:none;--radius:18px; }
       .kemal-native[data-kemal-native-module="agenda"] body { background:var(--cloud)!important; }
       .kemal-native[data-kemal-native-module="agenda"] .app { min-height:100dvh; }
       .kemal-native[data-kemal-native-module="agenda"] .sidebar { top:0;height:auto; }

@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
 import { useEffect, useState } from 'react';
-import { Alert, Text } from 'react-native';
+import { Alert } from 'react-native';
+import { Text } from '@/platform/defter';
 
 import { Button, Card, Field, Header, Screen, SelectField } from '@/components/ui';
 import { useMobileColors } from '@/components/ui';

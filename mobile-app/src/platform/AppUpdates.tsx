@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, AppState, Linking, Platform, Text } from 'react-native';
+import { Alert, AppState, Linking, Platform } from 'react-native';
+import { Text } from '@/platform/defter';
 import { APP_VERSION, checkAppUpdate, dismissAppUpdate, safeApkUrl } from '@/services/appUpdates';
 import { AppUpdate } from './updateModel';
 import { usePlatform } from './PlatformContext';

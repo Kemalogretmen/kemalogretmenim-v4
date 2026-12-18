@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Alert, Modal, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { AppState, Alert, Modal, Pressable, ScrollView, Switch, View } from 'react-native';
+import { Text, TextInput } from '@/platform/defter';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/context/AuthContext';

@@ -1,5 +1,6 @@
 import { PropsWithChildren, useEffect, useState } from 'react';
-import { Alert, Image, Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Image, Linking, Pressable, ScrollView, View } from 'react-native';
+import { Text } from '@/platform/defter';
 import { AgendaItem } from './agendaModel';
 import { familyFields, parentPhone, studentPhoto, studentText } from './agendaStudent';
 import { usePlatform } from './PlatformContext';

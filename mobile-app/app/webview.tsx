@@ -6,7 +6,8 @@ import * as Print from 'expo-print';
 import * as Crypto from 'expo-crypto';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useCallback, useEffect, useMemo, useRef, useState, createElement } from 'react';
-import { ActivityIndicator, Alert, BackHandler, Platform, Pressable, Share, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, BackHandler, Platform, Pressable, Share, View } from 'react-native';
+import { Text } from '@/platform/defter';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { WebView, WebViewMessageEvent, WebViewNavigation } from 'react-native-webview';
@@ -218,8 +219,8 @@ export default function Activity() {
         setSupportMultipleWindows originWhitelist={['*']} nestedScrollEnabled scrollEnabled overScrollMode="always" style={{ flex: 1, backgroundColor: palette.background }} />}
       {loading && !error && <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: palette.background, alignItems: 'center', justifyContent: 'center', gap: 16 }}><ActivityIndicator color={palette.primary} /><Text style={{ color: palette.muted, fontSize: 14 }}>Öğrenme alanın hazırlanıyor…</Text><View style={{ width: 160, height: 3, backgroundColor: palette.line, borderRadius: 4 }}><View style={{ width: `${Math.max(5, progress * 100)}%`, height: 3, borderRadius: 4, backgroundColor: palette.primary }} /></View></View>}
       {!!error && <View style={{ position: 'absolute', inset: 0, backgroundColor: palette.background, padding: 26, justifyContent: 'center', gap: 18 }}><Icon name="cloud-offline-outline" size={38} /><Text style={{ color: palette.text, fontSize: 18, fontWeight: '600' }}>İçerik açılamadı</Text><Text accessibilityLiveRegion="polite" style={{ color: palette.muted, lineHeight: 23 }}>{error}</Text><Action label="Yeniden dene" icon="refresh-outline" onPress={retry} /><Action label="Uygulamaya dön" secondary onPress={close} /></View>}
-      {focus && <Pressable accessibilityRole="button" accessibilityLabel="Tam ekrandan çık" onPress={exitFocus} style={{ position: 'absolute', top: 10, right: 10, minWidth: 84, minHeight: 48, borderRadius: 18, backgroundColor: palette.glass, borderWidth: 1, borderColor: palette.line, justifyContent: 'center', alignItems: 'center', flexDirection: 'row', gap: 5, zIndex: 50, elevation: 50 }}><Icon name="contract-outline" /><Text style={{ color: palette.text, fontSize: 12, fontWeight: '700' }}>Çık</Text></Pressable>}
-      {exporting && <View accessibilityLiveRegion="polite" style={{ position: 'absolute', bottom: 16, alignSelf: 'center', padding: 14, borderRadius: 18, backgroundColor: palette.surface }}><Text style={{ color: palette.text }}>Dosya paylaşım için hazırlanıyor…</Text></View>}
+      {focus && <Pressable accessibilityRole="button" accessibilityLabel="Tam ekrandan çık" onPress={exitFocus} style={{ position: 'absolute', top: 10, right: 10, minWidth: 84, minHeight: 48, borderRadius: 10, backgroundColor: palette.glass, borderWidth: 1, borderColor: palette.line, justifyContent: 'center', alignItems: 'center', flexDirection: 'row', gap: 5, zIndex: 50, elevation: 50 }}><Icon name="contract-outline" /><Text style={{ color: palette.text, fontSize: 12, fontWeight: '700' }}>Çık</Text></Pressable>}
+      {exporting && <View accessibilityLiveRegion="polite" style={{ position: 'absolute', bottom: 16, alignSelf: 'center', padding: 14, borderRadius: 10, backgroundColor: palette.surface }}><Text style={{ color: palette.text }}>Dosya paylaşım için hazırlanıyor…</Text></View>}
     </View>
   </SafeAreaView>;
 }

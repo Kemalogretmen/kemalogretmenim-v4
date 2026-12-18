@@ -5,13 +5,16 @@ import NetInfo from '@react-native-community/netinfo';
 import { useAuth } from '@/context/AuthContext';
 import { emptyLearningState, LearningState, normalizeLearningState, visitModule } from './model';
 
+// Kareli Defter renkleri (sitedeki css/defter.css): kâğıt, mürekkep, defter mavisi, kırmızı kalem.
 export const lightPalette = {
-  background: '#F7F8FC', surface: '#FFFFFF', soft: '#F0EDF8', text: '#222B42', muted: '#697387',
-  line: '#E6E8F0', primary: '#7654B7', onPrimary: '#FFFFFF', green: '#348273', glass: 'rgba(255,255,255,0.90)',
+  background: '#FDFCF8', surface: '#FFFFFF', soft: '#E2EBF8', text: '#1D2B44', muted: '#4F5A70',
+  line: '#C9D2DF', primary: '#2456A8', onPrimary: '#FFFFFF', green: '#2C7A55', glass: 'rgba(253,252,248,0.96)',
+  red: '#D23F2A', yellow: '#F5C63C', ink: '#1D2B44',
 };
 const darkPalette: typeof lightPalette = {
-  background: '#111620', surface: '#1B2230', soft: '#29243A', text: '#EDF0F8', muted: '#A2AFC2',
-  line: '#333D50', primary: '#BB9AEF', onPrimary: '#221C30', green: '#78C9B4', glass: 'rgba(27,34,48,0.94)',
+  background: '#141A26', surface: '#1B2232', soft: '#22304A', text: '#EEF0E6', muted: '#B9C2B8',
+  line: '#3A4458', primary: '#8FB7FF', onPrimary: '#141A26', green: '#7FD1A5', glass: 'rgba(27,34,50,0.96)',
+  red: '#FF8C78', yellow: '#E9BD45', ink: '#EEF0E6',
 };
 type PlatformValue = {
   state: LearningState; ready: boolean; online: boolean; dark: boolean; palette: typeof lightPalette;

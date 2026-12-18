@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, AppState, Linking, Platform, Text } from 'react-native';
+import { Alert, AppState, Linking, Platform } from 'react-native';
+import { Text } from '@/platform/defter';
 import { useAuth } from '@/context/AuthContext';
 import { reconcileAgendaReminders, registerPushToken, reminderPermission, requestReminderPermission, setReminderAccount } from '@/services/notifications';
 import { useAgenda } from './useAgenda';

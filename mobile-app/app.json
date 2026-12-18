@@ -10,7 +10,7 @@
     "splash": {
       "image": "./assets/logo.png",
       "resizeMode": "contain",
-      "backgroundColor": "#F7F8FC"
+      "backgroundColor": "#FDFCF8"
     },
     "assetBundlePatterns": [
       "**/*"
@@ -30,7 +30,7 @@
       "versionCode": 10,
       "adaptiveIcon": {
         "foregroundImage": "./assets/logo.png",
-        "backgroundColor": "#F7F8FC"
+        "backgroundColor": "#FDFCF8"
       },
       "permissions": [
         "POST_NOTIFICATIONS"

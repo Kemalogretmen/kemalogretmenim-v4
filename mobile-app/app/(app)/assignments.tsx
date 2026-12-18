@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, Text } from 'react-native';
+import { Alert } from 'react-native';
+import { Text } from '@/platform/defter';
 
 import { Button, Card, EmptyState, Header, LoadingState, Screen, SectionTitle, styles } from '@/components/ui';
 import { useMobileColors } from '@/components/ui';

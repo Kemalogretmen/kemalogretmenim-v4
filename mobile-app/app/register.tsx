@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/platform/defter';
 
 import { Button, Card, Field, Header, Screen, SelectField } from '@/components/ui';
 import { radius, spacing } from '@/constants/theme';
