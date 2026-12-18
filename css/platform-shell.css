@@ -227,3 +227,5 @@ html[data-theme="dark"] .site-search-chip { background: var(--theme-surface-alt,
 html[data-theme="dark"] .site-search-chip:hover { border-color: #7d68c4; }
 html[data-theme="dark"] .site-search-chip[aria-pressed="true"] { background: #7c5cd6; border-color: #7c5cd6; color: #fff; }
 @media (max-width: 640px) { .site-search-filters { padding: 0 16px 10px; } }
+/* Maskot: arama boş sonuç */
+.site-search-empty img{display:block;width:96px;height:64px;margin:0 auto 10px;object-fit:contain}

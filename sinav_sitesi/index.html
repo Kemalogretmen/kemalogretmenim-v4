@@ -213,6 +213,11 @@ body{font-family:var(--fb);background:var(--cream);color:var(--navy);min-height:
 /* LOADING SCREEN */
 #loadScreen{position:fixed;inset:0;background:var(--cream);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:9998}
 #loadScreen p{font-weight:600;color:var(--slate);font-size:14px}
+.exam-grade-skeleton{border-radius:28px;aspect-ratio:1/1;min-height:126px;background:linear-gradient(100deg,#eee9fb 30%,#f8f6fe 50%,#eee9fb 70%);background-size:300% 100%;animation:examSkel 1.3s ease-in-out infinite}
+@keyframes examSkel{0%{background-position:100% 0}100%{background-position:0 0}}
+@media (prefers-reduced-motion:reduce){.exam-grade-skeleton{animation:none}}
+html[data-theme="dark"] .exam-grade-skeleton{background:linear-gradient(100deg,#1f2536 30%,#2a3146 50%,#1f2536 70%);background-size:300% 100%}
+.exam-load-failed{grid-column:1/-1;padding:18px;border-radius:18px;background:#fff7ed;color:#7c2d12;font-weight:700;line-height:1.6;text-align:center}
 
 /* ESKI FOOTER stilleri korundu ama bu sayfada kullanılmıyor */
 .exam-footer{background:var(--navy);color:rgba(255,255,255,.4);text-align:center;padding:22px;font-size:13px}
@@ -308,6 +313,10 @@ body.sinav-home-page .site-footer{margin-top:40px}
   <div class="spinner" style="margin:0"></div>
   <p>Yükleniyor...</p>
 </div>
+<script>
+/* Tam ekran yükleme yalnızca paylaşılan sınav bağlantısında; ana sayfa iskelet kartlarla hemen görünür. */
+if(!/[?&]examId=/.test(location.search)){var ls=document.getElementById('loadScreen');if(ls)ls.style.display='none';}
+</script>
 
 <div id="heroSection">
   <div class="exam-hero">
@@ -333,7 +342,7 @@ body.sinav-home-page .site-footer{margin-top:40px}
     <div class="exam-grade-panel">
       <h2 class="exam-grade-panel-title">Sınıfını Seç</h2>
       <p class="exam-grade-panel-text">Kartlardan uygun sınıf seviyeni seç. İstersen üst bardaki sınıf menülerinden de doğrudan ilgili alana geçebilirsin.</p>
-      <div class="exam-grade-grid" id="gradeCardsHero"></div>
+      <div class="exam-grade-grid" id="gradeCardsHero" aria-busy="true"><span class="sr-only">Sınıflar yükleniyor</span><div class="exam-grade-skeleton"></div><div class="exam-grade-skeleton"></div><div class="exam-grade-skeleton"></div><div class="exam-grade-skeleton"></div><div class="exam-grade-skeleton"></div><div class="exam-grade-skeleton"></div><div class="exam-grade-skeleton"></div><div class="exam-grade-skeleton"></div></div>
     </div>
   </div>
   <div class="exam-journey">
@@ -448,6 +457,11 @@ body.sinav-home-page .site-footer{margin-top:40px}
 <script>
 /* Güvenlik ağı: okul ağı Firebase'i engellerse veya modül yüklenemezse sayfa sonsuza dek "Yükleniyor" ekranında kalmasın. */
 setTimeout(function(){
+  var grid=document.getElementById('gradeCardsHero');
+  if(grid&&grid.querySelector('.exam-grade-skeleton')){
+    grid.removeAttribute('aria-busy');
+    grid.innerHTML='<p class="exam-load-failed">Sınavlar şu an yüklenemedi. İnternet bağlantınızı kontrol edip <a href="" onclick="location.reload();return false">sayfayı yenileyin</a>.</p>';
+  }
   var screen=document.getElementById('loadScreen');
   if(!screen||screen.style.display==='none')return;
   screen.innerHTML='<p style="max-width:340px;text-align:center;line-height:1.6">Sınavlar şu an yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.</p><button type="button" onclick="location.reload()" style="min-height:44px;padding:0 22px;border:0;border-radius:12px;background:#6C3DED;color:#fff;font-weight:800;cursor:pointer">Sayfayı yenile</button>';
@@ -960,6 +974,7 @@ async function openExamModal(exam){
 }
 
 function initUI(){
+  document.getElementById('gradeCardsHero').removeAttribute('aria-busy');
   document.getElementById('gradeCardsHero').innerHTML=GRADES.map(g=>`
     <button type="button" class="exam-grade-card" data-grade="${g}" style="background:${GC[g].bg};--grade-shadow:${GC[g].shadow}" onclick="window.selectGrade(${g})">
       <span class="exam-grade-card-title">

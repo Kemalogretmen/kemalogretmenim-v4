@@ -11,7 +11,7 @@
   if (!document.querySelector('link[data-platform-shell]')) {
     const shellStyles = document.createElement('link');
     shellStyles.rel = 'stylesheet';
-    shellStyles.href = '/css/platform-shell.css?v=20261218-arama';
+    shellStyles.href = '/css/platform-shell.css?v=20261218-maskot';
     shellStyles.dataset.platformShell = '';
     document.head.appendChild(shellStyles);
   }
@@ -1829,7 +1829,7 @@
 
     results.innerHTML = items.length
       ? renderSearchResultItems(items)
-      : '<div class="site-search-empty">Bu aramayla eşleşen içerik bulunamadı. Daha kısa bir kelime deneyin ya da sınıf ve tür seçimini kaldırın.</div>';
+      : '<div class="site-search-empty"><img src="/assets/akvaryum/canlilar/web-v1/palyaco-baligi.webp" width="96" height="64" alt="" loading="lazy">Bu aramayla eşleşen içerik bulunamadı. Daha kısa bir kelime deneyin ya da sınıf ve tür seçimini kaldırın.</div>';
   }
 
   function stripSearchGrade(value) {

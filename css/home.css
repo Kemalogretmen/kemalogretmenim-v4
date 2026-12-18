@@ -477,3 +477,13 @@ html[data-theme="dark"] .social-popular-item{background:#1b2030;border-color:#2e
 html[data-theme="dark"] .social-popular-rank{background:#262c40;color:#c4b2ff}
 html[data-theme="dark"] .social-popular-list li:first-child .social-popular-rank{background:#7151b9;color:#fff}
 html[data-theme="dark"] .social-popular-count{color:#c4b2ff}
+/* Ana sayfa ilk ekran rakamları */
+.home-platform .home-hero-stats{list-style:none;margin:22px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px 22px}
+.home-platform .home-hero-stats li{display:flex;align-items:baseline;gap:6px;font-size:13px;color:var(--home-muted)}
+.home-platform .home-hero-stats li+li{padding-left:22px;border-left:1px solid var(--home-line)}
+.home-platform .home-hero-stats strong{font-size:22px;font-weight:900;color:var(--home-purple);letter-spacing:-.5px}
+.home-platform .home-hero-stats span{font-weight:700}
+@media (max-width:640px){.home-platform .home-hero-stats{gap:8px 14px;margin-top:16px}.home-platform .home-hero-stats li+li{padding-left:14px}.home-platform .home-hero-stats strong{font-size:18px}.home-platform .home-hero-stats li{font-size:12px}}
+html[data-theme="dark"] .home-platform .home-hero-stats li{color:#a7afc2}
+html[data-theme="dark"] .home-platform .home-hero-stats li+li{border-color:#2e3448}
+html[data-theme="dark"] .home-platform .home-hero-stats strong{color:#c4b2ff}

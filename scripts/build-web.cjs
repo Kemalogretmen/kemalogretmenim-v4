@@ -32,4 +32,12 @@ try {
 } catch (error) {
   console.warn('Sitemap could not be regenerated, keeping the repository copy:', error.message);
 }
+// Ana sayfadaki art arda CSS bağlantılarını birleştir (daha az istek).
+try {
+  const { bundlePage } = require('./bundle-css.cjs');
+  const bundles = bundlePage(output, 'index.html', 'ana-sayfa');
+  console.log('CSS bundles: ' + bundles.map((b) => b.name + ' (' + b.parts.length + ' files)').join(', '));
+} catch (error) {
+  console.warn('CSS bundling skipped:', error.message);
+}
 console.log('Public web build ready: ' + files + ' files');
