@@ -83,6 +83,7 @@
     $('actPlay').disabled = !ok;
     $('actPlayFull').disabled = !ok;
     $('actShare').disabled = !act.p.length;
+    $('actLive').disabled = !E.templateStatus(act, 'test').ok;
     $('actSave').disabled = !act.p.length;
   }
 
@@ -436,6 +437,11 @@
     var list = readSaved();
     if (open) { fillEditor(E.normalize(list[Number(open.getAttribute('data-saved'))])); announce('Etkinlik düzenleyiciye yüklendi.'); }
     if (del) { var i = Number(del.getAttribute('data-saved-del')); var removed = list.splice(i, 1)[0]; writeSaved(list); renderSaved(); announce('"' + E.normalize(removed).t + '" listeden kaldırıldı.'); }
+  });
+  $('actLive').addEventListener('click', function() {
+    var act = currentActivity();
+    if (!E.templateStatus(act, 'test').ok) return;
+    location.href = '/ogretmen/canli-yarisma.html' + location.search + '#e=' + E.encode(act);
   });
   $('actPlay').addEventListener('click', function() { openPlayer(currentActivity(), state.template, false); });
   $('actPlayFull').addEventListener('click', function() { openPlayer(currentActivity(), state.template, true); });
