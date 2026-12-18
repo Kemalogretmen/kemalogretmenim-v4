@@ -25,3 +25,10 @@ test('mor vurgu ve büyük harfli üst etiketler kalmadı', () => {
   assert.doesNotMatch(ui, /KEMAL ÖĞRETMENİM|VİTRİN|CANLI AKIŞ|Merakla başla|Merakla başlar/);
   assert.doesNotMatch(read('app/(app)/_layout.tsx'), /expo-blur|Merakla/);
 });
+test('uygulamada kullanılan ikonlar el çizimi PNG olarak var', () => {
+  const map = read('src/platform/elCizimiIkonlar.ts');
+  for (const m of map.matchAll(/require\('\.\.\/\.\.\/(assets\/el-cizimi\/[a-z0-9-]+\.png)'\)/g)) assert.ok(fs.existsSync(path.join(root, m[1])), m[1]);
+  for (const name of ['home-outline', 'compass-outline', 'calendar-outline', 'person-outline', 'search-outline', 'chevron-forward', 'easel-outline', 'book-outline', 'game-controller-outline'])
+    assert.match(map, new RegExp(`'${name}': require`), name);
+  assert.match(read('src/platform/components.tsx'), /elCizimiIkonlar\[name\]/);
+});

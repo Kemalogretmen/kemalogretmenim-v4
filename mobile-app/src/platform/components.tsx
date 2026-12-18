@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { PropsWithChildren } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text, TextInput } from '@/platform/defter';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -9,9 +9,13 @@ import { usePlatform } from './PlatformContext';
 import { layoutFor } from './model';
 import { openModule } from './navigation';
 import { inkShadow, KareliZemin, Not } from './defter';
+import { elCizimiIkonlar } from './elCizimiIkonlar';
 export type IconName = keyof typeof Ionicons.glyphMap;
 export function Icon({ name, color, size = 22 }: { name: string; color?: string; size?: number }) {
   const { palette } = usePlatform();
+  const drawn = elCizimiIkonlar[name];
+  // El çizimi ikon varsa o kullanılır; yoksa (ör. Google logosu, siteden gelen yeni ikon adı) Ionicons.
+  if (drawn) return <Image source={drawn} accessible={false} resizeMode="contain" style={{ width: size, height: size, tintColor: color || palette.primary }} />;
   return <Ionicons name={name as IconName} color={color || palette.primary} size={size} />;
 }
 export function Action({ label, onPress, icon, secondary = false, disabled = false }: { label: string; onPress: () => void; icon?: string; secondary?: boolean; disabled?: boolean }) {
