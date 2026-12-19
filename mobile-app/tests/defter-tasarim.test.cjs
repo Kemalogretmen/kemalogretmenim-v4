@@ -32,3 +32,12 @@ test('uygulamada kullanılan ikonlar el çizimi PNG olarak var', () => {
     assert.match(map, new RegExp(`'${name}': require`), name);
   assert.match(read('src/platform/components.tsx'), /elCizimiIkonlar\[name\]/);
 });
+test('BİLSEM denemeleri katalogda ve Sınav ekranında, vitrin kaydırılabilir', () => {
+  assert.match(read('src/platform/catalog.ts'), /id: 'bilsem'.*path: '\/bilsem\/index\.html'.*category: 'exams'/);
+  assert.match(read('app/exams.tsx'), /openActivity\('\/bilsem\/index\.html'/);
+  assert.match(read('app/(app)/today.tsx'), /'bilsem'/);
+  assert.match(read('app/webview.tsx'), /bilsem\\\/deneme/);
+  const feed = read('src/platform/home-feed-components.tsx');
+  assert.match(feed, /PanResponder\.create/);
+  assert.match(feed, /stepRef\.current\(direction\)/);
+});

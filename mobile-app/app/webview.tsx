@@ -105,7 +105,7 @@ export default function Activity() {
     return () => clearTimeout(timer);
   }, [loading, error, authLoading, url, needsAgenda, nativeAgendaSection, agendaSeed?.owner, userId]);
   const confirmLeave = useCallback((leave: () => void) => {
-    const workInProgress = /\/(sinav_sitesi\/sinav|hizli-okuma\/(oku|sorular))(?:\.html)?(?:[?#]|$)/.test(currentUrl);
+    const workInProgress = /\/(sinav_sitesi\/sinav|hizli-okuma\/(oku|sorular)|bilsem\/deneme)(?:\.html)?(?:[?#]|$)/.test(currentUrl);
     if (moduleId !== 'whiteboard' && !workInProgress && !bundledAgenda) { leave(); return; }
     Alert.alert('Çalışmadan çıkılsın mı?', bundledAgenda
       ? 'Buluta kaydedilmemiş ajanda değişiklikleri bu ekran kapanınca kaybolabilir. Önce bulut kaydını tamamlayabilir veya Yedek bölümünden JSON yedeğini indirebilirsin.'

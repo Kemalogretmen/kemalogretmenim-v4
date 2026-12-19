@@ -11,6 +11,7 @@ export const modules: LearningModule[] = [
   { id: 'whiteboard', title: 'Akıllı Tahta', description: 'Çiz, anlat ve birlikte keşfet. Parmağınla veya kaleminle.', path: '/ogretmen/beyaztahta.html', category: 'tools', icon: 'easel-outline', accent: '#2C7A55' },
   { id: 'reading', title: 'Hızlı Okuma', description: 'Seviyene uygun metinler, süreli okuma ve anlama soruları.', path: '/hizli-okuma/index.html', category: 'reading', icon: 'book-outline', accent: '#D23F2A' },
   { id: 'exams', title: 'Sınav Merkezi', description: 'Sınıfını seç, bilgini ölç ve sonuçlarını incele.', path: '/sinav_sitesi/index.html', category: 'exams', icon: 'document-text-outline', accent: '#D9731A' },
+  { id: 'bilsem', title: 'BİLSEM Denemeleri', description: '1, 2 ve 3. sınıflar için sesli yönergeli, görsel sorulu hazırlık denemeleri ve deneme karnesi.', path: '/bilsem/index.html', category: 'exams', icon: 'shapes-outline', accent: '#2C7A55' },
   { id: 'aquarium', title: 'Sınıf Akvaryumu', description: 'Sınıfını birlikte büyüttüğün bir öğrenme alanı.', path: '/ogretmen/akvaryum.html', category: 'tools', icon: 'fish-outline', accent: '#2456A8' },
   { id: 'math', title: 'Matematik Atölyesi', description: 'Kesirler, sayılar ve etkileşimli matematik araçları.', path: '/ogretmen/matematik.html', category: 'tools', icon: 'calculator-outline', accent: '#D23F2A' },
   { id: 'timer', title: 'Kronometre', description: 'Ders ve etkinlikler için süreyi takip et.', path: '/ogretmen/kronometre.html', category: 'tools', icon: 'timer-outline', accent: '#D9731A' },
