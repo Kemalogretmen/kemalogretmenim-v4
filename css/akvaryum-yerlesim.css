@@ -1,0 +1,120 @@
+/* Sınıf Akvaryumu · ekran yönüne ve yüksekliğe göre yerleşim (21 Aralık 2026)
+   Sınıfları js/akvaryum-yerlesim.js koyar:
+   akv-dikey        dikey tutulan telefon ve tablet (genişlik ≤ 1100 px)
+   akv-kisa         yatay tutulan telefon (yükseklik ≤ 560 px)
+   akv-tam-pencere  pencereler tüm ekranı kaplar (telefon)
+   akv-alt-pencere  pencereler alttan açılan sayfa olur (dikey tablet)
+   akv-tahta        Tahta modu (büyük dokunma alanları)
+   --akv-vh         görünen ekran yüksekliği (klavye ve adres çubuğu düşülmüş) */
+
+/* Etkinlik kartlarındaki simge harfleri (⚓ ◌ ▤) metin gibi değil, simge gibi yerleşsin. */
+.activity-card .activity-icon{font-size:25px;line-height:27px;width:27px;text-align:center;color:#b0e8d2}
+@media(max-width:650px){.activity-card .activity-icon{grid-row:1/3}}
+
+/* ——— Ortak: sahne ekran yüksekliğine sığar, sayfa aşağı kaymaz ——— */
+html.akv-dikey .app,html.akv-kisa .app{min-height:0;height:var(--akv-vh,100dvh)}
+html.akv-dikey #aquarium,html.akv-kisa #aquarium{display:block;flex:1 1 auto;height:auto;min-height:0;padding:0}
+html.akv-dikey .app:fullscreen #aquarium,html.akv-kisa .app:fullscreen #aquarium{height:auto}
+
+/* ——— Dikey telefon ve tablet ——— */
+html.akv-dikey #aquarium .scene-heading{top:22px;left:22px;max-width:calc(100% - 44px)}
+html.akv-dikey #aquarium .scene-controls{top:122px;left:20px;right:20px;flex-wrap:wrap}
+html.akv-dikey #aquarium #swimArea{top:178px;left:8px;right:8px;bottom:58px;height:auto}
+html.akv-dikey #aquarium .egg-bed{inset:178px 8px 58px;height:auto}
+html.akv-dikey #aquarium .welcome{top:190px;left:25px;right:25px;transform:none;width:auto}
+html.akv-dikey #aquarium .scene-footer{left:16px;right:16px;bottom:14px}
+html.akv-dikey #aquarium .mood-legend{display:none}
+html.akv-dikey #aquarium #classPearl{top:auto;bottom:60px;left:50%}
+html.akv-dikey #aquarium .local-clock{right:16px;top:14px}
+
+/* Sınıf paneli dikeyde alttan açılan çekmece olur; sahne yerinde kalır. */
+html.akv-dikey #aquarium #studentPanel{display:flex;position:absolute;top:auto;bottom:0;left:max(0px,calc(50% - 360px));right:max(0px,calc(50% - 360px));width:auto;height:min(74%,760px);margin:0;border-radius:24px 24px 0 0;z-index:30;box-shadow:0 -18px 60px #001721b3;transition:transform .28s ease,visibility .28s;padding-bottom:env(safe-area-inset-bottom)}
+html.akv-dikey #aquarium #studentPanel::before{content:"";position:absolute;top:7px;left:50%;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:#c4eef066}
+html.akv-dikey #aquarium.panel-hidden #studentPanel{transform:translateY(104%);visibility:hidden;pointer-events:none}
+
+/* ——— Yatay telefon (kısa ekran) ——— */
+html.akv-kisa .topbar{min-height:0;padding:6px max(14px,env(safe-area-inset-right)) 6px max(14px,env(safe-area-inset-left));gap:10px;flex-wrap:nowrap}
+html.akv-kisa .brand span,html.akv-kisa .header-divider,html.akv-kisa .live-pill{display:none}
+html.akv-kisa .brand h1{font-size:16px}
+html.akv-kisa .brand-mark{width:32px;height:32px}
+html.akv-kisa .class-label{order:0;flex:0 1 auto}
+html.akv-kisa .class-label select{max-width:170px;padding:7px 10px;font-size:12px}
+html.akv-kisa .header-actions .button{min-height:34px;padding:7px 11px;font-size:12px}
+html.akv-kisa .demo-banner,html.akv-kisa .seasonal-suggestion{padding:4px 12px;font-size:11px}
+html.akv-kisa .save-line{padding:3px 16px}
+html.akv-kisa #aquarium .scene-heading{top:10px;left:18px;max-width:45%}
+html.akv-kisa #aquarium .scene-heading .eyebrow,html.akv-kisa #aquarium .scene-heading p{display:none}
+html.akv-kisa #aquarium .scene-heading h2{font-size:19px;margin:0}
+html.akv-kisa #aquarium .scene-controls{top:8px;left:auto;right:14px;gap:6px}
+html.akv-kisa #aquarium .round-button,html.akv-kisa #aquarium .finder-button{height:36px}
+html.akv-kisa #aquarium .round-button{width:36px}
+html.akv-kisa #aquarium #swimArea{top:56px;left:8px;right:8px;bottom:32px;height:auto}
+html.akv-kisa #aquarium .egg-bed{inset:56px 8px 32px;height:auto}
+html.akv-kisa #aquarium .welcome{top:52px;left:20px;transform:none;width:calc(100% - 40px)}
+html.akv-kisa #aquarium .scene-footer{bottom:6px}
+html.akv-kisa #aquarium .mood-legend{display:none}
+html.akv-kisa #aquarium #classPearl{top:auto;bottom:6px;width:120px;left:50%}
+html.akv-kisa #aquarium #studentPanel{top:0;bottom:0;right:0;left:auto;width:min(360px,52%);height:auto;margin:0;border-radius:20px 0 0 20px;z-index:30}
+
+/* ——— Pencereler ——— */
+/* Telefonda tüm ekran: kapatma düğmesi hep üstte görünür. */
+html.akv-tam-pencere dialog[open]:not(.akv-secici){inset:0!important;margin:0!important;width:100%!important;max-width:100%!important;height:var(--akv-vh,100dvh)!important;max-height:var(--akv-vh,100dvh)!important;border-radius:0!important;border:0!important;padding-top:max(12px,env(safe-area-inset-top))!important;padding-bottom:max(18px,env(safe-area-inset-bottom))!important;padding-left:max(16px,env(safe-area-inset-left))!important;padding-right:max(16px,env(safe-area-inset-right))!important;overscroll-behavior:contain}
+/* Dikey tablette alttan açılan sayfa. */
+html.akv-alt-pencere dialog[open]:not(.akv-secici){inset:auto 0 0 0!important;margin:0 auto!important;width:min(calc(100% - 24px),820px)!important;max-width:none!important;max-height:calc(var(--akv-vh,100dvh) - 36px)!important;border-radius:26px 26px 0 0!important;padding-bottom:max(22px,env(safe-area-inset-bottom))!important;overscroll-behavior:contain;animation:akv-alttan .24s ease-out}
+@keyframes akv-alttan{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+html.akv-tam-pencere dialog[open] .modal-toolbar,html.akv-alt-pencere dialog[open] .modal-toolbar{top:-4px}
+
+/* ——— Dokunmatik seçici (açılır listeler) ——— */
+dialog.akv-secici{color-scheme:dark;color:#eefcfa;background:#0f3a48;border:1px solid #81b6bd57;box-shadow:0 -20px 80px #001721c0;padding:0;margin:auto auto 0;inset:auto 0 0 0;width:min(560px,100%);max-width:100%;max-height:min(78dvh,680px);border-radius:24px 24px 0 0;overflow:hidden}
+dialog.akv-secici[open]{display:flex;flex-direction:column;animation:akv-alttan .2s ease-out}
+dialog.akv-secici::backdrop{background:#021c26a8}
+.akv-secici-baslik{display:flex;align-items:center;gap:12px;padding:16px 18px 12px;border-bottom:1px solid #b9e8df26}
+.akv-secici-baslik strong{flex:1;font-size:16px;line-height:1.35}
+.akv-secici-kapat{min-width:44px;min-height:44px;border-radius:50%;border:1px solid #abdae347;background:#083f54;color:#e7faf8;font-size:20px;line-height:1}
+.akv-secici-liste{overflow:auto;padding:8px 10px max(14px,env(safe-area-inset-bottom));overscroll-behavior:contain}
+.akv-secici-grup{margin:12px 10px 6px;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#9fd4cc}
+.akv-secici-secenek{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:10px 14px;margin:3px 0;border:1px solid transparent;border-radius:14px;background:transparent;color:inherit;font:inherit;font-size:15px;text-align:left}
+.akv-secici-secenek::before{content:"";flex:none;width:20px;height:20px;border-radius:50%;border:2px solid #8fc2c4}
+.akv-secici-secenek[aria-selected=true]{background:#a5e7d026;border-color:#a5e7d077}
+.akv-secici-secenek[aria-selected=true]::before{border-color:#a5e7d0;background:radial-gradient(circle,#a5e7d0 0 45%,transparent 50%)}
+.akv-secici-secenek:disabled{opacity:.42}
+.akv-secici-secenek:focus-visible{outline:2px solid #a5e7d0;outline-offset:1px}
+@media(min-width:900px) and (min-height:600px){dialog.akv-secici{margin:auto;inset:0;border-radius:24px;max-height:min(80dvh,720px)}}
+
+/* ——— Tahta modu ——— */
+.akv-tahta-dugme svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.akv-tahta-dugme[aria-pressed=true]{background:#a5e7d0;color:#073142;border-color:#a5e7d0}
+.view-only .akv-tahta-dugme{display:none}
+html.akv-tahta{-webkit-tap-highlight-color:transparent}
+html.akv-tahta body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.akv-tahta input,html.akv-tahta textarea{-webkit-user-select:text;user-select:text}
+html.akv-tahta #aquariumApp,html.akv-tahta dialog{touch-action:manipulation}
+html.akv-tahta #aquarium .scene-controls{gap:12px}
+html.akv-tahta #aquarium .round-button{width:58px;height:58px}
+html.akv-tahta #aquarium .round-button svg{width:27px;height:27px}
+html.akv-tahta #aquarium .finder-button{height:58px;padding:0 20px;font-size:16px;border-radius:30px}
+html.akv-tahta #aquarium .sound-controls .icon-button{width:50px;height:50px}
+html.akv-tahta #aquarium .fish-name{font-size:16px;max-width:210px;padding:3px 12px;border-radius:9px}
+html.akv-tahta #aquarium .fish-points{font-size:14px;padding:4px 9px}
+html.akv-tahta #aquarium .help-button{font-size:14px}
+/* Ekran ne olursa olsun düğmeler sahneye sığsın: tahta modunda balık alanı biraz aşağıdan başlar. */
+html.akv-tahta:not(.akv-dikey):not(.akv-kisa) #aquarium .scene-controls{flex-wrap:wrap;max-width:calc(100% - 60px)}
+html.akv-dikey.akv-tahta #aquarium #swimArea,html.akv-dikey.akv-tahta #aquarium .egg-bed{top:206px}
+html.akv-tahta dialog .button{min-height:52px;font-size:16px}
+html.akv-tahta dialog .modal-toolbar .icon-button{min-width:52px;min-height:52px}
+html.akv-tahta .modal-heading h2{font-size:30px}
+/* Balığa dokununca davranış kartları önde ve büyük; diğer işlemler altta bir sıra halinde. */
+html.akv-tahta dialog.behavior-modal{width:min(1100px,calc(100% - 40px))}
+html.akv-tahta .behavior-modal .behavior-layout{display:flex;flex-direction:column;gap:18px}
+html.akv-tahta .behavior-modal .behavior-nav{order:2;display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;border:0;border-top:1px solid #b9e8df21;padding:14px 0 0}
+html.akv-tahta .behavior-modal .behavior-nav .nav-caption{display:none}
+html.akv-tahta .behavior-modal .behavior-nav button{flex:1 1 170px;width:auto;max-width:none;flex-direction:row;justify-content:center;min-height:50px;font-size:14px}
+html.akv-tahta .behavior-modal .behavior-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+html.akv-tahta .behavior-modal .behavior-choice{min-height:170px;border-radius:20px}
+html.akv-tahta .behavior-modal .behavior-choice strong{font-size:18px}
+html.akv-tahta .behavior-modal .behavior-choice b{font-size:15px}
+html.akv-tahta .behavior-modal .behavior-check{font-size:38px;height:46px}
+html.akv-tahta .behavior-modal .behavior-tabs button{min-height:52px;font-size:16px}
+html.akv-tahta .behavior-profile img{width:110px;height:90px}
+html.akv-tahta .akv-secici-secenek{min-height:62px;font-size:18px}
+@media(prefers-reduced-motion:reduce){html.akv-dikey #aquarium #studentPanel,html.akv-alt-pencere dialog[open],dialog.akv-secici[open]{transition:none;animation:none}}

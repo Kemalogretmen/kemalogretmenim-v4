@@ -701,7 +701,7 @@ test('fullscreen retains working timer, audio and scene controls and restores th
  h.click(toggle);await new Promise(resolve=>setImmediate(resolve));
  assert.equal(d.fullscreenElement,app);assert.equal(toggle.getAttribute('aria-label'),'Tam ekrandan çık');
  assert.equal(toggle.querySelector('use').getAttribute('href'),'#i-collapse');assert.equal(h.modal.parentNode,d.getElementById('aquarium'));
- assert.equal(d.querySelectorAll('.scene-controls>.fullscreen-keep').length,5);
+ assert.equal(d.querySelectorAll('.scene-controls>.fullscreen-keep').length,6);assert.ok(d.querySelector('.scene-controls>.fullscreen-keep[data-akv-tahta]'),'Tahta modu düğmesi tam ekranda da kalır');
  assert.ok(d.querySelector('#bubbleGamesButton.fullscreen-keep'));
  h.click('#activitiesButton');assert.equal(d.getElementById('modalTitle').textContent,'Saat ve sayaç');
  assert.equal(h.modal.querySelector('[data-action="activities"]'),null);

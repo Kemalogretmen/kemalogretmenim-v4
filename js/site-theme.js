@@ -37,7 +37,7 @@
   applyA11y(readA11y());
   // Kareli Defter tasarım dili (18 Ara 2026): tüm sayfalarda ortak görünüm.
   // Öğretmen ajandası, yönetim, okuma ekranı (MEB yazısı), sınav çözme ve yazdırılan karne kendi düzeninde kalır.
-  var defterHaric = [/^\/ogretmen-ajandasi\//, /^\/admin\//, /^\/hizli-okuma\/(oku|e-kitap-oku|sorular)\.html/, /^\/sinav_sitesi\/(sinav|admin|ogrenci-karne)\.html/, /^\/sinav\.html/, /^\/veli-karne\.html/];
+  var defterHaric = [/^\/ogretmen\/akvaryum/, /^\/ogretmen-ajandasi\//, /^\/admin\//, /^\/hizli-okuma\/(oku|e-kitap-oku|sorular)\.html/, /^\/sinav_sitesi\/(sinav|admin|ogrenci-karne)\.html/, /^\/sinav\.html/, /^\/veli-karne\.html/];
   function defterUygun(path) {
     path = String(path || '/');
     for (var i = 0; i < defterHaric.length; i += 1) if (defterHaric[i].test(path)) return false;
