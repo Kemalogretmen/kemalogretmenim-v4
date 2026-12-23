@@ -281,3 +281,14 @@ test('student live feed excludes other-grade registered items before limiting wh
   assert.equal(ownLink.getAttribute('data-access-scope'), 'registered');
   assert.equal(h.feedCalls.length, 1);
 });
+
+test('telefonda menü kapalıyken ilk ekranda Oyunlar kısayolu var', () => {
+  const kok = require('node:path').join(__dirname, '..');
+  const oku = (dosya) => require('node:fs').readFileSync(require('node:path').join(kok, dosya), 'utf8');
+  const sayfa = oku('index.html');
+  const yol = sayfa.match(/<nav class="home-hizli-yol"[\s\S]*?<\/nav>/);
+  assert.ok(yol, 'hızlı geçiş satırı bulunmalı');
+  assert.ok(sayfa.indexOf(yol[0]) < sayfa.indexOf('id="homeShowcasePanel"'), 'vitrinden önce gelmeli');
+  assert.match(yol[0], /href="\/oyun\/oyunlar\.html"/);
+  assert.match(oku('css/home.css'), /@media \(max-width:1023px\)\{\s*\.home-platform \.home-hizli-yol\{display:grid/);
+});

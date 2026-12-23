@@ -487,3 +487,17 @@ html[data-theme="dark"] .social-popular-count{color:#c4b2ff}
 html[data-theme="dark"] .home-platform .home-hero-stats li{color:#a7afc2}
 html[data-theme="dark"] .home-platform .home-hero-stats li+li{border-color:#2e3448}
 html[data-theme="dark"] .home-platform .home-hero-stats strong{color:#c4b2ff}
+
+/* Üst menü kapalıyken (telefon, dikey tablet) ana bölümler ilk ekranda tek dokunuşla açılır. */
+.home-platform .home-hizli-yol{display:none}
+@media (max-width:1023px){
+.home-platform .home-hizli-yol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;margin:12px 0 10px}
+.home-platform .home-hizli-yol a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:70px;padding:8px 2px;border:2px solid var(--d-murekkep);border-radius:8px;background:var(--d-kart);color:var(--d-murekkep);font-size:14px;font-weight:700;line-height:1.2;text-align:center;text-decoration:none}
+.home-platform .home-hizli-yol .home-icon{width:26px;height:26px}
+.home-platform .home-hizli-yol a.is-oyun{box-shadow:inset 0 -5px 0 #b8e2cb}
+.home-platform .home-hizli-yol a.is-okuma{box-shadow:inset 0 -5px 0 #fbe08f}
+.home-platform .home-hizli-yol a.is-sinav{box-shadow:inset 0 -5px 0 #b9d4f3}
+.home-platform .home-hizli-yol a.is-bilsem{box-shadow:inset 0 -5px 0 #d9c6ec}
+.home-platform .home-hizli-yol a:focus-visible{outline:3px solid var(--d-mavi);outline-offset:3px}
+}
+@media (max-width:360px){.home-platform .home-hizli-yol{gap:5px}.home-platform .home-hizli-yol a{font-size:12.5px}}
