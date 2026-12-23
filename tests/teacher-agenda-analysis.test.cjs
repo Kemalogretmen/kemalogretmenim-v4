@@ -344,25 +344,57 @@ test('comparison chart HTML centers a single result and escapes exam labels/titl
   assert.doesNotMatch(html, /NaN|Infinity|undefined/);
 });
 
-test('analysisTrendPages chunks at ten exams without losing or repeating labels, including exact boundaries', () => {
+test('analysisTrendChart keeps every exam in one chart, however many are selected', () => {
   const h = agendaAnalysis();
   for (const count of [0, 1, 10, 11, 21]) {
     h.chartExams(count);
-    const chart = fragment(h.run('analysisTrendPages(classAnalysis().snapshots,true)'));
+    const chart = fragment(h.run('analysisTrendChart(classAnalysis().snapshots,true)'));
     const pages = Array.from(chart.querySelectorAll('.analysis-chart-scroll'));
-    assert.equal(pages.length, Math.ceil(count / 10), `${count} exams`);
+    assert.equal(pages.length, count ? 1 : 0, `${count} exams`);
     assert.deepEqual(pages.map(page => page.querySelectorAll('circle.trend-dot').length),
-      Array.from({length:Math.ceil(count / 10)}, (_, index) => Math.min(10, count - index * 10)));
+      count ? [count] : []);
     assert.deepEqual(Array.from(chart.querySelectorAll('svg text title'), title => title.textContent),
       Array.from({length:count}, (_, index) => `Exam chunk-${index + 1}`));
   }
 });
 
-test('comparisonReportHtml renders more than ten exams as chart chunks with own-class averages', () => {
+test('examNumber reads the exam\'s own number, not the class level, term, year or question count', () => {
+  const h = agendaAnalysis();
+  const label = name => h.run(`examNumber({name:${JSON.stringify(name)}})?.label ?? null`);
+  assert.equal(label('11. Hafta Haftalık Değerlendirme'), '11. Hafta');
+  assert.equal(label('Haftalık Değerlendirme 11'), '11. Sınav');
+  assert.equal(label('Deneme 4'), '4. Deneme');
+  assert.equal(label('DENEME SINAVI - 12'), '12. Deneme');
+  assert.equal(label('Deneme 11 - 3. Sınıf'), '11. Deneme');
+  assert.equal(label('3. Sınıf Türkiye Geneli 2. Deneme 2026'), '2. Deneme');
+  assert.equal(label('1. Dönem 2. Yazılı'), '2. Yazılı');
+  assert.equal(label('TÖDER 5'), '5. Sınav');
+  assert.equal(label('2-B Deneme 90 soru 22.12.2026'), null);
+  assert.equal(label('Türkiye Geneli'), null);
+});
+
+test('chart labels show the exam number, never its place in the selection', () => {
+  const h = agendaAnalysis();
+  const labels = (from, to) => {
+    h.run(`state.exams = Array.from({length:${to - from + 1}},(_,index) => ({...analysisExam('week-'+index,
+      new Date(Date.UTC(2026,8,1+index*7)).toISOString().slice(0,10),{s1:analysisScore(8,2)}),
+      name:(index+${from})+'. Hafta Haftalık Değerlendirme'})); renderReportSelectors(); updateSubjectPicker();`);
+    return Array.from(fragment(h.run('analysisTrendChart(classAnalysis().snapshots,true)')).querySelectorAll('.trend-label'),
+      node => Array.from(node.childNodes).filter(child => child.nodeType === 3).map(child => child.textContent).join(''));
+  };
+  assert.deepEqual(labels(11, 11), ['11. Hafta Haftalık Değerlendirme']);
+  assert.deepEqual(labels(6, 11), ['6. Hafta', '7. Hafta', '8. Hafta', '9. Hafta', '10. Hafta', '11. Hafta']);
+  assert.deepEqual(labels(5, 24), Array.from({length:20}, (_, index) => String(index + 5)));
+  const many = labels(1, 80);
+  assert.equal(many.at(-1), '80');
+  many.forEach((text, index) => assert.ok(text === '' || text === String(index + 1)));
+});
+
+test('comparisonReportHtml renders more than ten exams in one chart with own-class averages', () => {
   const h = agendaAnalysis();
   h.chartExams(21);
   const report = fragment(h.run(`comparisonReportHtml(state.students.find(student=>student.id==='s1'))`));
-  assert.deepEqual(Array.from(report.querySelectorAll('svg.comparison-trend-chart'), svg => svg.querySelectorAll('.trend-dot').length), [10, 10, 1]);
+  assert.deepEqual(Array.from(report.querySelectorAll('svg.comparison-trend-chart'), svg => svg.querySelectorAll('.trend-dot').length), [21]);
   const rows = tableRows(report.querySelector('.report-table'));
   assert.equal(rows.length, 21);
   assert.equal(rows[0][5], '%0,0');
@@ -486,11 +518,11 @@ test('buildClassAnalysisReport uses selected exams/subjects, not the report stud
   assert.doesNotMatch(filtered.$('#reportCard').textContent, /Exam early|Exam unscored|Exam foreign-exam/);
 });
 
-test('buildClassAnalysisReport chunks a 21-exam class trend and includes every exam once in the summary table', () => {
+test('buildClassAnalysisReport keeps a 21-exam class trend in one chart and includes every exam once in the summary table', () => {
   const h = agendaAnalysis();
   h.chartExams(21);
   h.run('buildClassAnalysisReport()');
-  assert.deepEqual(Array.from(h.document.querySelectorAll('svg.comparison-trend-chart'), svg => svg.querySelectorAll('.trend-dot').length), [10, 10, 1]);
+  assert.deepEqual(Array.from(h.document.querySelectorAll('svg.comparison-trend-chart'), svg => svg.querySelectorAll('.trend-dot').length), [21]);
   assert.equal(h.document.querySelectorAll('polyline.class-line,circle.chart-dot-class').length, 0);
   assert.deepEqual(tableRows(h.$('.report-table')).map(row => row[0]), Array.from({length:21}, (_, index) => `Exam chunk-${index + 1}`));
 });
@@ -655,7 +687,7 @@ test('reportExportTargets splits 20/21/40/41 pupil rows into pages of at most tw
   }
 });
 
-test('reportExportTargets also splits exam rows and chart chunks independently without losing labels', () => {
+test('reportExportTargets also splits exam rows while keeping the whole chart on one page without losing labels', () => {
   const h = agendaAnalysis();
   h.chartExams(21);
   h.run('buildClassAnalysisReport()');
@@ -665,7 +697,7 @@ test('reportExportTargets also splits exam rows and chart chunks independently w
   assert.deepEqual(examPages.flatMap(page => tableRows(page.querySelector('table')).map(row => row[0])),
     Array.from({length:21}, (_, index) => `Exam chunk-${index + 1}`));
   const charts = targets.flatMap(page => Array.from(page.querySelectorAll('.analysis-chart-scroll')));
-  assert.deepEqual(charts.map(chart => chart.querySelectorAll('.trend-dot').length), [10, 10, 1]);
+  assert.deepEqual(charts.map(chart => chart.querySelectorAll('.trend-dot').length), [21]);
   assert.deepEqual(charts.flatMap(chart => Array.from(chart.querySelectorAll('svg text title'), title => title.textContent)),
     Array.from({length:21}, (_, index) => `Exam chunk-${index + 1}`));
 });

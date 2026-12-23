@@ -7845,10 +7845,10 @@
       const latest = valid[valid.length - 1];
       const percentDelta = valueDelta(latest.percent, first.percent);
       const subjects = comparisonSubjects(snapshots, selectedSubjects());
-      const trendChart = analysisTrendPages(snapshots);
+      const trendChart = analysisTrendChart(snapshots);
       const pointScale = exams.every(exam => exam.showRankings) && selectedReportCoversAllSubjects(exams)
         ? sharedReportPointScale(valid) : null;
-      const pointsChart = pointScale ? analysisTrendPages(
+      const pointsChart = pointScale ? analysisTrendChart(
         snapshots.map(item => ({ ...item, percent: item.result.total.score ?? null })),
         false, pointScale
       ) : "";
@@ -7988,19 +7988,29 @@
       return pool.sort((a, b) => a.localeCompare(b, "tr"));
     }
 
-    function buildComparisonTrendChart(snapshots, classOnly = false, pointScale = null, offset = 0) {
+    function buildComparisonTrendChart(snapshots, classOnly = false, pointScale = null) {
       const width = 860;
-      const height = 286;
       const left = 72;
       const right = 62;
-      const top = 28;
-      const bottom = 66;
+      // İlk ve son nokta eksenden içeride durur; değer yazısı eksen yazısına binmez.
+      const inset = 28;
       const chartWidth = width - left - right;
-      const chartHeight = height - top - bottom;
+      const spacing = (chartWidth - inset * 2) / Math.max(1, snapshots.length - 1);
+      // Sınav sayısı arttıkça yazılar küçülür, sonra dikey yazılır, en son seyreltilir.
+      const vertical = spacing < 35;
+      const step = Math.max(1, Math.ceil(14 / spacing));
+      const shown = index => (snapshots.length - 1 - index) % step === 0;
+      const smallText = spacing < 45 ? ' style="font-size:11px"' : '';
+      const top = vertical ? 66 : 28;
+      const bottom = vertical ? 82 : 66;
+      const chartHeight = 192;
+      const height = top + chartHeight + bottom;
+      const labels = trendExamLabels(snapshots.map(item => item.exam), spacing * step);
+      const chartDate = exam => spacing >= 72 ? formatDate(exam.date) : formatDate(exam.date).replace(/\.\d{4}$/, '');
       const max = pointScale || 100;
       const chartValue = value => pointScale ? formatNumber(value) : formatPercent(value);
       const y = (value) => top + chartHeight - (Math.min(max, Math.max(0, value)) / max) * chartHeight;
-      const x = (index) => snapshots.length === 1 ? left + chartWidth / 2 : left + (chartWidth * index) / (snapshots.length - 1);
+      const x = (index) => snapshots.length === 1 ? left + chartWidth / 2 : left + inset + spacing * index;
       const segments = key => {
         const groups=[];let current=[];
         snapshots.forEach((item,index)=>{if(isFiniteNumber(item[key])) current.push(`${x(index)},${y(item[key])}`);else if(current.length){groups.push(current);current=[];}});
@@ -8019,12 +8029,15 @@
           ${showClass ? segments('classAverage') : ''}
           ${segments('percent')}
           ${snapshots.map((item, index) => {
-            const label = snapshots.length > 6 ? String(offset + index + 1) + '. sınav' : shortExamLabel(item.exam);
+            const xx = x(index);
+            const valueY = Math.max(16, y(item.percent) - 12);
+            const dateY = height - (vertical ? 44 : 12);
+            const turn = (yy) => vertical ? ` transform="rotate(-90 ${xx} ${yy})"` : '';
             return `
               ${showClass && isFiniteNumber(item.classAverage)?`<circle class="chart-dot-class" cx="${x(index)}" cy="${y(item.classAverage)}" r="4"><title>Sınıf ortalaması: ${formatPercent(item.classAverage)}</title></circle>`:''}
-              ${isFiniteNumber(item.percent)?`<circle class="trend-dot" cx="${x(index)}" cy="${y(item.percent)}" r="5"></circle><text class="trend-value" x="${x(index)}" y="${Math.max(16, y(item.percent) - 12)}" text-anchor="middle">${chartValue(item.percent)}</text>`:''}
-              <text class="trend-label" x="${x(index)}" y="${height - 30}" text-anchor="middle">${escapeHtml(label.slice(0,14))}<title>${escapeHtml(item.exam.name)}</title></text>
-              <text class="trend-axis" x="${x(index)}" y="${height - 12}" text-anchor="middle">${formatDate(item.exam.date)}</text>
+              ${isFiniteNumber(item.percent)?`<circle class="trend-dot" cx="${x(index)}" cy="${y(item.percent)}" r="${vertical ? 4 : 5}"></circle>${shown(index) ? `<text class="trend-value" x="${xx + (vertical ? 4 : 0)}" y="${valueY}" text-anchor="${vertical ? 'start' : 'middle'}"${turn(valueY)}${smallText}>${chartValue(item.percent)}</text>` : ''}`:''}
+              <text class="trend-label" x="${xx}" y="${height - (vertical ? 58 : 30)}" text-anchor="middle"${smallText}>${shown(index) ? escapeHtml(labels[index]) : ''}<title>${escapeHtml(item.exam.name)}</title></text>
+              ${shown(index) ? `<text class="trend-axis" x="${xx + (vertical ? 4 : 0)}" y="${dateY}" text-anchor="${vertical ? 'end' : 'middle'}"${turn(dateY)}${smallText}>${chartDate(item.exam)}</text>` : ''}
             `;
           }).join("")}
         </svg>
@@ -8101,7 +8114,43 @@
 
     function shortExamLabel(exam) {
       const name = cleanName(exam?.name || "Deneme");
-      return name.length > 16 ? `${name.slice(0, 15)}…` : name;
+      return name.length > 16 ? examNumber(exam)?.label || truncateLabel(name, 16) : name;
+    }
+
+    function truncateLabel(text, limit) {
+      return text.length > limit ? `${text.slice(0, Math.max(1, limit - 1))}…` : text;
+    }
+
+    // Sınavın kendi numarasını adından okur ("11. Hafta Haftalık Değerlendirme" → 11).
+    // Sınıf düzeyi, dönem, yıl, tarih ve soru sayısı sınav numarası sayılmaz.
+    function examNumber(exam) {
+      const name = cleanName(exam?.name || '').toLocaleLowerCase('tr-TR')
+        .replace(/\d{1,2}[./-]\d{1,2}[./-]\d{2,4}/g, ' ')
+        .replace(/(?<!\d)(?:19|20)\d{2}(?!\d)/g, ' ')
+        .replace(/(?<!\d)\d{1,2}\s*[-/]\s*[a-zçğıöşü](?![a-zçğıöşü])/g, ' ')
+        .replace(/(?:\d{1,2}[.]?[-–/])?\d+\s*[.]?\s*(?:sınıf|sinif|dönem|ünite|tema|yıl|soru|puan|dakika|dk)/g, ' ');
+      const kinds = [['deneme', 'Deneme'], ['sınav', 'Sınav'], ['yazılı', 'Yazılı'], ['test', 'Test'], ['hafta(?!l)', 'Hafta'], ['değerlendirme', 'Sınav']];
+      for (const [word, title] of kinds) {
+        const match = name.match(new RegExp(`(?<!\\d)(\\d{1,3})\\s*[.]?\\s*${word}`)) ||
+          name.match(new RegExp(`${word}[^\\d]{0,20}(\\d{1,3})(?!\\d)`));
+        if (match) return { number: Number(match[1]), label: `${Number(match[1])}. ${title}` };
+      }
+      const numbers = name.match(/\d+/g) || [];
+      return numbers.length === 1 && numbers[0].length <= 3
+        ? { number: Number(numbers[0]), label: `${Number(numbers[0])}. Sınav` } : null;
+    }
+
+    // Seçim sırası hiçbir zaman sınav numarası gibi yazılmaz; numarası olmayan sınav adıyla görünür.
+    function trendExamLabels(exams, spacing) {
+      const room = Math.min(exams.length > 1 ? 24 : 60, Math.floor(spacing / 7.2));
+      const names = exams.map(exam => cleanName(exam?.name || 'Deneme'));
+      const numbers = exams.map(examNumber);
+      if (names.every(name => name.length <= room)) return names;
+      const roomy = numbers.every(item => !item || item.label.length <= room);
+      return names.map((name, index) => {
+        if (numbers[index]) return roomy ? numbers[index].label : String(numbers[index].number);
+        return name.length <= room ? name : room >= 4 ? truncateLabel(name, room) : '';
+      });
     }
 
     function subjectProgress(snapshots, subject) {
@@ -8204,7 +8253,7 @@
       els.reportCard.innerHTML = `<article data-class-analysis="${escapeHtml(state.activeClassId)}">
         <div class="report-header"><div><h2>${escapeHtml(activeClass()?.name || 'Sınıfım')}</h2><p>Sınıf Analiz Raporu · ${data.snapshots.length} sınav</p><p>${escapeHtml(state.teacher?.schoolName || '')} · ${escapeHtml(activeClass()?.teacherName || state.teacher?.name || '')}</p></div><div class="analysis-report-score"><strong>${formatPercent(data.percent)}</strong><span>Sınıf ortalaması</span></div></div>
         <div class="analysis-summary-line"><span>${scored.length} / ${data.students.length} öğrenci</span><span>${data.resultCount} geçerli sonuç</span><span>Hedef: %${target}</span><span>Hedefin altında: ${support} öğrenci</span></div>
-        <section class="analysis-section"><h3>Sınavlara Göre Sınıf Başarısı</h3>${analysisTrendPages(data.snapshots,true)}<p class="analysis-caption">Her sınavda yalnız bu sınıfın geçerli öğrenci sonuçları kullanılır. Genel başarı, seçili sınav ortalamalarının aritmetik ortalamasıdır. Sonucu bulunmayan öğrenciler sıfır sayılmaz.</p></section>
+        <section class="analysis-section"><h3>Sınavlara Göre Sınıf Başarısı</h3>${analysisTrendChart(data.snapshots,true)}<p class="analysis-caption">Her sınavda yalnız bu sınıfın geçerli öğrenci sonuçları kullanılır. Genel başarı, seçili sınav ortalamalarının aritmetik ortalamasıdır. Sonucu bulunmayan öğrenciler sıfır sayılmaz.</p></section>
         <section class="analysis-section"><h3>Başarı Dağılımı</h3><div class="analysis-distribution">${bands.map(([min,max,label,color])=>{
           const count = scored.filter(item => item.percent >= min && item.percent < max).length;
           return `<div class="analysis-band" style="--band:${color}"><span>%${label}</span><strong>${count}</strong><div class="analysis-bar" aria-hidden="true"><i style="width:${percentWidth(count, scored.length)}%"></i></div><small>Öğrenci · ${formatPercent(percentWidth(count, scored.length))} sınıf payı</small></div>`;
@@ -8215,10 +8264,9 @@
         ${reportFooterHtml()}</article>`;
     }
 
-    function analysisTrendPages(snapshots, classOnly = false, pointScale = null) {
-      const pages=[];
-      for(let start=0;start<snapshots.length;start+=10) pages.push(`<div class="analysis-chart-scroll" tabindex="0" role="group" aria-label="${pointScale ? 'Puan grafiği' : 'Başarı grafiği'} · ${start + 1}–${Math.min(start + 10, snapshots.length)}">${buildComparisonTrendChart(snapshots.slice(start,start+10),classOnly,pointScale,start)}</div>`);
-      return pages.join('');
+    function analysisTrendChart(snapshots, classOnly = false, pointScale = null) {
+      if (!snapshots.length) return '';
+      return `<div class="analysis-chart-scroll" tabindex="0" role="group" aria-label="${pointScale ? 'Puan grafiği' : 'Başarı grafiği'} · ${snapshots.length} sınav">${buildComparisonTrendChart(snapshots,classOnly,pointScale)}</div>`;
     }
 
     function buildReport() {

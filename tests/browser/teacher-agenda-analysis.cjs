@@ -62,7 +62,7 @@ const folder = fs.mkdtempSync(path.join(os.tmpdir(),'agenda-analysis-browser-'))
         return [paper.colorScheme, paper.backgroundColor, getComputedStyle(el).backgroundColor];
       }), ['light', 'rgb(255, 255, 255)', 'rgb(255, 255, 255)']);
       assert.match(await page.locator('.analysis-report-score').textContent(),/%80/);
-      assert.equal(await page.locator('#reportCard .analysis-chart-scroll').count(),2);
+      assert.equal(await page.locator('#reportCard .analysis-chart-scroll').count(),1);
       assert.doesNotMatch(await page.locator('#reportCard').textContent(),/YABANCI/);
       await page.locator('#reportExam').selectOption('e0');
       assert.match(await page.locator('.analysis-report-score').textContent(),/%70/);
