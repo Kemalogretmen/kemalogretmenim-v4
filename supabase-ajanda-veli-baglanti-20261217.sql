@@ -10,7 +10,10 @@
 --   agenda_family_access_list ile görür. İptal edilen bağlantının açık değerleri silinir.
 -- * Hesapsız görüntüleme 4 haneli PIN ister; 5 hatalı denemede bağlantı kilitlenir.
 -- * Veliye yalnızca öğretmenin açtığı alanlar ve yalnızca o öğrencinin akademik sonuçları gider.
---   Sağlık, aile, iletişim, fotoğraf ve öğretmen notları hiçbir koşulda dönmez.
+--   Sağlık, aile, iletişim ve öğretmen notları hiçbir koşulda dönmez. Öğrenci fotoğrafı (23 Ara) öğretmen
+--   bağlantıda kapatmadıkça yalnızca resim verisi olarak döner.
+-- * Ziyaret kaydı (23 Ara): her açılış rastgele bir ziyaret ve cihaz anahtarıyla sayılır, sayfada geçen süre
+--   gerçek zamandan hızlı artamaz. Kişisel bilgi (IP, tarayıcı) saklanmaz.
 begin;
 
 create table if not exists public.agenda_family_access (
@@ -37,6 +40,21 @@ revoke all on table public.agenda_family_access from public, anon, authenticated
 alter table public.agenda_family_access add column if not exists token_plain text;
 alter table public.agenda_family_access add column if not exists pin_plain text;
 
+-- Veli karnesi ziyaretleri: kaç kez, kaç farklı cihazdan açıldı ve ne kadar süre okundu.
+create table if not exists public.agenda_family_access_visits (
+  id uuid primary key default gen_random_uuid(),
+  access_id uuid not null references public.agenda_family_access(id) on delete cascade,
+  visit_key text not null check (visit_key ~ '^[a-f0-9-]{16,64}$'),
+  device_key text check (device_key is null or device_key ~ '^[a-f0-9-]{16,64}$'),
+  opened_at timestamptz not null default now(),
+  last_seen_at timestamptz not null default now(),
+  seconds integer not null default 0 check (seconds between 0 and 14400),
+  unique (access_id, visit_key)
+);
+create index if not exists agenda_family_access_visits_access_idx on public.agenda_family_access_visits (access_id);
+alter table public.agenda_family_access_visits enable row level security;
+revoke all on table public.agenda_family_access_visits from public, anon, authenticated;
+
 create or replace function public.agenda_family_access_hash(p_value text)
 returns text language sql immutable set search_path = '' as $$
   select encode(pg_catalog.sha256(pg_catalog.convert_to(coalesce(p_value, ''), 'UTF8')), 'hex');
@@ -48,7 +66,7 @@ create or replace function public.agenda_family_access_fields(p_fields jsonb)
 returns jsonb language plpgsql immutable set search_path = '' as $$
 declare result jsonb := '{}'::jsonb; k text; cats jsonb;
 begin
-  foreach k in array array['exams','subjects','counts','class_average','rank','attendance','books','comment'] loop
+  foreach k in array array['exams','subjects','counts','class_average','rank','attendance','books','comment','photo'] loop
     result := result || jsonb_build_object(k, coalesce(p_fields -> k = 'true'::jsonb, false));
   end loop;
   -- İsteğe bağlı sınav türü filtresi. Yoksa (eski bağlantılar) tüm türler gösterilir.
@@ -129,6 +147,10 @@ begin
       'expires_at', x.expires_at, 'use_count', x.use_count, 'max_uses', x.max_uses, 'open_count', x.open_count,
       'last_opened_at', x.last_opened_at, 'locked', x.locked_at is not null, 'revoked', x.revoked_at is not null,
       'created_at', x.created_at,
+      'visit_count', (select count(*) from public.agenda_family_access_visits v where v.access_id = x.id),
+      'device_count', (select count(distinct v.device_key) from public.agenda_family_access_visits v where v.access_id = x.id),
+      'total_seconds', (select coalesce(sum(v.seconds), 0) from public.agenda_family_access_visits v where v.access_id = x.id),
+      'last_seen_at', (select max(v.last_seen_at) from public.agenda_family_access_visits v where v.access_id = x.id),
       'token', case when x.revoked_at is null then x.token_plain end,
       'pin', case when x.revoked_at is null then x.pin_plain end) order by x.created_at desc)
     from public.agenda_family_access x join public.agenda_family_classes c on c.id = x.family_class_id
@@ -202,7 +224,7 @@ begin
 end; $$;
 
 -- Hesapsız görüntüleme. Hata durumlarında istisna yerine yanıt döner; böylece hatalı PIN sayacı geri alınmaz.
-create or replace function public.agenda_family_access_view(p_token text, p_pin text)
+create or replace function public.agenda_family_access_view(p_token text, p_pin text, p_visit text, p_device text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   acc public.agenda_family_access; c public.agenda_family_classes; a jsonb; s jsonb; f jsonb; t public.user_profiles;
@@ -228,6 +250,11 @@ begin
   select x into s from jsonb_array_elements(a -> 'students') x where x ->> 'id' = acc.student_id and x ->> 'classId' = c.class_id limit 1;
   if s is null then return jsonb_build_object('error', 'invalid'); end if;
   update public.agenda_family_access set failed_attempts = 0, open_count = open_count + 1, last_opened_at = now() where id = acc.id;
+  if p_visit ~ '^[a-f0-9-]{16,64}$' then
+    insert into public.agenda_family_access_visits (access_id, visit_key, device_key)
+      values (acc.id, p_visit, case when p_device ~ '^[a-f0-9-]{16,64}$' then p_device end)
+      on conflict (access_id, visit_key) do nothing;
+  end if;
   f := acc.fields;
 
   if f -> 'exams' = 'true'::jsonb or f -> 'books' = 'true'::jsonb then
@@ -299,6 +326,12 @@ begin
     'student_name', left(btrim(concat_ws(' ', s ->> 'firstName', s ->> 'lastName')), 180),
     'class_name', (select left(x ->> 'name', 80) from jsonb_array_elements(a -> 'classes') x where x ->> 'id' = c.class_id limit 1),
     'teacher_name', left(coalesce(nullif(t.full_name, ''), 'Öğretmen'), 120),
+    -- Öğrenci fotoğrafı: öğretmen bağlantıda kapatmadıysa ve ajandadaki görsel güvenli bir resim verisiyse.
+    'photo', case when f -> 'photo' is distinct from 'false'::jsonb and length(s ->> 'photo') <= 400000
+      and s ->> 'photo' ~ '^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$' then s ->> 'photo' end,
+    'photo_style', case when f -> 'photo' is distinct from 'false'::jsonb and length(s ->> 'photo') <= 400000
+      and s ->> 'photo' ~ '^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$'
+      then jsonb_build_object('fit', left(s ->> 'photoFit', 12), 'x', left(s ->> 'photoX', 8), 'y', left(s ->> 'photoY', 8)) end,
     'fields', f,
     'exams', case when f -> 'exams' = 'true'::jsonb then exams end,
     'books', case when f -> 'books' = 'true'::jsonb then books end,
@@ -307,11 +340,34 @@ begin
     'generated_at', now())));
 end; $$;
 
+-- Eski sayfalar için iki parametreli çağrı (ziyaret kaydı olmadan).
+create or replace function public.agenda_family_access_view(p_token text, p_pin text)
+returns jsonb language sql security definer set search_path = '' as $$
+  select public.agenda_family_access_view(p_token, p_pin, null::text, null::text);
+$$;
+
+-- Karne açıkken süre bildirimi. Artış, son bildirimden bu yana geçen gerçek süreyi ve 90 saniyeyi aşamaz.
+create or replace function public.agenda_family_access_ping(p_token text, p_visit text, p_seconds integer)
+returns void language plpgsql security definer set search_path = '' as $$
+declare acc_id uuid;
+begin
+  if p_token is null or length(p_token) not between 32 and 128 or p_visit is null or p_visit !~ '^[a-f0-9-]{16,64}$' then return; end if;
+  select id into acc_id from public.agenda_family_access where token_hash = public.agenda_family_access_hash(p_token)
+    and kind = 'view' and revoked_at is null and locked_at is null and expires_at > now();
+  if acc_id is null then return; end if;
+  update public.agenda_family_access_visits v
+    set seconds = least(14400, v.seconds + greatest(0, least(coalesce(p_seconds, 0), 90,
+          floor(extract(epoch from now() - v.last_seen_at))::integer + 5))),
+        last_seen_at = now()
+    where v.access_id = acc_id and v.visit_key = p_visit and v.opened_at > now() - interval '12 hours';
+end; $$;
+
 revoke all on function public.agenda_family_access_create(text, text[], text, integer, jsonb), public.agenda_family_access_list(text),
-  public.agenda_family_access_revoke(uuid), public.agenda_family_access_redeem(text, text), public.agenda_family_access_view(text, text),
+  public.agenda_family_access_revoke(uuid), public.agenda_family_access_redeem(text, text), public.agenda_family_access_view(text, text, text, text),
+  public.agenda_family_access_view(text, text), public.agenda_family_access_ping(text, text, integer),
   public.agenda_family_access_delete(uuid)
   from public, anon, authenticated;
 grant execute on function public.agenda_family_access_create(text, text[], text, integer, jsonb), public.agenda_family_access_list(text),
   public.agenda_family_access_revoke(uuid), public.agenda_family_access_redeem(text, text), public.agenda_family_access_delete(uuid) to authenticated;
-grant execute on function public.agenda_family_access_view(text, text) to anon, authenticated;
+grant execute on function public.agenda_family_access_view(text, text), public.agenda_family_access_view(text, text, text, text), public.agenda_family_access_ping(text, text, integer) to anon, authenticated;
 commit;

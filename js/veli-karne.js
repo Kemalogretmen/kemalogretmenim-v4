@@ -28,6 +28,55 @@
     return client;
   }
 
+  /* ---------- Ziyaret sayımı: açılış, cihaz ve okuma süresi (kişisel bilgi yok) ---------- */
+  const randomKey = () => {
+    try { if (window.crypto?.randomUUID) return window.crypto.randomUUID(); } catch { /* yok say */ }
+    const bytes = new Uint8Array(16);
+    try { window.crypto.getRandomValues(bytes); } catch { for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256); }
+    return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+  };
+  function deviceKey() {
+    const name = 'kemal-veli-cihaz';
+    try {
+      let key = localStorage.getItem(name);
+      if (!key || !/^[a-f0-9-]{16,64}$/.test(key)) { key = randomKey(); localStorage.setItem(name, key); }
+      return key;
+    } catch { return null; }
+  }
+  const visit = { key: randomKey(), token: '', since: 0, timer: 0 };
+  function sendTime(final) {
+    if (!visit.token || !visit.since) return;
+    const now = Date.now();
+    const seconds = Math.round((now - visit.since) / 1000);
+    visit.since = document.visibilityState === 'visible' && !final ? now : 0;
+    if (seconds < 1) return;
+    const body = { p_token: visit.token, p_visit: visit.key, p_seconds: Math.min(seconds, 90) };
+    try {
+      const config = window.kemalSiteStore?.getConfig?.();
+      if (final && config?.supabaseUrl && window.fetch) {
+        // Sayfa kapanırken de gitsin diye keepalive.
+        window.fetch(`${config.supabaseUrl}/rest/v1/rpc/agenda_family_access_ping`, { method: 'POST', keepalive: true,
+          headers: { apikey: config.supabaseAnonKey, Authorization: `Bearer ${config.supabaseAnonKey}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify(body) }).catch(() => {});
+      } else {
+        getClient().rpc('agenda_family_access_ping', body).then(() => {}, () => {});
+      }
+    } catch { /* sayım isteğe bağlı */ }
+  }
+  function startVisit(token) {
+    visit.token = token;
+    visit.since = document.visibilityState === 'visible' ? Date.now() : 0;
+    clearInterval(visit.timer);
+    visit.timer = setInterval(() => { if (document.visibilityState === 'visible') sendTime(false); }, 30000);
+  }
+  function stopVisit() { sendTime(true); clearInterval(visit.timer); visit.token = ''; }
+  document.addEventListener('visibilitychange', () => {
+    if (!visit.token) return;
+    if (document.visibilityState === 'hidden') sendTime(true);
+    else visit.since = Date.now();
+  });
+  window.addEventListener('pagehide', () => { if (visit.token) sendTime(true); });
+
   function show(id) { ['vkPin', 'vkReport', 'vkError'].forEach(x => { $(x).hidden = x !== id; }); }
   function fail(message) { $('vkErrorText').textContent = message; show('vkError'); }
 
@@ -175,12 +224,33 @@
       </div></section>`;
   }
 
+  // Ajandadaki öğrenci fotoğrafı (yalnızca güvenli resim verisi; kırpma ayarları ajandadaki gibi).
+  const PHOTO_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+  function renderPhoto(d) {
+    const box = $('vkPhoto');
+    if (!box) return;
+    box.replaceChildren();
+    box.hidden = true;
+    if (typeof d.photo !== 'string' || !PHOTO_RE.test(d.photo)) return;
+    const st = d.photo_style || {};
+    const pos = v => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : 50; };
+    const img = document.createElement('img');
+    img.src = d.photo;
+    img.alt = d.student_name ? `${d.student_name} fotoğrafı` : 'Öğrenci fotoğrafı';
+    img.decoding = 'async';
+    img.style.objectFit = ['cover', 'contain', 'fill', 'none', 'scale-down'].includes(st.fit) ? st.fit : 'contain';
+    img.style.objectPosition = `${pos(st.x)}% ${pos(st.y)}%`;
+    box.appendChild(img);
+    box.hidden = false;
+  }
+
   function render(result) {
     const d = result.data || {};
     const R = A().analyse(d);
     const s = R.sum;
     const allExams = A().chrono(d.exams);
     $('vkStudent').textContent = d.student_name || 'Öğrencimiz';
+    renderPhoto(d);
     $('vkSub').textContent = [d.class_name, d.teacher_name].filter(Boolean).join(' · ');
     $('vkDate').textContent = `Rapor tarihi: ${fmtDate(d.generated_at || new Date().toISOString())}${allExams.length ? ` · ${allExams.length} sınav (${shortDate(allExams[0].date)} – ${shortDate(allExams.at(-1).date)})` : ''}`;
     $('vkExpiry').textContent = `Bu bağlantı ${fmtDate(result.expires_at)} tarihine kadar geçerlidir.`;
@@ -255,9 +325,9 @@
     if (pin.length !== 4) { $('vkPinStatus').textContent = 'PIN 4 haneli olmalı.'; return; }
     button.disabled = true; $('vkPinStatus').textContent = 'Kontrol ediliyor…';
     try {
-      const { data, error } = await getClient().rpc('agenda_family_access_view', { p_token: token, p_pin: pin });
+      const { data, error } = await getClient().rpc('agenda_family_access_view', { p_token: token, p_pin: pin, p_visit: visit.key, p_device: deviceKey() });
       if (error) throw error;
-      if (data?.ok) { $('vkPinInput').value = ''; render(data); return; }
+      if (data?.ok) { $('vkPinInput').value = ''; render(data); startVisit(token); return; }
       if (data?.error === 'pin') { $('vkPinStatus').textContent = `PIN hatalı. Kalan deneme: ${data.remaining}.`; $('vkPinInput').select(); return; }
       fail({ expired: 'Bu bağlantının süresi dolmuş. Yeni bağlantı için öğretmeninizle iletişime geçin.',
         locked: 'Çok sayıda hatalı PIN girildiği için bağlantı güvenlik amacıyla kilitlendi. Öğretmeninizden yeni bağlantı isteyin.' }[data?.error]
@@ -274,7 +344,7 @@
     show('vkPin');
     $('vkPinForm').addEventListener('submit', submit);
     $('vkPrint').addEventListener('click', () => window.print());
-    $('vkLogout').addEventListener('click', () => { try { sessionStorage.removeItem(KEY); } catch { /* yok say */ } $('vkSections').innerHTML = ''; fail('Karne kapatıldı. Tekrar açmak için bağlantıyı yeniden kullanın.'); });
+    $('vkLogout').addEventListener('click', () => { stopVisit(); try { sessionStorage.removeItem(KEY); } catch { /* yok say */ } $('vkSections').innerHTML = ''; fail('Karne kapatıldı. Tekrar açmak için bağlantıyı yeniden kullanın.'); });
     $('vkPinInput').focus();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

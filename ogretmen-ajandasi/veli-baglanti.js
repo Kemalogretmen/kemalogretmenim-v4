@@ -5,12 +5,36 @@
   const FIELD_LABELS = [
     ['exams', 'Sınav sonuçları (başarı yüzdesi)', true], ['subjects', 'Ders bazında sonuçlar', true], ['counts', 'Doğru / yanlış / boş ve puan', false],
     ['class_average', 'Sınıf ortalaması (en az 5 öğrenci varsa)', true], ['rank', 'Sınıf sırası', false], ['attendance', 'Devam özeti', true],
-    ['books', 'Kitap değerlendirmeleri', true], ['comment', 'Gelişim karnesindeki öğretmen görüşü', true]
+    ['books', 'Kitap değerlendirmeleri', true], ['comment', 'Gelişim karnesindeki öğretmen görüşü', true], ['photo', 'Öğrenci fotoğrafı', true]
   ];
   // Veliye gösterilecek sınav türleri (ajandadaki examCategories ile aynı anahtarlar). Hepsi seçiliyse filtre gönderilmez.
   const CATEGORY_LABELS = [['general', 'Genel denemeler'], ['subject', 'Ders bazlı / kazanım değerlendirmeleri'], ['bilsem', 'BİLSEM denemeleri'], ['individual', 'Bireysel denemeler'], ['other', 'Diğer sınavlar (yazılı vb.)']];
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const fmtDate = value => { const d = new Date(value); return value && Number.isFinite(d.getTime()) ? d.toLocaleDateString('tr-TR') : '-'; };
+  // Okuma süresi: "45 sn", "12 dk", "1 sa 05 dk".
+  const fmtDuration = seconds => {
+    const s = Math.max(0, Math.round(Number(seconds) || 0));
+    if (s < 60) return `${s} sn`;
+    const m = Math.round(s / 60);
+    return m < 60 ? `${m} dk` : `${Math.floor(m / 60)} sa ${String(m % 60).padStart(2, '0')} dk`;
+  };
+  // Bir bağlantının açılma özeti (tablo hücresi ve öğrenci listesi için).
+  function visitSummary(row) {
+    if (row.kind !== 'view') return row.use_count ? `Veli bağlandı (${row.use_count})` : 'Kullanılmadı';
+    const opens = Math.max(Number(row.open_count) || 0, Number(row.visit_count) || 0);
+    if (!opens) return 'Açılmadı';
+    const parts = [`${opens} açılış`];
+    if (Number(row.device_count) > 0) parts.push(`${row.device_count} cihaz`);
+    if (Number(row.total_seconds) > 0) parts.push(`${fmtDuration(row.total_seconds)} okuma`);
+    return parts.join(' · ');
+  }
+  function studentVisitBadge(studentId) {
+    const rows = accessList.filter(row => row.student_id === studentId && !row.revoked);
+    if (!rows.length) return '';
+    const view = rows.find(row => row.kind === 'view') || rows[0];
+    const opened = view.kind === 'view' ? Math.max(Number(view.open_count) || 0, Number(view.visit_count) || 0) > 0 : Number(view.use_count) > 0;
+    return `<span class="vb-visit ${opened ? 'ok' : 'off'}" title="${esc(view.last_seen_at || view.last_opened_at ? 'Son açılış: ' + fmtDateTime(view.last_seen_at || view.last_opened_at) : 'Henüz açılmadı')}">${esc(visitSummary(view))}</span>`;
+  }
   const fmtDateTime = value => { const d = new Date(value); return value && Number.isFinite(d.getTime()) ? d.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : ''; };
   let dialog = null, created = [], accessList = [], busy = false, showAll = false;
   const openCards = new Set();
@@ -115,7 +139,7 @@
         </section>
         <section class="vb-panel"><h4>${kind === 'view' ? '3' : '2'}. Öğrenciler</h4>
           <label class="vb-all"><input type="checkbox" data-vb-all> Tümünü seç <span>${selected.size} / ${c.students.length}</span></label>
-          <div class="vb-students">${c.students.map(s => `<label><input type="checkbox" data-vb-student value="${esc(s.id)}" ${selected.has(s.id) ? 'checked' : ''}> ${esc(s.schoolNo ? s.schoolNo + ' · ' : '')}${esc(s.name)}</label>`).join('') || '<p>Bu sınıfta öğrenci yok.</p>'}</div>
+          <div class="vb-students">${c.students.map(s => `<label><input type="checkbox" data-vb-student value="${esc(s.id)}" ${selected.has(s.id) ? 'checked' : ''}> ${esc(s.schoolNo ? s.schoolNo + ' · ' : '')}${esc(s.name)}${studentVisitBadge(s.id)}</label>`).join('') || '<p>Bu sınıfta öğrenci yok.</p>'}</div>
           <button type="button" class="primary-btn" data-vb-create ${busy ? 'disabled' : ''}>${kind === 'view' ? 'Bağlantıları oluştur' : 'QR davetleri oluştur'}</button>
           <p class="vb-status" role="status" data-vb-status></p>
         </section>
@@ -145,7 +169,7 @@
             ].filter(Boolean).join('');
             return `<tr><td class="vb-pick">${can ? `<input type="checkbox" data-vb-pick value="${esc(row.id)}" aria-label="${esc(studentName(row.student_id))} seç">` : ''}</td>
               <td>${esc(studentName(row.student_id))}</td><td>${row.kind === 'view' ? 'Karne bağlantısı' : 'QR davet'}${Array.isArray(row.fields?.categories) ? `<small class="vb-cats-note">Yalnızca: ${esc(row.fields.categories.map(k => (CATEGORY_LABELS.find(([key]) => key === k) || [k, k])[1].split(' (')[0]).join(', '))}</small>` : ''}</td><td><span class="vb-pill ${tone}">${label}</span>${legacy ? '<small class="vb-legacy">PIN görüntülenemez (eski bağlantı)</small>' : ''}</td>
-              <td>${row.open_count ? `${row.open_count} kez · ${fmtDateTime(row.last_opened_at)}` : 'Açılmadı'}</td><td>${fmtDate(row.expires_at)}</td>
+              <td>${esc(visitSummary(row))}${row.last_seen_at || row.last_opened_at ? `<small class="vb-visit-last">Son: ${esc(fmtDateTime(row.last_seen_at || row.last_opened_at))}</small>` : ''}</td><td>${fmtDate(row.expires_at)}</td>
               <td><div class="vb-row-actions">${actions}</div></td></tr>${can && openCards.has(row.id) ? `<tr class="vb-card-row"><td colspan="7">${cardHtml(row)}</td></tr>` : ''}`;
           }).join('')}</tbody></table>`;
         })()}
@@ -168,7 +192,7 @@
     if (!ids.length) { setStatus('En az bir öğrenci seçin.'); return; }
     const kind = dialog.querySelector('[name=vbKind]:checked')?.value || 'view';
     const fields = Object.fromEntries(FIELD_LABELS.map(([k]) => [k, Boolean(dialog.querySelector(`[data-vb-field="${k}"]`)?.checked)]));
-    if (kind === 'view' && !Object.values(fields).some(Boolean)) { setStatus('Velinin görebileceği en az bir alan seçin.'); return; }
+    if (kind === 'view' && !Object.entries(fields).some(([k, v]) => k !== 'photo' && v)) { setStatus('Velinin görebileceği en az bir alan seçin.'); return; }
     const cats = CATEGORY_LABELS.map(([k]) => k).filter(k => dialog.querySelector(`[data-vb-cat="${k}"]`)?.checked);
     if (kind === 'view' && fields.exams && !cats.length) { setStatus('En az bir sınav türü seçin.'); return; }
     if (kind === 'view' && cats.length < CATEGORY_LABELS.length) fields.categories = cats;

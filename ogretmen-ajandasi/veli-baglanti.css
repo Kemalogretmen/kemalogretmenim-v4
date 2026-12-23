@@ -68,3 +68,10 @@ html[data-theme=dark] .vb-card-row .vb-card { background: #17202c; }
 
 .vb-subhead { margin: 12px 0 6px; font-size: 13px; color: var(--muted, #64748b); }
 .vb-cats-note { display: block; margin-top: 4px; font-size: 11.5px; color: var(--muted, #64748b); }
+
+/* Veli ziyaret özeti (23 Ara) */
+.vb-visit { margin-left: auto; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 800; white-space: nowrap; background: #eef2f6; color: #7a8494; }
+.vb-visit.ok { background: #e6f4ef; color: #17694f; }
+.vb-visit-last { display: block; color: #7a8494; font-size: 11.5px; margin-top: 2px; }
+html[data-theme="dark"] .vb-visit { background: #1e2a3b; color: #a6b2c3; }
+html[data-theme="dark"] .vb-visit.ok { background: #13301f; color: #6ee7a8; }
