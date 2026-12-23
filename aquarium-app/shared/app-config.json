@@ -1,8 +1,8 @@
 {
   "name": "Sınıf Akvaryumu",
   "brand": "Kemal Öğretmenim",
-  "version": "1.2.0",
-  "versionCode": 4,
+  "version": "1.3.0",
+  "versionCode": 5,
   "applicationId": "tr.com.kemalogretmenim.aquarium",
   "siteOrigin": "https://kemalogretmenim.com.tr",
   "aquariumPath": "/ogretmen/akvaryum.html",
