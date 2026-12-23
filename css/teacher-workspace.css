@@ -456,3 +456,7 @@ html[data-theme="dark"] .time-studio #timerStage,
     backdrop-filter: none;
   }
 }
+/* Koyu site temasında açık renkli projeksiyon seçilince düğmeler de projeksiyonun rengini alır. */
+html[data-theme="dark"] .tools-page #timerStage:is(:fullscreen, .is-presenting):is([data-timer-background="light"], [data-timer-background="sage"], [data-timer-background="sand"]) :is(.btn-secondary, .field, .step-btn) {
+  background: var(--desk-paper) !important; color: var(--desk-ink) !important; border-color: var(--desk-line) !important;
+}

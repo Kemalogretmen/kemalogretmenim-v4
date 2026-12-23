@@ -863,8 +863,8 @@
 <link rel="stylesheet" href="/css/site-theme.css?v=20261030-glass" data-site-theme-styles>
 <link rel="stylesheet" href="/css/theme-control.css?v=20261217">
 <link rel="stylesheet" href="/css/platform-icons.css?v=20261030" data-platform-icons-styles>
-<link rel="stylesheet" href="/css/teacher-workspace.css?v=20261223">
-<link rel="stylesheet" href="/css/sand-timer.css?v=20261223">
+<link rel="stylesheet" href="/css/teacher-workspace.css?v=20261223b">
+<link rel="stylesheet" href="/css/sand-timer.css?v=20261223b">
   <link rel="stylesheet" href="/css/site-release-notes.css?v=20261119">
   <script defer src="/js/site-release-notes.js?v=20261119" data-release-section="time"></script>
 </head>
@@ -1064,7 +1064,7 @@
   <script src="/js/site.js?v=20261030-icons"></script>
   <script src="/js/akvaryum-sounds.js"></script>
   <script src="/js/sand-timer.js?v=20261223"></script>
-  <script src="/js/sand-timer-3d.js?v=20261223"></script>
+  <script src="/js/sand-timer-3d.js?v=20261223b"></script>
   <script src="/js/timer-alarm-samples.js?v=20261202"></script>
   <script>
 (function(){
@@ -1318,6 +1318,14 @@
       [String(studio.laps.length) + '. tur', '+' + formatLap(S.dispMs - previous), formatLap(S.dispMs)].forEach(function(value) { var cell = document.createElement('span'); cell.textContent = value; row.appendChild(cell); });
       document.getElementById('lapList').prepend(row);
     }
+    // Rakamların genişliği farklıdır; eşit hücreler sayesinde süre değişirken yanındaki kum saati kaymaz.
+    function renderSandReadout(value) {
+      var readout = document.getElementById('sandTimerReadout');
+      if(readout.dataset.value === value) return;
+      readout.dataset.value = value;
+      readout.textContent = '';
+      Array.from(value).forEach(function(character) { var cell = document.createElement('span'); if(character === ':') cell.className = 'is-colon'; cell.textContent = character; readout.appendChild(cell); });
+    }
     function renderTimeStudio(ms) {
       if(!studio) return;
       var clock = S.mode === 'clock', countdown = S.mode === 'countdown', now = new Date();
@@ -1346,7 +1354,7 @@
       if(studio.sand && studio.view === 'sand') {
         var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         studio.sand.update(ratio,S.running&&!document.hidden&&!reducedMotion);
-        document.getElementById('sandTimerReadout').textContent = duration;
+        renderSandReadout(duration);
       }
       var angle = ratio * Math.PI * 2, radius = 74;
       var sector = ratio >= .99999 ? 'M100 26 A74 74 0 1 1 99.999 26 Z' : ratio > 0 ? 'M100 100 L100 26 A74 74 0 ' + (ratio > .5 ? 1 : 0) + ' 1 ' + (100 + Math.sin(angle)*radius) + ' ' + (100 - Math.cos(angle)*radius) + ' Z' : '';

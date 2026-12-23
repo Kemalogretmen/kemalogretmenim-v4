@@ -204,3 +204,9 @@ test('without animation support an empty hourglass restarts at once',()=>{
   h.advance(1000);h.tick();assert.equal(h.q('#sandTimerReadout').textContent,'04:59');
   assert.equal(JSON.parse(h.data.get('kemal_time_studio_v1')).sandDimension,'2d');
 });
+test('hourglass readout keeps one fixed-width cell per character',()=>{
+  const h=studioHarness();h.click('[data-timer-view="sand"]');h.click('#startPauseBtn');h.advance(229000);h.tick();
+  const readout=h.q('#sandTimerReadout');assert.equal(readout.textContent,'01:11');
+  assert.equal(readout.querySelectorAll('span').length,5);assert.equal(readout.querySelectorAll('.is-colon').length,1);
+  assert.match(fs.readFileSync('css/sand-timer.css','utf8'),/\.sand-timer-readout span\{display:inline-block;width:/);
+});
