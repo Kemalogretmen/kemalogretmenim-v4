@@ -2,7 +2,8 @@
   'use strict';
 
   const FALLBACK_SLIDES = [
-    { id: 'mobile-0-6-7', baslik: 'Kemal Öğretmenim mobil uygulaması', aciklama_html: 'Kareli defter tasarımı, el çizimi simgeler, BİLSEM denemeleri ve yatay açılan 3B oyunlarla <strong>Android 0.6.7</strong> hazır.', icerik_turu: 'image', kategori: 'MOBİL UYGULAMA', media_url: '/assets/vitrin-sade/learning.svg', media_fit: 'contain', link_url: 'https://github.com/Kemalogretmen/kemalogretmenim-v4/releases/download/mobile-v0.6.7/kemal-ogretmenim-0.6.7.apk', link_label: 'Android 0.6.7 indir', gecis_suresi_ms: 7000 },
+    { id: 'mobile-0-6-7', baslik: 'Kemal Öğretmenim mobil uygulaması', aciklama_html: 'Kareli defter tasarımı, el çizimi simgeler, BİLSEM denemeleri ve yatay açılan 3B oyunlarla <strong>Android 0.6.7</strong> hazır.', icerik_turu: 'image', kategori: 'MOBİL UYGULAMA', media_url: '/assets/vitrin-sade/mobil-uygulama.svg', media_fit: 'contain', link_url: 'https://github.com/Kemalogretmen/kemalogretmenim-v4/releases/download/mobile-v0.6.7/kemal-ogretmenim-0.6.7.apk', link_label: 'Android 0.6.7 indir', gecis_suresi_ms: 7000 },
+    { id: 'aquarium-app-1-3-0', baslik: 'Sınıf Akvaryumu Android uygulaması', aciklama_html: 'Dikeyde düzenli yerleşim, alttan açılan öğrenci paneli, telefona uygun pencereler ve Tahta modu. <strong>Android 1.3.0</strong> hazır.', icerik_turu: 'image', kategori: 'MOBİL UYGULAMA', media_url: '/assets/vitrin-sade/akvaryum-uygulama.svg', media_fit: 'contain', link_url: '/indir/sinif-akvaryumu/', link_label: 'Android 1.3.0 indir', gecis_suresi_ms: 7000 },
     { id: 'reading', baslik: 'Her hikâye, yeni bir başlangıç.', aciklama_html: 'Metnini seç, okuma akıcılığını çalış ve gelişimini takip et.', icerik_turu: 'image', kategori: 'Okuma atölyesi', media_url: '/assets/vitrin-sade/reading.svg', media_fit: 'contain', link_url: '/hizli-okuma/index.html', link_label: 'Okumaya başla', gecis_suresi_ms: 6000 },
     { id: 'resources', baslik: 'Bir sonraki dersine yer aç.', aciklama_html: 'Çalışma kâğıtları, konu özetleri ve etkinlikleri sınıfına göre keşfet.', icerik_turu: 'image', kategori: 'Ders kaynakları', media_url: '/assets/vitrin-sade/resources.svg', media_fit: 'contain', link_url: '/sinif-kaynaklari.html', link_label: 'Kaynakları keşfet', gecis_suresi_ms: 6000 },
     { id: 'aquarium', baslik: 'Sınıfınızın yaşayan dünyası.', aciklama_html: 'Küçük sorumluluklar ve birlikte büyüyen bir sınıf. Örnek akvaryuma göz atın.', icerik_turu: 'image', kategori: 'Sınıf Akvaryumu', media_url: '/assets/vitrin-sade/aquarium.svg', media_fit: 'contain', link_url: '/ogretmen/akvaryum.html?demo=1', link_label: 'Örnek sınıfı keşfet', gecis_suresi_ms: 6000 }
@@ -265,15 +266,25 @@
     render(FALLBACK_SLIDES.slice(), false);
     fetchPublishedSlides().then(function(rows) {
       if (!rows.length) return;
-      // Preserve the position of the official Android card, even when its CMS row predates this release.
-      const android = FALLBACK_SLIDES[0];
-      const officialApk = /^https:\/\/github\.com\/Kemalogretmen\/kemalogretmenim-v4\/releases\/download\/[^/]+\/[^/]+\.apk$/i;
-      let seenAndroid = false;
+      // Preserve the position of the official app cards, even when their CMS rows point at an older APK.
+      const appCards = [
+        { card: FALLBACK_SLIDES[0], test: function(link) { return /^https:\/\/github\.com\/Kemalogretmen\/kemalogretmenim-v4\/releases\/download\/[^/]+\/[^/]+\.apk$/i.test(link); } },
+        { card: FALLBACK_SLIDES[1], test: function(link) {
+          try {
+            const url = new URL(link);
+            return (url.origin === window.location.origin || /^(www\.)?kemalogretmenim\.com\.tr$/i.test(url.hostname))
+              && /^\/indir\/sinif-akvaryumu\/(?:[^/]+\.apk)?$/i.test(url.pathname);
+          } catch (error) { return false; }
+        } }
+      ];
+      const seenApps = new Set();
       rows = rows.flatMap(function(item) {
-        if (!officialApk.test(itemLink(item))) return [item];
-        if (seenAndroid) return [];
-        seenAndroid = true;
-        return [{ ...item, ...android }];
+        const link = itemLink(item);
+        const app = appCards.find(function(entry) { return entry.test(link); });
+        if (!app) return [item];
+        if (seenApps.has(app)) return [];
+        seenApps.add(app);
+        return [{ ...item, ...app.card }];
       });
       const links = new Set(rows.map(itemLink).filter(Boolean));
       const defaults = FALLBACK_SLIDES.filter(function(item) { return !links.has(itemLink(item)); });

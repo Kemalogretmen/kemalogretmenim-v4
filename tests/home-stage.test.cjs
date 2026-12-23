@@ -158,7 +158,7 @@ const event = (h, type, target = h.document.getElementById('homeShowcasePanel'),
 
 test('showcase fallback navigation wraps and removes inactive slides from the accessibility tree', async t => {
   const h = await setup(t);
-  assert.equal(slides(h).length, 4);
+  assert.equal(slides(h).length, 5);
   const first = activeSlide(h);
   click(h, '#homeShowcasePrev');
   assert.equal(activeSlide(h), slides(h).at(-1));
@@ -172,7 +172,7 @@ test('showcase fallback navigation wraps and removes inactive slides from the ac
     assert.equal(slide.hasAttribute('inert'), !selected);
     assert.equal(slide.hasAttribute('hidden'), !selected);
   }
-  assert.match(h.document.getElementById('homeShowcaseCount').textContent, /2\s*\/\s*4/);
+  assert.match(h.document.getElementById('homeShowcaseCount').textContent, /2\s*\/\s*5/);
 });
 
 test('showcase initialises after DOMContentLoaded when its deferred script runs before the document is ready', async t => {
@@ -180,7 +180,7 @@ test('showcase initialises after DOMContentLoaded when its deferred script runs 
   assert.equal(slides(h).length, 0);
   h.document.dispatchEvent(new h.window.Event('DOMContentLoaded'));
   for (let i = 0; i < 3; i++) await tick();
-  assert.equal(slides(h).length, 4);
+  assert.equal(slides(h).length, 5);
   assert.ok(activeSlide(h));
 });
 
@@ -193,8 +193,9 @@ test('showcase autoplay advances and wraps without changing the number of slides
   h.fireAutoplay();
   h.fireAutoplay();
   h.fireAutoplay();
+  h.fireAutoplay();
   assert.equal(activeSlide(h), first);
-  assert.equal(slides(h).length, 4);
+  assert.equal(slides(h).length, 5);
 });
 
 test('manual pause survives mouse and keyboard interaction pauses', async t => {
@@ -293,6 +294,7 @@ test('late CMS deduplication preserves the selected destination and keyboard foc
   const fetchResult = new Promise(resolve => { resolveFetch = resolve; });
   const h = await setup(t, { cms: true, fetchResult, trackFocus: true });
   click(h, '#homeShowcaseNext');
+  click(h, '#homeShowcaseNext');
   const oldLink = activeSlide(h).querySelector('.home-showcase-cta');
   const selectedHref = oldLink.getAttribute('href');
   oldLink.focus();
@@ -351,7 +353,7 @@ test('all editorial fallback covers use existing lightweight local SVG illustrat
     return src.pathname;
   });
   assert.deepEqual(paths.sort(), [
-    '/assets/vitrin-sade/aquarium.svg', '/assets/vitrin-sade/learning.svg', '/assets/vitrin-sade/reading.svg', '/assets/vitrin-sade/resources.svg',
+    '/assets/vitrin-sade/akvaryum-uygulama.svg', '/assets/vitrin-sade/aquarium.svg', '/assets/vitrin-sade/mobil-uygulama.svg', '/assets/vitrin-sade/reading.svg', '/assets/vitrin-sade/resources.svg',
   ]);
 });
 
@@ -424,4 +426,21 @@ test('an audited slide changed into a YouTube video still uses the user-controll
   assert.equal(media.querySelector('[data-video-id]').getAttribute('data-video-id'), 'abcDEF12345');
   assert.equal(media.querySelector('img').getAttribute('src'), 'https://i.ytimg.com/vi/abcDEF12345/hqdefault.jpg');
   assert.ok(!media.querySelector('iframe'));
+});
+
+test('an old Sinif Akvaryumu APK row in the CMS is shown as the current 1.3.0 download card', async t => {
+  const rows = Object.freeze([
+    Object.freeze({ id: 'old-aquarium', baslik: 'Sınıf Akvaryumu Mobil Uygulaması Yayında', icerik_turu: 'image', media_path: 'homepage-vitrin/x/akvaryum.webp', link_url: 'https://kemalogretmenim.com.tr/indir/sinif-akvaryumu/sinif-akvaryumu-1.1.0.apk', aktif: true }),
+    Object.freeze({ id: 'old-aquarium-2', baslik: 'Akvaryum ikinci kopya', icerik_turu: 'image', link_url: 'https://kemalogretmenim.com.tr/indir/sinif-akvaryumu/sinif-akvaryumu-1.0.1.apk', aktif: true }),
+    Object.freeze({ id: 'old-android', baslik: 'Eski Android', icerik_turu: 'image', link_url: 'https://github.com/Kemalogretmen/kemalogretmenim-v4/releases/download/mobile-v0.6.2/kemal-ogretmenim-0.6.2.apk', aktif: true }),
+  ]);
+  const h = await setup(t, { cms: true, rows });
+  const texts = slides(h).map(slide => slide.textContent);
+  const aquarium = slides(h).filter(slide => /Sınıf Akvaryumu Android uygulaması/.test(slide.textContent));
+  assert.equal(aquarium.length, 1, 'only one aquarium app card');
+  assert.match(aquarium[0].textContent, /Android 1\.3\.0/);
+  assert.equal(new URL(aquarium[0].querySelector('.home-showcase-cta').getAttribute('href')).pathname, '/indir/sinif-akvaryumu/');
+  assert.equal(new URL(aquarium[0].querySelector('.home-showcase-media img').getAttribute('src')).pathname, '/assets/vitrin-sade/akvaryum-uygulama.svg');
+  assert.ok(!texts.some(text => /1\.1\.0|1\.0\.1|Akvaryum ikinci kopya|Eski Android/.test(text)), 'old APK rows are not shown');
+  assert.equal(slides(h).filter(slide => /Android 0\.6\.7/.test(slide.textContent)).length, 1);
 });
