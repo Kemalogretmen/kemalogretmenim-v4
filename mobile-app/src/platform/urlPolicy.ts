@@ -21,3 +21,8 @@ export function safeExport(value: unknown): { name: string; base64: string; mime
   const types: Record<string, string[]> = { json: ['application/json','text/plain',''], pdf: ['application/pdf'], png: ['image/png'], jpg: ['image/jpeg'], jpeg: ['image/jpeg'], xlsx: ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'], csv: ['text/csv','text/plain'] };
   return extension && types[extension]?.includes(v.mime) ? { name, base64: v.base64, mime: v.mime || 'application/json' } : null;
 }
+// 3B oyunlar (ör. /oyun/ritmik-yilan-3d.html) yatay ekranda oynanır; uygulama açılışta ekranı yataya kilitler.
+export function isLandscapeGame(raw: string | null | undefined) {
+  if (!raw) return false;
+  try { return /^\/oyun\/[a-z0-9-]+-3d(\.html)?\/?$/i.test(new URL(raw).pathname); } catch { return false; }
+}

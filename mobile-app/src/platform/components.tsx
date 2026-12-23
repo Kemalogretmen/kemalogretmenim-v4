@@ -60,13 +60,14 @@ export function Notice({ text }: { text: string }) {
 export function ModuleCard({ item, compact = false }: { item: LearningModule; compact?: boolean }) {
   const { palette, dark, state, ready, visit, favorite } = usePlatform();
   const saved = state.favorites.includes(item.id);
-  return <View style={[s.module, { backgroundColor: palette.surface, borderColor: palette.ink }, inkShadow(dark)]}>
-    <Pressable accessibilityRole="button" accessibilityLabel={`${item.title}, aç`} onPress={() => openModule(item, visit)} style={({ pressed }) => [s.moduleMain, { opacity: pressed ? 0.65 : 1 }]}>
+  // Kaydet düğmesi kartın sağında: kart kısa kalır, listede daha çok içerik görünür.
+  return <View style={[s.module, { backgroundColor: palette.surface, borderColor: palette.ink, flexDirection: 'row', alignItems: 'center' }, inkShadow(dark)]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${item.title}, aç`} onPress={() => openModule(item, visit)} style={({ pressed }) => [s.moduleMain, compact ? null : { paddingRight: 4 }, { opacity: pressed ? 0.65 : 1 }]}>
       <View style={[s.moduleIcon, { borderColor: palette.line }]}><Icon name={item.icon} color={palette.primary} size={24} /></View>
-      <View style={{ flex: 1, gap: 5 }}><Text style={[s.moduleTitle, { color: palette.text }]}>{item.title}</Text>{!compact && <Text style={[s.moduleSub, { color: palette.muted }]} numberOfLines={2}>{item.description}</Text>}</View>
-      <Icon name="chevron-forward" color={palette.muted} size={17} />
+      <View style={{ flex: 1, gap: 4 }}><Text style={[s.moduleTitle, { color: palette.text }]}>{item.title}</Text>{!compact && <Text style={[s.moduleSub, { color: palette.muted }]} numberOfLines={2}>{item.description}</Text>}</View>
+      {compact && <Icon name="chevron-forward" color={palette.muted} size={17} />}
     </Pressable>
-    {!compact && <Pressable accessibilityRole="button" accessibilityLabel={`${item.title} ${saved ? 'kaydedilenlerden çıkar' : 'kaydet'}`} accessibilityState={{ selected: saved, disabled: !ready }} disabled={!ready} onPress={() => favorite(item.id)} style={[s.saveButton, { borderTopColor: palette.line, borderStyle: 'dashed' }]}><Icon name={saved ? 'bookmark' : 'bookmark-outline'} size={16} /><Text style={{ color: palette.primary, fontSize: 12, fontWeight: '500' }}>{saved ? 'Kaydedildi' : 'Kaydet'}</Text></Pressable>}
+    {!compact && <Pressable accessibilityRole="button" accessibilityLabel={`${item.title} ${saved ? 'kaydedilenlerden çıkar' : 'kaydet'}`} accessibilityState={{ selected: saved, disabled: !ready }} disabled={!ready} onPress={() => favorite(item.id)} style={({ pressed }) => [s.saveButton, { borderLeftColor: palette.line, backgroundColor: pressed ? palette.soft : 'transparent' }]}><Icon name={saved ? 'bookmark' : 'bookmark-outline'} color={saved ? palette.red : palette.primary} size={20} /><Text style={{ color: saved ? palette.red : palette.muted, fontSize: 10 }}>{saved ? 'Kayıtlı' : 'Kaydet'}</Text></Pressable>}
   </View>;
 }
 export function ModuleGrid({ items, compact }: { items: LearningModule[]; compact?: boolean }) {
@@ -90,6 +91,6 @@ const s = StyleSheet.create({
   panel: { padding: 20, borderWidth: 2, borderRadius: 10, gap: 14 }, section: { flexDirection: 'row', gap: 12, alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }, sectionTitle: { fontSize: 19, fontWeight: '600', flexShrink: 1 }, sectionAction: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
   iconButton: { minWidth: 48, minHeight: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center' }, action: { minHeight: 48, borderRadius: 10, borderWidth: 2, paddingHorizontal: 18, paddingVertical: 11, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   notice: { padding: 14, borderRadius: 6, borderLeftWidth: 6, borderWidth: 1, flexDirection: 'row', alignItems: 'flex-start', gap: 10 }, grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 },
-  module: { borderWidth: 2, borderRadius: 10, overflow: 'hidden', flex: 1 }, moduleMain: { padding: 17, flexDirection: 'row', alignItems: 'center', gap: 13, flex: 1 }, moduleIcon: { width: 46, height: 46, borderRadius: 8, borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' }, moduleTitle: { fontSize: 16, fontWeight: '700' }, moduleSub: { fontSize: 13, lineHeight: 20 }, saveButton: { borderTopWidth: 1, paddingHorizontal: 18, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  module: { borderWidth: 2, borderRadius: 10, overflow: 'hidden', flex: 1 }, moduleMain: { padding: 14, flexDirection: 'row', alignItems: 'center', gap: 13, flex: 1 }, moduleIcon: { width: 46, height: 46, borderRadius: 8, borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' }, moduleTitle: { fontSize: 16, fontWeight: '700' }, moduleSub: { fontSize: 13, lineHeight: 20 }, saveButton: { borderLeftWidth: 1.5, borderStyle: 'dashed', alignSelf: 'stretch', width: 60, alignItems: 'center', justifyContent: 'center', gap: 3 },
   search: { borderWidth: 2, borderRadius: 10, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 15, paddingRight: 6 }, backHeader: { borderBottomWidth: 2, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 4, minHeight: 58 },
 });

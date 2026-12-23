@@ -17,7 +17,7 @@ import { usePlatform } from '@/platform/PlatformContext';
 import { Action, BackHeader, Icon, IconButton, Waiting } from '@/platform/components';
 import { moduleForPath } from '@/platform/catalog';
 import { createActivityBridge } from '@/platform/bridge';
-import { internalUrl, safeExport } from '@/platform/urlPolicy';
+import { internalUrl, isLandscapeGame, safeExport } from '@/platform/urlPolicy';
 import { activityFlow, resolveActivity } from '@/platform/activityRoutes';
 import { followActivity } from '@/platform/navigation';
 import { fetchAgendaRow } from '@/platform/useAgenda';
@@ -115,6 +115,19 @@ export default function Activity() {
   const close = useCallback(() => confirmLeave(leave), [confirmLeave, leave]);
   const back = useCallback(() => confirmLeave(() => { if (canGoBack && ref.current) ref.current.goBack(); else leave(); }), [canGoBack, confirmLeave, leave]);
   const exitFocus = useCallback(() => { setFocus(false); void ScreenOrientation.unlockAsync().catch(() => undefined); }, []);
+  // 3B oyun açılınca ekran kendiliğinden yataya döner ve tam ekran olur; oyundan çıkınca serbest kalır.
+  const landscapeGame = isLandscapeGame(currentUrl || url);
+  const autoLandscape = useRef(false);
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    if (landscapeGame) {
+      autoLandscape.current = true;
+      ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).then(() => setFocus(true)).catch(() => undefined);
+    } else if (autoLandscape.current) {
+      autoLandscape.current = false;
+      exitFocus();
+    }
+  }, [landscapeGame, exitFocus]);
   useFocusEffect(useCallback(() => {
     const listener = BackHandler.addEventListener('hardwareBackPress', () => { if (focus) exitFocus(); else back(); return true; });
     return () => listener.remove();

@@ -250,3 +250,14 @@ test('newer unsynced legacy agenda without a known base survives upgrade but can
   const result=await client.from('teacher_agenda_states').upsert({user_id:'teacher-one',agenda_state:JSON.parse(local)}).select('updated_at').maybeSingle();
   assert.equal(result.error.code,'409');assert.equal(server.writes(),0);assert.equal(store.get('kemalOgretmenAjandasi.v1'),local);
 });
+test('3B oyunlar yatay açılır, diğer sayfalar dikey kalabilir', () => {
+  assert.equal(urls.isLandscapeGame(`${origin}/oyun/ritmik-yilan-3d.html`), true);
+  assert.equal(urls.isLandscapeGame(`${origin}/oyun/roket-arena-3d.html?x=1`), true);
+  assert.equal(urls.isLandscapeGame(`${origin}/oyun/sekil-avcisi-3d.html`), true);
+  assert.equal(urls.isLandscapeGame(`${origin}/oyun/kizma-birader.html`), false);
+  assert.equal(urls.isLandscapeGame(`${origin}/hizli-okuma/index.html`), false);
+  assert.equal(urls.isLandscapeGame(''), false);
+  const source = fs.readFileSync(path.join(root, 'app/webview.tsx'), 'utf8');
+  assert.match(source, /isLandscapeGame\(currentUrl \|\| url\)/);
+  assert.match(source, /OrientationLock\.LANDSCAPE\)\.then\(\(\) => setFocus\(true\)\)/);
+});
