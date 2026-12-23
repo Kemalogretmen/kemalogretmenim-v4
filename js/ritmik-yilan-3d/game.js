@@ -224,15 +224,20 @@
   let hardwareRenderer;
   let renderer = null;
   let quality;
-  let autoQuality = (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4) ||
-    (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4) ? 'top-down' : 'full';
+  // Telefonlar gizlilik için çekirdek ve belleği düşük bildirir (çoğu 4); bu değerlere bakıp 2B'ye geçilmez.
+  const handheld = window.OyunYatay?.elde === true;
+  const weakHardware = (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4) ||
+    (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4);
+  let autoQuality = !weakHardware ? 'full' : handheld ? 'light-3d' : 'top-down';
+  const MIN_PIXEL_SCALE = 0.4;
+  let pixelScale = 1;
   let slowFrameTime = 0;
   let needsPaint = true;
 
   function applyQuality(next) {
     if (next === quality) return;
     if (next !== 'top-down' && hardwareRenderer === undefined) {
-      try { hardwareRenderer = Engine3D.createRenderer(gameCanvas); }
+      try { hardwareRenderer = Engine3D.createRenderer(gameCanvas, { acceptSlow: handheld }); }
       catch { hardwareRenderer = null; autoQuality = 'top-down'; }
     }
     quality = hardwareRenderer && next !== 'top-down' ? next : 'top-down';
@@ -259,10 +264,20 @@
     $('snakeUnavailable').hidden = false;
     return;
   }
-  gameCanvas.addEventListener('webglcontextlost', () => {
+  gameCanvas.addEventListener('webglcontextlost', (event) => {
+    event?.preventDefault?.();
     hardwareRenderer = null;
     autoQuality = 'top-down';
     applyQuality('top-down');
+  });
+  // Telefon başka uygulamaya geçince 3B bağlamını bırakabilir; geri gelince 3B görünüm yeniden kurulur.
+  gameCanvas.addEventListener('webglcontextrestored', () => {
+    hardwareRenderer = undefined;
+    autoQuality = 'light-3d';
+    applyQuality(preferredQuality());
+    if (!renderer || state === 'menu') return;
+    if (settings.gameType === 'edu') renderer.updateNumberAtlas(sequence);
+    for (const player of players) updateTPSCamera(player, 1);
   });
   if (typeof ResizeObserver === 'function') new ResizeObserver(() => { needsPaint = true; }).observe(gameArea);
   window.addEventListener('resize', () => { needsPaint = true; });
@@ -2877,10 +2892,16 @@
     const dt = Math.min(0.10, frameMs / 1000);
     if (state === 'playing') {
       if (renderer && settings.graphics !== 'top-down') {
-        const threshold = quality === 'full' ? 26 : 43;
+        // Telefonda önce çözünürlük düşer; 2B'ye ancak 3B gerçekten oynanamaz haldeyse geçilir.
+        const canShrink = handheld && quality !== 'full' && pixelScale > MIN_PIXEL_SCALE;
+        const lastResort = handheld && quality !== 'full' && !canShrink;
+        const threshold = quality === 'full' ? 26 : lastResort ? 120 : 43;
         const sample = Math.min(frameMs, 125);
         slowFrameTime = frameMs > threshold ? slowFrameTime + sample : Math.max(0, slowFrameTime - sample);
-        if (slowFrameTime >= (quality === 'full' ? 700 : 1000)) {
+        if (canShrink && slowFrameTime >= 1000) {
+          pixelScale = Math.max(MIN_PIXEL_SCALE, pixelScale * 0.7);
+          slowFrameTime = 0;
+        } else if (slowFrameTime >= (quality === 'full' ? 700 : lastResort ? 4000 : 1000)) {
           autoQuality = quality === 'full' ? 'light-3d' : 'top-down';
           applyQuality(autoQuality);
         }
@@ -2908,7 +2929,7 @@
       needsPaint = false;
       const cssWidth = Math.max(1, overlayCanvas.clientWidth);
       const cssHeight = Math.max(1, overlayCanvas.clientHeight);
-      const maxPixels = quality === 'full' ? 1650000 : 650000;
+      const maxPixels = quality === 'full' ? 1650000 : 650000 * pixelScale;
       const dpr = Math.min(window.devicePixelRatio || 1, quality === 'full' ? 1.25 : 1,
         Math.sqrt(maxPixels / (cssWidth * cssHeight)));
       const width = Math.max(1, Math.floor(cssWidth * dpr));

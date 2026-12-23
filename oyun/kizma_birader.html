@@ -2596,6 +2596,8 @@
 <link rel="stylesheet" href="/css/platform-icons.css?v=20261030" data-platform-icons-styles>
 <link rel="stylesheet" href="/css/game-viewport.css?v=20261103-fit5">
   <link rel="stylesheet" href="/css/game-players.css?v=20261105">
+<link rel="stylesheet" href="/css/oyun-yatay.css?v=20261223">
+<script src="/js/oyun-yatay.js?v=20261223"></script>
 </head>
 <body>
   <div class="game-page">
@@ -4952,6 +4954,9 @@
         window.kbDice3D?.loseContext();
         document.getElementById("diceArena").classList.remove("has-physical-die");
         ev.preventDefault(); wrap.classList.remove("has-3d"); canvas.style.display = "none"; sunEl.style.display = "none"; skyEl.style.display = "none"; onScreen = false;
+      });
+      canvas.addEventListener("webglcontextrestored", function () {
+        wrap.classList.add("has-3d"); canvas.style.display = ""; sunEl.style.display = ""; skyEl.style.display = ""; onScreen = true; size();
       });
 
       /* Mevcut oyun fonksiyonlarını sarmala: önce orijinal çalışır, sonra 3D katman güncellenir */

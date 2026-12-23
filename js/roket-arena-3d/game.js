@@ -3410,7 +3410,18 @@
   } catch (_) {
     useTopDown();
   }
-  gameCanvas.addEventListener('webglcontextlost', useTopDown);
+  gameCanvas.addEventListener('webglcontextlost', (event) => {
+    event?.preventDefault?.();
+    useTopDown();
+  });
+  // Telefon başka uygulamaya geçince 3B bağlamını bırakabilir; geri gelince 3B görünüm yeniden kurulur.
+  gameCanvas.addEventListener('webglcontextrestored', () => {
+    try { Engine3D.init(gameCanvas); } catch (_) { return; }
+    topDown = false;
+    gameArea.classList.remove('is-top-down');
+    gameCanvas.setAttribute('aria-label', 'Üç boyutlu oyun alanı');
+    $('rocketRenderMode').hidden = true;
+  });
   syncAllUI();
   renderCarGarage();
   requestAnimationFrame(tick);

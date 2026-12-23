@@ -918,9 +918,12 @@ void main() {
     gl.readBuffer(gl.NONE);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
-    labelCanvas = document.createElement('canvas');
-    labelCanvas.width = ATLAS_COLS * TILE_SIZE;
-    labelCanvas.height = ATLAS_ROWS * TILE_SIZE;
+    // Bağlam geri geldiğinde aynı etiket tuvali kullanılır; ekrandaki soru sayıları silinmez.
+    const firstInit = !labelCanvas;
+    labelCanvas = labelCanvas || document.createElement('canvas');
+    labelDirty = true;
+    if (firstInit) labelCanvas.width = ATLAS_COLS * TILE_SIZE;
+    if (firstInit) labelCanvas.height = ATLAS_ROWS * TILE_SIZE;
     labelCtx = labelCanvas.getContext('2d');
 
     labelTex = gl.createTexture();
@@ -957,7 +960,7 @@ void main() {
 
   function resize() {
     if (!canvasEl || !gl) return { w: 1, h: 1, dpr: 1 };
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, window.OyunYatay?.elde ? 1.5 : 2);
     const w = Math.max(1, Math.floor(canvasEl.clientWidth * dpr));
     const h = Math.max(1, Math.floor(canvasEl.clientHeight * dpr));
     if (canvasEl.width !== w || canvasEl.height !== h) {

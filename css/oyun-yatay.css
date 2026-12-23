@@ -1,0 +1,60 @@
+/* 3B oyunlar: telefonda yatay açılış çağrısı ve kısa (yatay telefon) ekran yerleşimi */
+.oyun-yatay{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:#13233a;color:#fff;text-align:center;font-family:'Defter Kalem',system-ui,-apple-system,'Segoe UI',sans-serif;cursor:pointer}
+.oyun-yatay svg{width:112px;height:112px;fill:none;stroke:#f5c63c;stroke-width:3;stroke-linecap:round;animation:oyun-yatay-don 2.4s ease-in-out infinite}
+.oyun-yatay h2{margin:0;font-size:24px;line-height:1.25;color:#fff}
+.oyun-yatay p{margin:0 0 8px;max-width:320px;font-size:16px;line-height:1.5;color:#d5deeb}
+.oyun-yatay button{min-width:220px;min-height:50px;padding:10px 22px;border:2px solid #8a9ab3;border-radius:10px;background:transparent;color:#fff;font:700 16px/1.2 inherit;font-family:inherit;cursor:pointer}
+.oyun-yatay button[data-yatay]{border-color:#f5c63c;background:#f5c63c;color:#1d2b44}
+.oyun-yatay button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@keyframes oyun-yatay-don{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (prefers-reduced-motion:reduce){.oyun-yatay svg{animation:none;transform:rotate(-90deg)}}
+
+@media (orientation:landscape) and (max-height:500px) and (pointer:coarse){
+#kemalAnnounceMount,#kemalNavMount,#shortcutDock,.theme-control{display:none!important}
+
+/* Ritmik Yılan */
+.snake-game.has-touch-controls .hud-bottom-center{display:none}
+
+/* Roket Arena */
+.rocket-arena .hero-copy,.rocket-arena:has(.touch-single:not(.hidden)) .hint-pill{display:none}
+.rocket-arena .stat-panel{width:168px;padding:6px}
+.rocket-arena .question-banner{padding:5px 12px;min-width:0;max-width:250px}
+
+/* Kızma Birader: kurulum penceresi */
+#setupModal .start-btn{min-height:44px;padding-block:8px;font-size:17px}
+#setupModal .modal-header{padding:12px 18px;margin-bottom:12px;border-radius:0 0 18px 18px}
+#setupModal .modal-header :is(.emoji,.modal-subtitle){display:none}
+#setupModal .modal-title{font-size:22px}
+
+/* Kızma Birader: solda tahta, sağda zar ve işlem */
+body.kb-playing .game-page{padding:6px 8px}
+body.kb-playing .game-main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:8px}
+body.kb-playing .play-surface{grid-area:1/1;grid-template-rows:34px minmax(0,1fr);gap:5px}
+body.kb-playing :is(.race-panel,.player-mini-pawn,.player-score,.player-main span){display:none}
+body.kb-playing .players-strip{padding:3px;border-radius:10px;gap:3px}
+body.kb-playing .player-card{padding:3px 6px;justify-content:center}
+body.kb-playing .player-main strong{font-size:12px}
+body.kb-playing .control-panel{grid-area:1/2;grid-template-rows:56px minmax(0,1fr) auto;gap:5px}
+body.kb-playing .dice-dock{padding:4px 36px 4px 10px;grid-template-columns:minmax(0,1fr) 60px;grid-template-rows:1fr 1fr;gap:0 8px;border-radius:12px}
+body.kb-playing .dice-dock-label{grid-area:1/1}
+body.kb-playing .dice-result-badge{grid-area:2/1;white-space:nowrap}
+body.kb-playing .dice-well{grid-area:1/2/3/3;height:46px}
+body.kb-playing .roll-state{display:none}
+
+/* Şekil Avcısı */
+.shape-page{padding:0}
+.shape-page .game-shell{position:relative;border:0;border-radius:0}
+.shape-page .game-title{display:none}
+.shape-page .game-topbar{position:absolute;z-index:30;top:8px;right:8px;min-height:0;padding:0;border:0;background:none;gap:6px}
+.shape-page #game-container{height:100dvh;min-height:0}
+.shape-page #hud{right:190px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.shape-page .target-box{grid-column:auto;order:0}
+.shape-page .hud-box{min-height:48px;padding:5px 9px}
+.shape-page .overlay{overflow-y:auto}
+.shape-page .modal{margin:auto;padding:12px 18px}
+.shape-page .modal-mark{display:none}
+.shape-page :is(.mode-grid,.battle-toggle){grid-template-columns:1fr 1fr}
+}
+@media (orientation:landscape) and (max-height:500px) and (max-width:760px) and (pointer:coarse){
+.rocket-arena #btnMusicHud{display:none}
+}

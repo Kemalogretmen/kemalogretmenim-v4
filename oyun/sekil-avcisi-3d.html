@@ -472,6 +472,8 @@
 <link rel="stylesheet" href="/css/theme-control.css?v=20261217">
 <link rel="stylesheet" href="/css/platform-icons.css?v=20261030" data-platform-icons-styles>
   <link rel="stylesheet" href="/css/game-players.css?v=20261105">
+<link rel="stylesheet" href="/css/oyun-yatay.css?v=20261223">
+<script src="/js/oyun-yatay.js?v=20261223"></script>
 </head>
 <body>
   <main class="shape-page">
@@ -620,7 +622,7 @@
     function resizeCanvas() {
       const rect = container.getBoundingClientRect();
       canvas.width = Math.max(320, Math.floor(rect.width));
-      canvas.height = Math.max(420, Math.floor(rect.height));
+      canvas.height = Math.max(200, Math.floor(rect.height));
       if (gameState !== 'playing') draw(Date.now());
     }
 

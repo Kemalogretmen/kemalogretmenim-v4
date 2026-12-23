@@ -879,11 +879,11 @@ void main() {
 
   // ==================== RENDERER ====================
 
-  function createRenderer(canvas) {
+  function createRenderer(canvas, { acceptSlow = false } = {}) {
     const gl = canvas.getContext('webgl2', {
       antialias: false,
       alpha: false,
-      failIfMajorPerformanceCaveat: true,
+      failIfMajorPerformanceCaveat: !acceptSlow,
     });
     if (!gl) {
       throw new Error('Tarayıcınız WebGL2 desteklemiyor.');
