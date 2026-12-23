@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta name="robots" content="noindex">
+  <script>if (window.top === window.self) location.replace('/ogretmen-ajandasi/');</script>
+  <base href="/ogretmen-ajandasi/uygulama/">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Sanal Optik ve Öğretmen Ajandası — çevrimdışı da çalışan sanal optik, öğretmen ajandası, analiz ve veli karne sistemi. By Kemal Öğretmen • kemalogretmenim.com.tr">
+  <meta name="theme-color" content="#1E3A8A">
+
+  <!-- iOS / PWA meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Sanal Optik">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>Sanal Optik ve Öğretmen Ajandası — By Kemal Öğretmen</title>
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #F5F7FA;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    #app-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: #F5F7FA;
+      color: #0F172A;
+      transition: opacity 0.28s ease-out;
+    }
+    #app-splash.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .splash-badge[hidden] { display: none; }
+    .splash-badge {
+      width: 68px;
+      height: 68px;
+      border-radius: 18px;
+      background: #1E3A8A;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .splash-spinner {
+      width: 30px;
+      height: 30px;
+      border: 3px solid rgba(255, 255, 255, 0.28);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    .splash-title {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+      text-align: center;
+    }
+    .splash-sub {
+      font-size: 13px;
+      color: #475569;
+      text-align: center;
+      max-width: min(90vw, 36rem);
+    }
+    .splash-action {
+      color: #1E3A8A;
+      background: transparent;
+      border: 1px solid currentColor;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font: inherit;
+      cursor: pointer;
+    }
+    .splash-brand {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #475569;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div id="app-splash" aria-label="Sanal Optik açılış ekranı">
+    <div class="splash-badge">
+      <div class="splash-spinner"></div>
+    </div>
+    <div class="splash-title">Sanal Optik ve Öğretmen Ajandası</div>
+    <div id="splash-status" class="splash-sub" role="status">Kayıtlarınız açılıyor</div>
+    <a id="splash-local" class="splash-action" href="http://localhost:8088/" hidden>Yerel uygulamayı aç</a>
+    <button id="splash-retry" class="splash-action" type="button" hidden>Yeniden dene</button>
+    <div class="splash-brand">By Kemal Öğretmen • kemalogretmenim.com.tr</div>
+  </div>
+
+  <script>
+    (function () {
+      const splash = document.getElementById('app-splash');
+      const status = document.getElementById('splash-status');
+      const badge = splash.querySelector('.splash-badge');
+      if (location.protocol === 'file:') {
+        badge.hidden = true;
+        status.textContent = 'ZIP dosyasını bir klasöre çıkarın ve Web-Surumu-Baslat.command dosyasını çalıştırın. Yerel sunucu zaten açıksa aşağıdaki bağlantıyı kullanın.';
+        document.getElementById('splash-local').hidden = false;
+        return;
+      }
+
+      const retry = document.getElementById('splash-retry');
+      retry.addEventListener('click', function () { location.reload(); });
+      function showStartupIssue(message) {
+        badge.hidden = true;
+        status.textContent = message;
+        retry.hidden = false;
+      }
+
+      const timeout = setTimeout(function () {
+        showStartupIssue('Uygulama beklenenden uzun sürede açılıyor. İnternet bağlantınızı denetleyip yeniden deneyin.');
+      }, 30000);
+      window.addEventListener('flutter-first-frame', function () {
+        clearTimeout(timeout);
+        splash.classList.add('hidden');
+        setTimeout(function () { splash.remove(); }, 350);
+        prepareOfflineUse();
+      }, { once: true });
+
+      // Keeps a copy of the app files so that it also opens without internet.
+      async function prepareOfflineUse() {
+        // Asks the browser not to discard the records when the disk fills up.
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+        if (!('serviceWorker' in navigator)) return;
+        try {
+          await navigator.serviceWorker.register('app_worker.js', { updateViaCache: 'none' });
+          const registration = await navigator.serviceWorker.ready;
+          const files = performance.getEntriesByType('resource').map(function (entry) { return entry.name; });
+          registration.active.postMessage({ type: 'keep', files: files });
+        } catch (error) {
+          console.warn('Çevrimdışı kopya hazırlanamadı', error);
+        }
+      }
+
+      const bootstrap = document.createElement('script');
+      bootstrap.src = 'flutter_bootstrap.js';
+      bootstrap.addEventListener('error', function () {
+        clearTimeout(timeout);
+        showStartupIssue('Uygulama dosyası yüklenemedi. Bağlantınızı denetleyip yeniden deneyin.');
+      });
+      document.body.appendChild(bootstrap);
+    })();
+  </script>
+</body>
+</html>

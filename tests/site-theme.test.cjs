@@ -434,7 +434,9 @@ test('exam theme events synchronize its dark class and recover missing event det
 });
 
 function runtimeHtmlPaths(directory = rootPath) {
-  const excluded = new Set(['node_modules', 'mobile-app', 'aquarium-app', 'tmp', 'docs', 'netlify']);
+  const excluded = new Set(['node_modules', 'mobile-app', 'aquarium-app', 'tmp', 'docs', 'netlify',
+    // Flutter ile yapılan ajanda uygulaması ve kaynağı: kendi teması var.
+    'uygulama', 'uygulama-kaynak']);
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
     if (entry.name.startsWith('.') || excluded.has(entry.name)) return [];
     const absolute = path.join(directory, entry.name);

@@ -6,7 +6,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const SITE_ORIGIN = 'https://kemalogretmenim.com.tr';
-const SKIP_DIRS = new Set(['node_modules', 'mobile-app', 'aquarium-app', 'tmp', 'docs', 'tests', 'tools', 'scripts',
+const SKIP_DIRS = new Set(['node_modules', 'mobile-app', 'aquarium-app', 'tmp', 'docs', 'tests', 'tools', 'scripts', 'uygulama-kaynak',
   'netlify', 'supabase', 'admin', 'vendor', 'js', 'css', 'assets', 'gorseller', 'fonts', 'data', 'indir', '1_sinif', '.publish']);
 const SKIP_FILES = /(^|\/)(404|sablon|yeni-sablon|giris|kayit|dokuman|calisma-kagidi|iframe-oyun|ogrenci-karne)\.html$|_eski\.html$|-eski\.html$|(^|\/)admin\.html$/;
 

@@ -30,7 +30,7 @@ const escapeScript = js => js.replace(/<\/script/gi, '<\\/script');
 const inlineScript = (js, attr = '') => `<script${attr}>${escapeScript(js)}</script>`;
 const htmlAttribute = value => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const inheritedOrigin = js => js.replace(/window\.location\.origin/g, '(window.origin || window.location.origin)');
-const strippedScripts = new Set(['js/site-theme.js', 'js/site.js', 'js/site-data.js', 'js/user-auth.js', 'js/user-config.js', 'js/site-release-notes.js']);
+const strippedScripts = new Set(['js/site-theme.js', 'js/site.js', 'js/site-data.js', 'js/user-auth.js', 'js/user-config.js', 'js/site-release-notes.js', 'ogretmen-ajandasi/uygulama.js']);
 const cdnScripts = new Map([
   ['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', 'mobile-app/vendor/agenda/xlsx.full.min.js'],
   ['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', 'ogretmen-ajandasi/vendor/html2canvas.min.js'],
@@ -69,7 +69,7 @@ function bundle(file) {
   });
   html = html.replace(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"[^>]*>/gi, (all, url) => {
     const source = assetPath(url, file);
-    if (['css/style.css', 'css/shortcut-dock.css', 'css/theme-control.css'].includes(source)) return '';
+    if (['css/style.css', 'css/shortcut-dock.css', 'css/theme-control.css', 'ogretmen-ajandasi/uygulama.css'].includes(source)) return '';
     return `<style data-kemal-source="${source}">${inlineCss(read(source).toString('utf8'), source)}</style>`;
   });
   html = html.replace(/<style\b([^>]*)>([\s\S]*?)<\/style>/gi, (all, attributes, css) => `<style${attributes}>${inlineCss(css, file)}</style>`);

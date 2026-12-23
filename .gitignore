@@ -15,3 +15,7 @@ mobile-app/dist/
 mobile-app/build/
 mobile-app/*.log
 mobile-app/bugreport-*.zip
+
+# Ajanda uygulamasının kaynağı yalnızca bu bilgisayarda (depo herkese açık)
+/uygulama-kaynak/
+/APK-hazirla.command

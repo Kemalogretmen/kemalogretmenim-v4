@@ -34,7 +34,7 @@
   };
 
   function agendaDeviceKey(key) {
-    return /^(kemalOgretmenAjandasi\.v1(?:\.|$)|ogretmen_plan_v2$|kemal\.mobile\.(?:agenda\.|account\.))/.test(key) ||
+    return /^(kemalOgretmenAjandasi\.v1(?:\.|$)|kemalAgendaUygulama\.|sanal_optik_|ogretmen_plan_v2$|kemal\.mobile\.(?:agenda\.|account\.))/.test(key) ||
       /^(kemal_exam_admin_karne_result_v1|kemal_hizli_okuma_karne_result_v1|kemal_okuma_karne_selected_result_v1)$/.test(key) ||
       /^okuma_(?:metin|kullanici|sure_sn|wpm|cevaplar|attempt_id|son_oturum|secili_akis|karne_|baslangic_tarihi)/.test(key);
   }
@@ -55,7 +55,7 @@
   function agendaHasUnconfirmedEdits() {
     var storage = window.localStorage;
     if (!storage) return false;
-    if (storage.getItem('kemalOgretmenAjandasi.v1.dirty')) return true;
+    if (storage.getItem('kemalOgretmenAjandasi.v1.dirty') || storage.getItem('kemalAgendaUygulama.dirty')) return true;
     var raw = storage.getItem('kemalOgretmenAjandasi.v1');
     if (!raw && !storage.getItem('ogretmen_plan_v2')) return false;
     try {
@@ -65,16 +65,21 @@
     } catch { return true; }
   }
 
-  function clearAgendaRecovery() {
-    if (!window.indexedDB) return Promise.resolve();
+  function deleteAgendaDatabase(name) {
     return new Promise(function(resolve, reject) {
-      var request = window.indexedDB.deleteDatabase('kemal-ogretmen-ajandasi-recovery');
+      var request = window.indexedDB.deleteDatabase(name);
       var timer = window.setTimeout(function() { reject(new Error('Ajanda yedeği temizlenemedi. Açık ajanda sekmelerini kapatıp yeniden çıkış yapın.')); }, 5000);
       request.onsuccess = function() { window.clearTimeout(timer); resolve(); };
       request.onerror = function() { window.clearTimeout(timer); reject(new Error('Ajanda yedeği temizlenemedi.')); };
       // Open agenda connections close themselves on versionchange. Do not
       // report a blocked deletion as a successful sign-out cleanup.
     });
+  }
+
+  function clearAgendaRecovery() {
+    if (!window.indexedDB) return Promise.resolve();
+    // The second one belongs to the optical and private lesson part of the agenda.
+    return Promise.all(['kemal-ogretmen-ajandasi-recovery', 'sanal_optik_ajanda_db'].map(deleteAgendaDatabase));
   }
 
   function concealPrivateAccountPage() {

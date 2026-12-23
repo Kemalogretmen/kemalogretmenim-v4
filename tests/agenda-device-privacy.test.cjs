@@ -16,6 +16,7 @@ async function harness({blocked = false, confirm = true, pathname = '/privacy-fi
     ['kemalOgretmenAjandasi.v1.owner','a'], ['ogretmen_plan_v2','private lessons'],
     ['kemal.mobile.account.old.seed-backup.latest','old private snapshot'],
     ['kemal_exam_admin_karne_result_v1','private results'],
+    ['kemalAgendaUygulama.dirty',''], ['sanal_optik_sync_state_v1','private sync state'],
     ['theme','dark'], ['sb-project-auth-token','SDK owns this key'], ['unrelated-record','keep']
   ]);
   const sessionStore = storage([['okuma_kullanici','private pupil'],['okuma_son_oturum','private report'],['unrelated','keep']]);
@@ -42,7 +43,7 @@ test('successful device sign-out removes agenda, planner, legacy archives, repor
   const h=await harness();await h.api.signOut();
   assert.deepEqual([...h.local.items.keys()].sort(),['kemal.agenda.session-ended.v1','sb-project-auth-token','theme','unrelated-record'].sort());
   assert.deepEqual([...h.sessionStore.items.keys()],['unrelated']);
-  assert.ok(h.deleted.every(x=>x==='kemal-ogretmen-ajandasi-recovery'));assert.ok(h.deleted.length);
+  assert.deepEqual([...new Set(h.deleted)].sort(),['kemal-ogretmen-ajandasi-recovery','sanal_optik_ajanda_db']);
   assert.equal(h.api.getUser(),null);assert.ok(h.cleanupEvents);
 });
 test('a sign-out cancelled by an unsaved-edit guard does not clear records or close the session',async()=>{
@@ -52,6 +53,10 @@ test('a sign-out cancelled by an unsaved-edit guard does not clear records or cl
 });
 test('sign-out from a different page also warns for durable unsynced agenda changes',async()=>{
   const h=await harness({confirm:false});h.local.setItem('kemalOgretmenAjandasi.v1.dirty','1');
+  await assert.rejects(h.api.signOut(),{code:'AUTH_SIGNOUT_CANCELLED'});assert.equal(h.signouts,0);assert.equal(h.deleted.length,0);
+});
+test('sign-out from another page also warns for unsaved changes of the optical and private lesson part',async()=>{
+  const h=await harness({confirm:false});h.local.setItem('kemalOgretmenAjandasi.v1.synced','x');h.local.setItem('kemalAgendaUygulama.dirty','1');
   await assert.rejects(h.api.signOut(),{code:'AUTH_SIGNOUT_CANCELLED'});assert.equal(h.signouts,0);assert.equal(h.deleted.length,0);
 });
 test('expired sessions and cross-tab exit notices clear their tab-local reading buffers',async()=>{

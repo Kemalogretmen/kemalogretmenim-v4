@@ -6,8 +6,8 @@ const root = path.resolve(__dirname, '..');
 const output = path.join(root, '.publish');
 const excluded = new Set([
   'node_modules', 'mobile-app', 'aquarium-app', 'tmp', 'docs', 'tests',
-  'tools', 'scripts', 'netlify', 'supabase', 'downloads',
-  'assets.zip', 'js.zip', 'siteyi-yerelde-calistir.command', 'vscode-ile-ac.command',
+  'tools', 'scripts', 'netlify', 'supabase', 'downloads', 'uygulama-kaynak',
+  'assets.zip', 'js.zip', 'siteyi-yerelde-calistir.command', 'vscode-ile-ac.command', 'APK-hazirla.command',
   'package.json', 'package-lock.json', 'netlify.toml', 'KURULUM.md', 'firebase.json', 'capacitor.config.json'
 ]);
 fs.rmSync(output, { recursive: true, force: true });

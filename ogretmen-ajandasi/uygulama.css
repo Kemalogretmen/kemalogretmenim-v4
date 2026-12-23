@@ -1,0 +1,14 @@
+/* Optik, canlı optik, yoklama ve özel ders bölümü (uygulama.js). */
+.nav-section-label { margin: 10px 10px 2px; font-size: 11px; font-weight: 700; color: var(--desk-muted, #5b6575); }
+.app[data-menu-pinned=false][data-menu-open=false] .nav-section-label { font-size: 0; margin: 6px 12px; border-top: 1px solid currentColor; opacity: .3; }
+#uygulamaView { padding: 0; }
+#uygulamaView iframe { display: block; width: 100%; height: calc(100dvh - 130px); min-height: 520px; border: 0; border-radius: 12px; background: #fff; }
+@media screen and (max-width: 1020px) {
+  #uygulamaView { margin-inline: -16px; }
+  #uygulamaView iframe { height: calc(100dvh - 146px); min-height: 440px; border-radius: 0; }
+  /* Dar ekranda yer uygulamaya kalsın; saat, hava ve sınıf seçimi diğer sayfalarda. */
+  body[data-agenda-view=uygulamaView] .topbar { padding-block: 6px; margin-bottom: 8px; }
+  body[data-agenda-view=uygulamaView] .topbar > :not(.agenda-page-heading),
+  body[data-agenda-view=uygulamaView] #pageSubtitle { display: none !important; }
+}
+@media print { .nav-section-label { display: none; } }
