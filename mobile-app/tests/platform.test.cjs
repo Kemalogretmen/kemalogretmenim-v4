@@ -254,7 +254,9 @@ test('3B oyunlar yatay açılır, diğer sayfalar dikey kalabilir', () => {
   assert.equal(urls.isLandscapeGame(`${origin}/oyun/ritmik-yilan-3d.html`), true);
   assert.equal(urls.isLandscapeGame(`${origin}/oyun/roket-arena-3d.html?x=1`), true);
   assert.equal(urls.isLandscapeGame(`${origin}/oyun/sekil-avcisi-3d.html`), true);
-  assert.equal(urls.isLandscapeGame(`${origin}/oyun/kizma-birader.html`), false);
+  assert.equal(urls.isLandscapeGame(`${origin}/oyun/kizma_birader.html`), true);
+  assert.equal(urls.isLandscapeGame(`${origin}/oyun/ritmik-yilan-3d`), true);
+  assert.equal(urls.isLandscapeGame(`${origin}/oyun/sayi-avi.html`), false);
   assert.equal(urls.isLandscapeGame(`${origin}/hizli-okuma/index.html`), false);
   assert.equal(urls.isLandscapeGame(''), false);
   const source = fs.readFileSync(path.join(root, 'app/webview.tsx'), 'utf8');
