@@ -179,3 +179,28 @@ test('old synthesized alarm preferences migrate to supplied recordings',()=>{
   }
   assert.equal(studioHarness().q('#timerAlarmVoice').value,'sample-clock');
 });
+test('changing the duration while paused starts the new duration from its beginning',()=>{
+  const h=studioHarness();h.click('#startPauseBtn');h.advance(120000);h.click('#startPauseBtn');
+  assert.match(h.q('#startPauseBtn').textContent,/Devam et/);
+  h.click('[data-adj="1"][data-unit="m"]');assert.equal(h.q('#bigDigitsMain').textContent,'06:00');
+  h.click('#startPauseBtn');h.advance(1000);h.tick();assert.equal(h.q('#bigDigitsMain').textContent,'05:59');
+});
+test('a minute added after completion counts one minute, and restart is offered at zero',()=>{
+  const h=studioHarness();h.click('#startPauseBtn');h.advance(300000);h.tick();
+  assert.match(h.q('#startPauseBtn').textContent,/Yeniden başlat/);
+  h.click('#addMinuteBtn');assert.equal(h.q('#bigDigitsMain').textContent,'01:00');
+  h.click('#startPauseBtn');h.advance(1000);h.tick();assert.equal(h.q('#bigDigitsMain').textContent,'00:59');
+});
+test('countdown shows a started second until it ends and keeps the button node while running',()=>{
+  const h=studioHarness();h.click('#startPauseBtn');h.advance(300);h.tick();
+  assert.equal(h.q('#bigDigitsMain').textContent,'05:00');
+  const icon=h.q('#startPauseBtn').firstElementChild;h.advance(500);h.tick();
+  assert.equal(h.q('#startPauseBtn').firstElementChild,icon);
+  h.advance(298900);h.tick();assert.equal(h.q('#bigDigitsMain').textContent,'00:01');
+});
+test('without animation support an empty hourglass restarts at once',()=>{
+  const h=studioHarness();h.click('[data-timer-view="sand"]');
+  h.click('#startPauseBtn');h.advance(300000);h.tick();h.click('#startPauseBtn');
+  h.advance(1000);h.tick();assert.equal(h.q('#sandTimerReadout').textContent,'04:59');
+  assert.equal(JSON.parse(h.data.get('kemal_time_studio_v1')).sandDimension,'2d');
+});

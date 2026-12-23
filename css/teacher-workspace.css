@@ -162,13 +162,30 @@
 .flip-tile {
   position: relative; isolation: isolate; min-width: 0; flex: 1;
   display: grid; place-items: center; height: 1.2em;
-  border-radius: clamp(4px, 1.6cqi, 12px); background: var(--flip-face);
-  box-shadow: inset 0 1px #ffffff24, 0 4px 8px #0005;
-  perspective: 2.6em;
+  border-radius: clamp(4px, 1.6cqi, 12px); background: var(--flip-gloss), var(--flip-face);
+  /* Altta görünen ince kenarlar, sırada bekleyen kartların destesidir. */
+  box-shadow: inset 0 1px #ffffff30, inset 0 -1px #0004, var(--flip-deck);
+  perspective: 3.2em;
+}
+.flip-tile, .flip-leaf {
+  --flip-gloss: linear-gradient(#ffffff1c, #ffffff05 30%, #0000001f 49.6%, #00000052 50%, #ffffff12 51.5%, #ffffff00 72%, #00000024);
+  --flip-deck: 0 .016em 0 -.004em #0b1218, 0 .03em 0 -.008em #46535e, 0 .044em 0 -.012em #0b1218, 0 .09em .1em #0007;
+}
+[data-flip-theme="paper"] .flip-tile { --flip-deck: 0 .016em 0 -.004em #a8987a, 0 .03em 0 -.008em #fffaf0, 0 .044em 0 -.012em #a8987a, 0 .08em .1em #5b472a55; }
+/* Açık renkli tam ekranda deste, kart renginin koyusudur. */
+.time-studio #timerStage[data-flip-theme="midnight"]:is(:fullscreen, .is-presenting):is([data-timer-background="light"], [data-timer-background="sage"], [data-timer-background="sand"]) .flip-tile {
+  --flip-deck: 0 4px 0 -1px color-mix(in srgb, var(--desk-ink) 45%, var(--projection-bg)), 0 8px 0 -2px var(--desk-paper), 0 12px 0 -3px color-mix(in srgb, var(--desk-ink) 45%, var(--projection-bg)), 0 18px 26px #1e264033;
+}
+/* Menteşe pimleri */
+.flip-tile::before {
+  content: ''; position: absolute; z-index: 3; inset: calc(50% - min(.055em, 13px)) max(-.012em, -4px); pointer-events: none;
+  height: min(.11em, 26px); background:
+    linear-gradient(#0c1319, #6e7d89 45%, #1a242c) left / min(.04em, 10px) 100% no-repeat,
+    linear-gradient(#0c1319, #6e7d89 45%, #1a242c) right / min(.04em, 10px) 100% no-repeat;
 }
 .flip-tile::after {
   content: ''; position: absolute; z-index: 2; inset: 50% 0 auto;
-  border-top: 1px solid #0b151eaa; box-shadow: 0 1px #ffffff12; pointer-events: none;
+  border-top: max(1.5px, .012em) solid #070d12d9; box-shadow: 0 1px #ffffff1f; pointer-events: none;
 }
 .flip-separator { flex: 0 0 .16em; align-self: center; color: var(--flip-accent); font-size: .65em; }
 .flip-leaf { position: absolute; inset: 0; pointer-events: none; }
@@ -178,23 +195,28 @@
 [data-flip-style="split"] .flip-tile + .flip-tile { border-start-start-radius: 0; border-end-start-radius: 0; }
 [data-flip-style="plain"] .flip-tile { background: none; box-shadow: none; }
 [data-flip-style="plain"] .flip-leaf,
+[data-flip-style="plain"] .flip-tile::before,
 [data-flip-style="plain"] .flip-tile::after { display: none; }
 .flip-leaf::before, .flip-leaf::after, .flip-old-bottom {
   position: absolute; inset: 0; display: grid; place-items: center;
-  background: var(--flip-face); border-radius: inherit; backface-visibility: hidden;
+  background: var(--flip-gloss), var(--flip-face); border-radius: inherit; backface-visibility: hidden;
 }
 .flip-leaf { border-radius: inherit; }
-.flip-old-bottom { clip-path: inset(50% 0 0); animation: flip-hold .37s step-end both; }
-.flip-leaf::before { content: attr(data-old); clip-path: inset(0 0 50%); animation: flip-out .17s ease-in both; }
-.flip-leaf::after { content: attr(data-next); clip-path: inset(50% 0 0); animation: flip-in .2s .17s ease-out both; }
+.flip-old-bottom { clip-path: inset(50% 0 0); animation: flip-hold .42s step-end both; }
+.flip-leaf::before { content: attr(data-old); clip-path: inset(0 0 50%); animation: flip-out .24s cubic-bezier(.55,.05,.9,.6) both; }
+.flip-leaf::after { content: attr(data-next); clip-path: inset(50% 0 0); animation: flip-in .34s .24s linear both; }
 @keyframes flip-hold { to { visibility: hidden; } }
 @keyframes flip-out {
-  from { transform: rotateX(0); }
-  to { transform: rotateX(-90deg); visibility: hidden; }
+  from { transform: rotateX(0); filter: brightness(1); }
+  to { transform: rotateX(-90deg); filter: brightness(.45); visibility: hidden; }
 }
+/* Kart alttaki desteye çarpar ve hafifçe seker. */
 @keyframes flip-in {
-  0% { transform: rotateX(90deg); visibility: hidden; }
+  0% { transform: rotateX(90deg); filter: brightness(1.5); visibility: hidden; }
   1% { visibility: visible; }
+  52% { transform: rotateX(0); filter: brightness(1); animation-timing-function: ease-out; }
+  70% { transform: rotateX(13deg); filter: brightness(1.1); animation-timing-function: ease-in; }
+  86% { transform: rotateX(0); filter: brightness(1); }
   99% { transform: rotateX(0); visibility: visible; }
   100% { transform: rotateX(0); visibility: hidden; }
 }
@@ -295,7 +317,7 @@
 .time-studio #timerStage:is(:fullscreen, .is-presenting) [data-view="digital"] .flip-digits[data-length="6"] { font-size: clamp(23px, min(18cqi, 61dvh), 560px); }
 .time-studio #timerStage:is(:fullscreen, .is-presenting) [data-view="digital"] :is(.flip-digits[data-length="7"], .flip-digits[data-length="8"]) { font-size: clamp(18px, min(11cqi, 52dvh), 440px); }
 .time-studio #timerStage:is(:fullscreen, .is-presenting) [data-view="digital"] .flip-tile {
-  height: clamp(80px, 55dvh, 900px); border-radius: clamp(8px, 3cqi, 42px); box-shadow: inset 0 1px #ffffff21;
+  height: clamp(80px, 55dvh, 900px); border-radius: clamp(8px, 3cqi, 42px);
 }
 .time-studio #timerStage:is(:fullscreen, .is-presenting) [data-view="analog"] .analog-clock { width: min(100%, 56dvh, 650px); max-width: none; }
 .time-studio #timerStage:is(:fullscreen, .is-presenting) [data-view="both"] .analog-clock { width: min(100%, 32dvh, 340px); }

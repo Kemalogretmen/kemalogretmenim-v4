@@ -863,8 +863,8 @@
 <link rel="stylesheet" href="/css/site-theme.css?v=20261030-glass" data-site-theme-styles>
 <link rel="stylesheet" href="/css/theme-control.css?v=20261217">
 <link rel="stylesheet" href="/css/platform-icons.css?v=20261030" data-platform-icons-styles>
-<link rel="stylesheet" href="/css/teacher-workspace.css?v=20261202">
-<link rel="stylesheet" href="/css/sand-timer.css?v=20261202-grains">
+<link rel="stylesheet" href="/css/teacher-workspace.css?v=20261223">
+<link rel="stylesheet" href="/css/sand-timer.css?v=20261223">
   <link rel="stylesheet" href="/css/site-release-notes.css?v=20261119">
   <script defer src="/js/site-release-notes.js?v=20261119" data-release-section="time"></script>
 </head>
@@ -980,8 +980,11 @@
             <p class="session-caption" id="sessionCaption">Ders etkinliği</p>
             <div class="sand-timer-view" id="sandTimerView">
               <div class="sand-timer-model" id="sandTimerModel" data-sand-style="wood"></div>
-              <output class="sand-timer-readout" id="sandTimerReadout" aria-label="Kalan süre">05:00</output>
-              <p class="sand-mode-hint">Kum saati · geri sayım</p>
+              <div class="sand-timer-side">
+                <output class="sand-timer-readout" id="sandTimerReadout" aria-label="Kalan süre">05:00</output>
+                <div class="sand-dimension" role="group" aria-label="Kum saati çizimi"><button type="button" data-sand-dimension-choice="2d" aria-pressed="true">2B</button><button type="button" data-sand-dimension-choice="3d" aria-pressed="false">3B</button></div>
+                <p class="sand-mode-hint" id="sandHint" role="status">Kum saati · geri sayım</p>
+              </div>
             </div>
             <svg class="analog-clock" id="analogClock" viewBox="0 0 200 200" role="img" aria-label="Klasik sayaç">
               <circle class="analog-face" cx="100" cy="100" r="98" />
@@ -1060,7 +1063,8 @@
   <script src="/js/site-data.js"></script>
   <script src="/js/site.js?v=20261030-icons"></script>
   <script src="/js/akvaryum-sounds.js"></script>
-  <script src="/js/sand-timer.js?v=20261202-grains"></script>
+  <script src="/js/sand-timer.js?v=20261223"></script>
+  <script src="/js/sand-timer-3d.js?v=20261223"></script>
   <script src="/js/timer-alarm-samples.js?v=20261202"></script>
   <script>
 (function(){
@@ -1245,14 +1249,17 @@
       if(E.liveBadge) {
         if(S.running) { E.liveBadge.textContent='Çalışıyor'; E.liveBadge.className='live-status-pill running'; }
         else if(ms===0 && S.mode==='countdown') { E.liveBadge.textContent='Süre Doldu'; E.liveBadge.className='live-status-pill'; E.liveBadge.style.color='#dc2626'; E.liveBadge.style.background='rgba(239,68,68,0.12)'; }
-        else { E.liveBadge.textContent='Hazır'; E.liveBadge.className='live-status-pill'; E.liveBadge.style.color='#088d7c'; E.liveBadge.style.background='rgba(22,199,178,0.12)'; }
+        else { E.liveBadge.textContent=S.pausedAt>0 ? 'Duraklatıldı' : 'Hazır'; E.liveBadge.className='live-status-pill'; E.liveBadge.style.color='#088d7c'; E.liveBadge.style.background='rgba(22,199,178,0.12)'; }
       }
-      if(E.startPauseBtn) { E.startPauseBtn.innerHTML = S.running ? '<i class="fas fa-pause"></i> Duraklat' : '<i class="fas fa-play"></i> Başlat'; E.startPauseBtn.className = S.running ? 'btn btn-secondary btn-start' : 'btn btn-primary btn-start'; }
+      var finished = S.mode==='countdown' && ms===0 && !S.running;
+      var startLabel = S.running ? 'Duraklat' : finished ? 'Yeniden başlat' : S.pausedAt>0 ? 'Devam et' : 'Başlat';
+      // Yalnızca değişince yazılır; her karede yenilenen simge tıklamayı yutabiliyordu.
+      if(E.startPauseBtn && E.startPauseBtn.dataset.label !== startLabel) { E.startPauseBtn.dataset.label = startLabel; E.startPauseBtn.innerHTML = '<i class="fas fa-'+(S.running ? 'pause' : finished ? 'redo' : 'play')+'" aria-hidden="true"></i> '+startLabel; E.startPauseBtn.className = S.running ? 'btn btn-secondary btn-start' : 'btn btn-primary btn-start'; }
       if(E.stopBtn) { if(S.running) E.stopBtn.classList.add('is-pulsing'); else E.stopBtn.classList.remove('is-pulsing'); }
       if(E.cdSettings) E.cdSettings.style.display = S.mode==='countdown' ? '' : 'none';
       renderTimeStudio(ms);
     }
-    var studio = { view: 'digital', theme: 'midnight', style: 'flip', background: 'auto', clockSeconds: false, flipSound: false, analogSound: false, tickBuffers: {}, tickSources: {}, lastTick: null, lastMode: null, laps: [], wakeLock: null, wakePending: false, sand: null, sandColor: '#dda948', sandStyle: 'wood', sandPalette: 'single' };
+    var studio = { view: 'digital', theme: 'midnight', style: 'flip', background: 'auto', clockSeconds: false, flipSound: false, analogSound: false, tickBuffers: {}, tickSources: {}, lastTick: null, lastMode: null, laps: [], wakeLock: null, wakePending: false, sand: null, sandColor: '#dda948', sandStyle: 'wood', sandPalette: 'single', sandDimension: '2d' };
     function unlockStudioTicks() {
       if(!studio.flipSound && !studio.analogSound) return;
       var ctx = getActx();
@@ -1286,7 +1293,7 @@
       source.connect(ctx.destination);
       source.onended = function() { source.disconnect(); if(studio.tickSources[kind] === source) delete studio.tickSources[kind]; };
       studio.tickSources[kind] = source;
-      source.start(ctx.currentTime + (kind === 'flip' && !preview ? .29 : 0));
+      source.start(ctx.currentTime + (kind === 'flip' && !preview ? .4 : 0));
     }
     async function previewStudioTick(kind) {
       var status = document.getElementById('timerTickStatus'), ctx = getActx();
@@ -1316,7 +1323,8 @@
       var clock = S.mode === 'clock', countdown = S.mode === 'countdown', now = new Date();
       if(studio.view === 'sand' && !countdown) setTimeView('digital');
       E.timerStage.dataset.timerMode = S.mode;
-      var total = Math.floor(ms / 1000), elapsedHours = Math.floor(total / 3600);
+      // Geri sayımda başlanan saniye gösterilir: 05:00 ile açılır, alarm tam 00:00 olunca çalar.
+      var total = countdown ? Math.ceil(ms / 1000) : Math.floor(ms / 1000), elapsedHours = Math.floor(total / 3600);
       var tick = clock ? Math.floor(now.getTime()/1000) : total;
       if(studio.analogSound && ['analog','both'].includes(studio.view) && !document.hidden && (clock || S.running) &&
         studio.lastMode === S.mode && studio.lastTick !== null && Math.abs(tick - studio.lastTick) === 1) {
@@ -1336,9 +1344,8 @@
       document.getElementById('analogSecond').setAttribute('transform', 'rotate(' + (seconds % 60 * 6) + ' 100 100)');
       var ratio = countdown ? Math.max(0, Math.min(1, ms / Math.max(1,S.cdTarget))) : 0;
       if(studio.sand && studio.view === 'sand') {
-        var elapsedSand = Math.max(0,S.cdTarget-ms);
         var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        studio.sand.update(ratio,S.running&&!document.hidden&&!reducedMotion,elapsedSand);
+        studio.sand.update(ratio,S.running&&!document.hidden&&!reducedMotion);
         document.getElementById('sandTimerReadout').textContent = duration;
       }
       var angle = ratio * Math.PI * 2, radius = 74;
@@ -1371,7 +1378,7 @@
         theme: studio.theme, style: studio.style, projectionBackground: studio.background, clockSeconds: studio.clockSeconds,
         flipSound: studio.flipSound, analogSound: studio.analogSound, alarmVoice: S.alarmVoice,
         track: document.getElementById('timerTrack').value, volume: Number(document.getElementById('timerMusicVolume').value),
-        sandColor: studio.sandColor, sandStyle: studio.sandStyle, sandPalette: studio.sandPalette
+        sandColor: studio.sandColor, sandStyle: studio.sandStyle, sandPalette: studio.sandPalette, sandDimension: studio.sandDimension
       })); } catch(error) {}
     }
     function initStudioPreferences(preferences) {
@@ -1394,6 +1401,9 @@
         render();
       }
       applySandAppearance();
+      studio.sandDimension = preferences.sandDimension === '3d' ? '3d' : '2d';
+      document.querySelectorAll('[data-sand-dimension-choice]').forEach(function(button) { button.addEventListener('click', function() { studio.sandDimension = button.dataset.sandDimensionChoice; applySandDimension(); saveTimePreferences(); }); });
+      applySandDimension();
       [sandColor,sandStyle,sandPalette].forEach(function(control) { control.addEventListener('input',function(){applySandAppearance();saveTimePreferences();}); });
       var alarmVoice = document.getElementById('timerAlarmVoice');
       var savedVoice = {mechanical:'sample-clock',alarm:'sample-classic'}[preferences.alarmVoice] || preferences.alarmVoice;
@@ -1513,13 +1523,42 @@
         stopAlarmPreview();
       });
     }
+    async function applySandDimension() {
+      var wanted = studio.sandDimension, hint = document.getElementById('sandHint');
+      document.querySelectorAll('[data-sand-dimension-choice]').forEach(function(button) { button.setAttribute('aria-pressed', String(button.dataset.sandDimensionChoice === wanted)); });
+      if(!studio.sand) return;
+      if(wanted !== '3d') { studio.sand.setSolid(null); hint.textContent = 'Kum saati · geri sayım'; return; }
+      // three.js ancak 3B kum saati gerçekten gösterilecekse indirilir.
+      if(studio.view !== 'sand') return;
+      try {
+        if(!window.SandTimer3D || !window.SandTimer3D.supported()) throw new Error('webgl');
+        if(!studio.sandSolid) {
+          hint.textContent = '3B kum saati hazırlanıyor…';
+          await window.SandTimer3D.loadThree();
+          if(!studio.sandSolid) {
+            studio.sandSolid = window.SandTimer3D.create(document.getElementById('sandTimerModel'));
+            studio.sandSolid.onTurn(studio.sand.redraw);
+            window.addEventListener('resize', studio.sand.redraw);
+          }
+        }
+        if(studio.sandDimension !== '3d') return;
+        studio.sand.setSolid(studio.sandSolid);
+        hint.textContent = 'Döndürmek için sürükleyin';
+      } catch(error) {
+        if(studio.sandDimension !== '3d') return;
+        studio.sandDimension = '2d'; applySandDimension();
+        hint.textContent = '3B görünüm bu cihazda açılamadı; 2B gösteriliyor.';
+      }
+    }
     function closeStudioMenus(except) {
       var open = E.timerStage.querySelectorAll('.studio-setting[open]');
       open.forEach(function(menu) { if(menu !== except) menu.removeAttribute('open'); });
       return open[0];
     }
     function setTimeView(view) {
+      var previousView = studio.view;
       studio.view = ['digital','analog','both','sand'].indexOf(view) >= 0 ? view : 'digital';
+      if(studio.sand && studio.view === 'sand' && previousView !== 'sand') { studio.sand.snap(); if(studio.sandDimension === '3d') setTimeout(applySandDimension, 0); }
       if(studio.view === 'sand' && S.mode !== 'countdown') setMode('countdown');
       if(studio.view === 'analog') stopStudioTick('flip');
       if(studio.view === 'digital') { stopStudioTick('tick'); stopStudioTick('tock'); }
@@ -1561,7 +1600,10 @@
       document.querySelectorAll('[data-timer-view]').forEach(function(button) { button.addEventListener('click', function() { setTimeView(button.dataset.timerView); render(); saveTimePreferences(); }); });
       document.getElementById('addMinuteBtn').addEventListener('click', function() {
         if(S.mode !== 'countdown') return;
-        updateTimerState(); clearAlarm(); S.cdTarget += 60000; S.dispMs += 60000; syncSteppers();
+        updateTimerState(); clearAlarm(); S.cdTarget += 60000; S.dispMs += 60000;
+        // Süre dolduktan sonra eklenen dakika, bütün süreyi değil yalnızca o dakikayı saydırır.
+        if(!S.running) S.pausedAt = S.cdTarget - S.dispMs;
+        syncSteppers();
         if(S.running) prepareTimerAlarm(); render();
       });
       document.getElementById('lapBtn').addEventListener('click', recordTimerLap);
@@ -1575,7 +1617,7 @@
     }
     function syncSteppers() { var tot = Math.floor(S.cdTarget/1000); var h = Math.floor(tot/3600); var m = Math.floor((tot%3600)/60); var s = tot%60; if(E.hVal) E.hVal.textContent = pad2(h); if(E.mVal) E.mVal.textContent = pad2(m); if(E.sVal) E.sVal.textContent = pad2(s); if(E.hInput) E.hInput.value = h; if(E.mInput) E.mInput.value = m; if(E.sInput) E.sInput.value = s; }
     function getInputMs() { var h = parseInt(E.hInput.value||0,10)||0; var m = parseInt(E.mInput.value||0,10)||0; var s = parseInt(E.sInput.value||0,10)||0; return (h*3600+m*60+s)*1000; }
-    function adjustUnit(unit, delta) { if(S.running) return; var h = parseInt(E.hInput.value||0,10)||0; var m = parseInt(E.mInput.value||0,10)||0; var s = parseInt(E.sInput.value||0,10)||0; if(unit==='h') h = Math.max(0,Math.min(23,h+delta)); if(unit==='m') m = Math.max(0,Math.min(59,m+delta)); if(unit==='s') s = Math.max(0,Math.min(59,s+delta)); S.cdTarget = (h*3600+m*60+s)*1000; if(S.mode==='countdown') S.dispMs = S.cdTarget; syncSteppers(); render(); }
+    function adjustUnit(unit, delta) { if(S.running) return; var h = parseInt(E.hInput.value||0,10)||0; var m = parseInt(E.mInput.value||0,10)||0; var s = parseInt(E.sInput.value||0,10)||0; if(unit==='h') h = Math.max(0,Math.min(23,h+delta)); if(unit==='m') m = Math.max(0,Math.min(59,m+delta)); if(unit==='s') s = Math.max(0,Math.min(59,s+delta)); S.cdTarget = (h*3600+m*60+s)*1000; if(S.mode==='countdown') { S.dispMs = S.cdTarget; S.pausedAt = 0; clearAlarm(); } syncSteppers(); render(); }
     function getActx() { if(!S.actx) { try { S.actx = new(window.AudioContext||window.webkitAudioContext)(); } catch(e){} } return S.actx; }
     function beep(freq,dur,vol) { var ctx = getActx(); if(!ctx) return; try { var o = ctx.createOscillator(), g = ctx.createGain(); o.connect(g); g.connect(ctx.destination); o.frequency.value = freq; o.type = 'sine'; g.gain.setValueAtTime(vol||0.4, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+(dur||0.5)); o.start(ctx.currentTime); o.stop(ctx.currentTime+(dur||0.5)); } catch(e) {} }
     function cancelAlarmAudio() {
@@ -1707,7 +1749,9 @@
     }
     function tick() { S.frame=null; updateTimerState(); if(S.running && !document.hidden) S.frame=requestAnimationFrame(tick); }
     function syncTimerVisibility() { stopLoop(); updateTimerState(); if(S.running && !document.hidden) tick(); }
-    function startTimer() { if(S.running || S.mode === 'clock') return; clearAlarm(); if(S.mode === 'countdown') { var dur = getInputMs(); if(S.dispMs === 0) { S.pausedAt=0; S.cdTarget=Math.max(dur,1000); S.dispMs=S.cdTarget; } } S.running=true; S.startedAt=Date.now(); stopLoop(); prepareTimerAlarm(); tick(); }
+    // Boşalan kum saati önce çevrilir; geri sayım kum akmaya başlayınca işler.
+    function sandFlipDelay() { return studio.sand && studio.view === 'sand' ? studio.sand.flipDelay() : 0; }
+    function startTimer() { if(S.running || S.mode === 'clock') return; clearAlarm(); if(S.mode === 'countdown') { var dur = getInputMs(); if(S.dispMs === 0) { S.pausedAt=0; S.cdTarget=Math.max(dur,1000); S.dispMs=S.cdTarget; } } S.running=true; S.startedAt=Date.now()+(S.mode === 'countdown' ? sandFlipDelay() : 0); stopLoop(); prepareTimerAlarm(); tick(); }
     function pauseTimer() { if(!S.running) return; updateTimerState(); if(!S.running) return; S.pausedAt+=Math.max(0,Date.now()-S.startedAt); S.running=false; stopLoop(); cancelAlarmAudio(); render(); }
     function stopTimer() { if(S.running) pauseTimer(); else clearAlarm(); }
     function resetTimer() { pauseTimer(); clearAlarm(); S.pausedAt = 0; S.dispMs = S.mode === 'countdown' ? S.cdTarget : 0; if(S.mode === 'countdown') syncSteppers(); render(); }
@@ -2421,6 +2465,8 @@
         if(S.mode !== 'countdown' || S.running) return;
         S.cdTarget = Math.max(getInputMs(), 1000);
         S.dispMs = S.cdTarget;
+        S.pausedAt = 0;
+        clearAlarm();
         syncSteppers();
         render();
       });

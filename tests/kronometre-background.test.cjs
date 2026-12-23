@@ -18,7 +18,7 @@ function harness(sampleLoad) {
  const document={hidden:false,getElementById:()=>({textContent:''})};
  const samples=require('../js/timer-alarm-samples');
  const TimerAlarmSamples=sampleLoad?{has:samples.has,create:context=>Object.assign(samples.create(context),{load:sampleLoad})}:undefined;
- const ctx={S,E,document,window:{AudioContext,TimerAlarmSamples},Date:{now:()=>now},Math,Promise,
+ const ctx={S,E,document,studio:{},window:{AudioContext,TimerAlarmSamples},Date:{now:()=>now},Math,Promise,
   getInputMs:()=>10000,render:()=>rendered++,syncSteppers(){},clearTimeout(){},
   requestAnimationFrame:fn=>{frames.set(++frameId,fn);return frameId;},cancelAnimationFrame:id=>frames.delete(id)};
  vm.createContext(ctx);vm.runInContext(source,ctx);
@@ -93,4 +93,10 @@ test('completion while a recording is loading queues only one alarm and starts i
  assert.equal(loads,1);assert.ok(h.banner.has('show'));resolve({duration:6});await flush();
  assert.equal(h.nodes.length,1);assert.equal(h.nodes[0].startAt,10);
  h.stopTimer();assert.equal(h.nodes[0].cancelled,true);
+});
+test('an hourglass turn postpones both the countdown and its alarm by the same time',async()=>{
+ const h=harness();h.studio.view='sand';h.studio.sand={flipDelay:()=>1700};h.startTimer();await Promise.resolve();
+ assert.ok(Math.abs(h.nodes[0].startAt-21.7)<1e-9);
+ h.advance(1700);h.updateTimerState();assert.equal(h.S.dispMs,10000);
+ h.advance(10000);h.updateTimerState();assert.equal(h.S.dispMs,0);assert.ok(h.banner.has('show'));
 });
