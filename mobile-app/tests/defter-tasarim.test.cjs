@@ -42,10 +42,10 @@ test('BİLSEM denemeleri katalogda ve Sınav ekranında, vitrin kaydırılabilir
   assert.match(feed, /stepRef\.current\(direction\)/);
 });
 
-test('kullanıcı dostu düzen: hızlı başla üstte, kaydet kartın yanında, sınıf seçici tek satır', () => {
+test('kullanıcı dostu düzen: vitrin üstte, hızlı başla altında, kaydet kartın yanında, sınıf seçici tek satır', () => {
   const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
   const today = read('app/(app)/today.tsx');
-  assert.ok(today.indexOf('tiles.map') < today.indexOf('<HomeShowcase'), 'hızlı başla kutuları vitrinin üstünde olmalı');
+  assert.ok(today.indexOf('<HomeShowcase') < today.indexOf('<LiveHomeFlow') && today.indexOf('<LiveHomeFlow') < today.indexOf('tiles.map'), 'vitrin ve son eklenenler hızlı başla kutularının üstünde olmalı');
   assert.match(today, /'Oyunlar'/);
   assert.doesNotMatch(today, /2 dakikada bir|bazı kaynaklar yeniden denenecek/, 'teknik durum satırı görünmemeli');
   const explore = read('app/(app)/explore.tsx');
